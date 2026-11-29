@@ -54,7 +54,7 @@ export function TocSidebar({ items, title }: TocSidebarProps) {
               href={`#${item.id}`}
               className={`
                 -ml-px block border-l py-1 text-[13px] transition-colors
-                ${item.level === 3 ? "pl-7" : "pl-3"}
+                pl-3
                 ${
                   activeId === item.id
                     ? "border-elektryk font-medium text-primary"
