@@ -22,6 +22,15 @@ async function lookupLocale(segments: string[]): Promise<string | undefined> {
   }
 }
 
+function wantsMarkdown(request: NextRequest): boolean {
+  const accept = request.headers.get("accept") ?? "";
+  return /\btext\/markdown\b/i.test(accept) && !/\btext\/html\b/i.test(accept);
+}
+
+function isDocsPage(pathname: string): boolean {
+  return pathname === "/docs" || pathname.startsWith("/docs/");
+}
+
 export async function proxy(request: NextRequest) {
   const rewrite = await cmssyEditRewrite(request, cmssy);
   if (rewrite) {
@@ -32,6 +41,11 @@ export async function proxy(request: NextRequest) {
   // Public pages are routed under an internal `[locale]` segment so the
   // document can server-render `<html lang>` (app/[locale]/layout.tsx).
   const { pathname } = request.nextUrl;
+  if (isDocsPage(pathname) && wantsMarkdown(request)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/docs-md${pathname.replace(/\/+$/, "").slice("/docs".length)}`;
+    return NextResponse.rewrite(url);
+  }
   const segments = pathname.split("/").filter(Boolean);
   const [defaultLocale, locale] = await Promise.all([
     lookupLocale([]),
