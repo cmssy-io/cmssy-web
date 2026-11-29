@@ -27,6 +27,13 @@ const INTRO = `> cmssy is a headless CMS with native commerce that an AI agent c
 - Built-in commerce: products, carts, orders, discounts, order pipelines. cmssy records payments; your payment provider processes them.
 - Every field is multilingual by default.`;
 
+const AGENT_START = [
+  "/docs/start/quickstart",
+  "/docs/api/mcp",
+  "/docs/start/how-it-works",
+  "/docs/blocks/define",
+];
+
 function line(page: ChildPage, locale: string, base: string): string {
   const path = localizedPath(page.fullSlug, locale, locale);
   // Agents read the Markdown twin of a docs page; everything else is HTML.
@@ -98,11 +105,20 @@ export async function GET() {
     );
   const leaves = sections.filter(({ children }) => children.length === 0);
 
+  const bySlug = new Map(
+    sections.flatMap(({ page, children }) => [page, ...children]).map((page) => [page.fullSlug, page]),
+  );
+  const start = AGENT_START.flatMap((slug) => {
+    const page = bySlug.get(slug);
+    return page ? [line(page, locale, base)] : [];
+  });
+
   const body = [
     `# ${name}`,
     "",
     INTRO,
     "",
+    ...(start.length > 0 ? ["## Start here (agents)", "", ...start, ""] : []),
     `The full documentation as one file: [llms-full.txt](${base}/llms-full.txt)`,
     "",
     ...trees.flatMap(({ page, children }) => [

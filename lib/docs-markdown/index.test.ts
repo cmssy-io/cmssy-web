@@ -193,6 +193,10 @@ describe("pageToMarkdown", () => {
     expect(out).toContain("```mermaid\ngraph LR\n  A --> B\n```");
   });
 
+  it("names the language in the frontmatter", () => {
+    expect(page("docs-article", { title: "A" })).toMatch(/^url: .*\nlang: en\n/m);
+  });
+
   it("lists MCP tools by name", () => {
     expect(
       page("docs-tool-catalogue", {

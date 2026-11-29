@@ -39,6 +39,7 @@ export function pageToMarkdown(
       ? [`description: ${JSON.stringify(page.description)}`]
       : []),
     `url: ${page.url}`,
+    `lang: ${locale}`,
     ...(page.lastUpdated ? [`last_updated: ${page.lastUpdated}`] : []),
     "---",
   ].join("\n");
