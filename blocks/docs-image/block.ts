@@ -7,7 +7,10 @@ export const docsImageProps = {
     required: true,
     helperText: "For a clip this is the poster: the first frame, shown before it plays.",
   }),
-  srcDark: fields.media({ label: "Image (dark theme)" }),
+  srcDark: fields.media({
+    label: "Image (dark theme)",
+    helperText: "Images only. A clip shows the Image as its poster in both themes.",
+  }),
   videoMp4: fields.media({ label: "Clip (MP4)" }),
   videoWebm: fields.media({ label: "Clip (WebM)" }),
   alt: fields.text({ label: "Alt Text", required: true }),
