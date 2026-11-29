@@ -4,6 +4,7 @@ import { blocks } from "@/cmssy/blocks";
 import { getPageById } from "@/services/pages";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 import { CmssyLocaleProvider } from "@/components/cmssy-locale";
+import { selectPageTitle } from "@/lib/page-title";
 
 function DefaultNotFound() {
   return (
@@ -42,6 +43,15 @@ export default async function NotFound() {
         defaultLocale={defaultLocale}
         enabledLocales={locales}
         config={cmssy}
+        // The same one-h1 rule as every other page (lib/page-title.ts).
+        appContext={{
+          pageTitle: selectPageTitle(
+            page.blocks,
+            defaultLocale,
+            defaultLocale,
+            locales,
+          ),
+        }}
       />
     </CmssyLocaleProvider>
   );

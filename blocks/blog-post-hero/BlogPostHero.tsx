@@ -3,6 +3,7 @@ import { Calendar, Clock } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "../../components/container";
 import { formatDate } from "@/lib/utils";
 import { siteUrl } from "@/lib/site-url";
@@ -117,9 +118,15 @@ export default function BlogPostHero({
           )}
 
           {title && (
-            <h1 className="mb-4 max-w-4xl font-heading text-h1 font-semibold text-paper text-balance">
+            <BlockHeading
+              block="blog-post-hero"
+              content={content}
+              context={context}
+              fallback="h1"
+              className="mb-4 max-w-4xl font-heading text-h1 font-semibold text-paper text-balance"
+            >
               {title}
-            </h1>
+            </BlockHeading>
           )}
 
           {excerpt && (

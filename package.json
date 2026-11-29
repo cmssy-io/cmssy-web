@@ -6,6 +6,7 @@
   "scripts": {
     "build": "next build && sh -c '[ \"$VERCEL_ENV\" != production ] || cmssy sync-manifest --config cmssy/config.ts'",
     "check:blocks": "node scripts/check-block-graph.mjs",
+    "check:h1": "node scripts/check-h1.mjs",
     "codegen": "graphql-codegen --config codegen.ts",
     "dev": "next dev",
     "lint": "eslint .",

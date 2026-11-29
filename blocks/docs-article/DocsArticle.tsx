@@ -1,5 +1,6 @@
 import { Calendar } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "../../components/container";
 import { extractTocItems } from "@/lib/toc";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
@@ -19,12 +20,6 @@ export default function DocsArticle({
     typeof context?.app?.lastUpdated === "string"
       ? context.app.lastUpdated
       : "";
-  // A hero above this block already rendered the page's h1 (see
-  // lib/page-title.ts); the title here then stays a styled paragraph, so the
-  // page has one h1 and the outline goes straight from it to the body's h2s,
-  // which are what the table of contents lists. Without the route's word (the
-  // editor), it stays the h1, as on a docs page whose only title it is.
-  const TitleTag = context?.app?.articleTitleIsPageTitle === false ? "p" : "h1";
   const {
     title,
     description,
@@ -50,9 +45,17 @@ export default function DocsArticle({
       <article className="min-w-0 max-w-3xl flex-1">
         {/* Header */}
         <header className="mb-8">
-          <TitleTag className="mb-4 font-heading text-h2 font-semibold">
+          {/* The page's h1 when no block above it has a title, else an h2
+              (lib/page-title.ts); the editor keeps the h1. */}
+          <BlockHeading
+            block="docs-article"
+            content={content}
+            context={context}
+            fallback="h1"
+            className="mb-4 font-heading text-h2 font-semibold"
+          >
             {title}
-          </TitleTag>
+          </BlockHeading>
           {description && (
             <p className="text-lg text-muted-foreground mb-4">{description}</p>
           )}

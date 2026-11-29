@@ -20,7 +20,7 @@ import { loadDocsSection } from "@/lib/docs-section";
 import { customFieldText } from "@/lib/docs-ui";
 import { regionHasBlocks } from "@/lib/layout-regions";
 import { visitorPath } from "@/lib/locale-route";
-import { articleTitleIsPageTitle } from "@/lib/page-title";
+import { selectPageTitle, type PageBlockLike } from "@/lib/page-title";
 import { resolveSiteLocales } from "@/services/site";
 
 export const revalidate = 3600;
@@ -44,12 +44,14 @@ export async function generateStaticParams() {
 
 async function appContextFor(
   slug: string,
-  pageBlocks: Parameters<typeof articleTitleIsPageTitle>[0],
+  pageBlocks: readonly PageBlockLike[],
+  locale: string,
 ): Promise<Record<string, unknown>> {
   const parent = slug.slice(0, slug.lastIndexOf("/")) || "/";
-  const [siblings, updatedAt] = await Promise.all([
+  const [siblings, updatedAt, { defaultLocale, locales }] = await Promise.all([
     listChildPages(parent),
     pageUpdatedAt(slug),
+    resolveSiteLocales(),
   ]);
   const page = siblings.find((entry) => entry.fullSlug === slug);
   const lastUpdated = customFieldText(page?.customFields, "lastUpdated");
@@ -57,13 +59,15 @@ async function appContextFor(
     ...(lastUpdated ? { lastUpdated } : {}),
     // For the BlogPosting JSON-LD dateModified (blog-post-hero).
     ...(updatedAt ? { updatedAt } : {}),
-    // A hero above the article owns the page's h1 (docs-article).
-    articleTitleIsPageTitle: articleTitleIsPageTitle(pageBlocks),
+    // The one block whose title is the page's h1; null when none has a
+    // title. Every block title renders through BlockHeading (lib/page-title).
+    pageTitle: selectPageTitle(pageBlocks, locale, defaultLocale, locales),
   };
 }
 
 const renderPage = createCmssyPage(cmssy, blocks, {
-  appContext: ({ page }) => appContextFor(page.slug ?? "/", page.blocks),
+  appContext: ({ page, locale }) =>
+    appContextFor(page.slug ?? "/", page.blocks, locale),
   cache: CONTENT_CACHE,
 });
 

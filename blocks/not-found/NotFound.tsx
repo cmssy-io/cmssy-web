@@ -2,10 +2,12 @@ import { ArrowRight } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import type { notFoundProps } from "./block";
 
 export default function NotFound({
   content,
+  context,
 }: BlockProps<typeof notFoundProps>) {
   const {
     heading,
@@ -29,9 +31,15 @@ export default function NotFound({
         )}
 
         {title && (
-          <h1 className="mt-6 font-heading text-h2 font-semibold text-balance">
+          <BlockHeading
+            block="not-found"
+            content={content}
+            context={context}
+            fallback="h1"
+            className="mt-6 font-heading text-h2 font-semibold text-balance"
+          >
             {title}
-          </h1>
+          </BlockHeading>
         )}
 
         {description && (

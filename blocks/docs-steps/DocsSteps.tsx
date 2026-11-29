@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "../../components/container";
 import type { docsStepsProps } from "./block";
@@ -25,7 +26,16 @@ export default function DocsSteps({
     <Container as="section" className="py-6">
       {(heading || description) && (
         <div className="mb-8">
-          {heading && <h2 className="text-2xl font-bold mb-2">{heading}</h2>}
+          {heading && (
+            <BlockHeading
+              block="docs-steps"
+              content={content}
+              context={context}
+              className="text-2xl font-bold mb-2"
+            >
+              {heading}
+            </BlockHeading>
+          )}
           {description && (
             <p className="text-muted-foreground">{description}</p>
           )}

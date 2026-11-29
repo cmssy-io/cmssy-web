@@ -2,6 +2,7 @@
 
 import type { PlatformContext } from "@cmssy/types";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import type { blogPostsProps, BlogPostsData } from "../block";
@@ -72,9 +73,14 @@ export default function BlogPosts({
               </div>
             )}
             {heading && (
-              <h2 className="mb-4 font-heading text-h2 font-semibold text-balance">
+              <BlockHeading
+                block="blog-posts"
+                content={content}
+                context={context}
+                className="mb-4 font-heading text-h2 font-semibold text-balance"
+              >
                 {heading}
-              </h2>
+              </BlockHeading>
             )}
             {description && (
               <p className="text-lead text-muted-foreground">{description}</p>

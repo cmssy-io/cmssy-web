@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
@@ -32,7 +33,10 @@ const statusConfig = {
   },
 };
 
-export default function Roadmap({ content }: BlockProps<typeof roadmapProps>) {
+export default function Roadmap({
+  content,
+  context,
+}: BlockProps<typeof roadmapProps>) {
   const {
     badge,
     heading,
@@ -57,12 +61,18 @@ export default function Roadmap({ content }: BlockProps<typeof roadmapProps>) {
           )}
           {(heading || headingHighlight) && (
             <Reveal index={1}>
-              <h1 className="max-w-[20ch] font-heading text-display font-semibold text-balance">
+              <BlockHeading
+                block="roadmap"
+                content={content}
+                context={context}
+                fallback="h1"
+                className="max-w-[20ch] font-heading text-display font-semibold text-balance"
+              >
                 {heading}{" "}
                 {headingHighlight && (
                   <span className="text-elektryk">{headingHighlight}</span>
                 )}
-              </h1>
+              </BlockHeading>
             </Reveal>
           )}
           {description && (

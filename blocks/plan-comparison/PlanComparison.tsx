@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { findPlan, type Plan } from "@/lib/plans";
@@ -55,9 +56,14 @@ export default function PlanComparison({
       <Container>
         <div className="mx-auto max-w-3xl text-center">
           <FigEyebrow fig={fig} label={eyebrow} />
-          <h2 className="font-heading mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground">
+          <BlockHeading
+            block="plan-comparison"
+            content={content}
+            context={context}
+            className="font-heading mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground"
+          >
             {heading}
-          </h2>
+          </BlockHeading>
           {description && (
             <p className="mt-4 text-lg text-muted-foreground">{description}</p>
           )}

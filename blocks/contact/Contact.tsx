@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
@@ -27,7 +28,9 @@ export default function Contact({
     formId?: string;
     headingLevel?: string;
   };
-  const Heading = headingLevel === "h2" ? "h2" : "h1";
+  // The page-wide one-h1 rule decides on a rendered page; the manual level
+  // only applies where the route made no pick (the editor). See BlockHeading.
+  const fallbackLevel = headingLevel === "h2" ? "h2" : "h1";
 
   const formDef = formId ? (context?.forms?.[formId] ?? null) : null;
 
@@ -44,12 +47,18 @@ export default function Contact({
           )}
           {(heading || headingHighlight) && (
             <Reveal index={1}>
-              <Heading className="max-w-[20ch] font-heading text-display font-semibold text-balance">
+              <BlockHeading
+                block="contact"
+                content={content}
+                context={context}
+                fallback={fallbackLevel}
+                className="max-w-[20ch] font-heading text-display font-semibold text-balance"
+              >
                 {heading}{" "}
                 {headingHighlight && (
                   <span className="text-elektryk">{headingHighlight}</span>
                 )}
-              </Heading>
+              </BlockHeading>
             </Reveal>
           )}
           {description && (

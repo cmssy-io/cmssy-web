@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import { DocsCard, DocsCardBand, cardGridCols } from "@/components/docs-card";
 import type { DocsSection } from "@/lib/docs-section";
 import { fillCount } from "@/lib/docs-ui";
@@ -9,6 +10,7 @@ export default function DocsAreas({
   content: rawContent,
   style,
   data,
+  context,
 }: BlockProps<typeof docsAreasProps, DocsSection | null>) {
   const content = withStyle(rawContent, style);
   const { fig, eyebrow, heading, description, band = "muted" } = content;
@@ -17,6 +19,7 @@ export default function DocsAreas({
   return (
     <DocsCardBand
       band={band}
+      headingAs={pageTitleTag("docs-areas", rawContent, context?.app, "h2")}
       fig={fig}
       eyebrow={eyebrow}
       heading={heading}

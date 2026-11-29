@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { CmssyLink } from "./cmssy-locale";
 import { Container } from "./container";
 import { FigEyebrow } from "./fig-eyebrow";
+import type { HeadingTag } from "@/lib/page-title";
 
 export type Band = "paper" | "muted" | "ink";
 
@@ -26,6 +27,7 @@ export function DocsCardBand({
   fig,
   eyebrow,
   heading,
+  headingAs: Heading = "h2",
   description,
   children,
 }: {
@@ -33,6 +35,8 @@ export function DocsCardBand({
   fig?: string;
   eyebrow?: string;
   heading?: string;
+  /** The heading's tag: the block's pageTitleTag (lib/page-title.ts). */
+  headingAs?: HeadingTag;
   description?: string;
   children: React.ReactNode;
 }) {
@@ -48,9 +52,9 @@ export function DocsCardBand({
               <FigEyebrow fig={fig ?? ""} label={eyebrow ?? ""} dark={dark} />
             )}
             {heading && (
-              <h2 className="font-heading text-h3 font-semibold text-balance">
+              <Heading className="font-heading text-h3 font-semibold text-balance">
                 {heading}
-              </h2>
+              </Heading>
             )}
             {description && (
               <p

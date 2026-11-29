@@ -1,10 +1,12 @@
 import { Reveal } from "@/components/motion/reveal";
 import { Section } from "@/components/section";
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import type { featuresProps } from "./block";
 
 export default function Features({
   content,
+  context,
 }: BlockProps<typeof featuresProps>) {
   const {
     fig = "",
@@ -18,6 +20,7 @@ export default function Features({
   return (
     <Section
       band="wash"
+      headingAs={pageTitleTag("features", content, context?.app, "h2")}
       fig={fig}
       eyebrow={eyebrow}
       heading={
