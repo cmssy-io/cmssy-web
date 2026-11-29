@@ -132,6 +132,16 @@ describe("terminal blocks", () => {
     expect(html.match(/class="line cb-cmd"/g)).toHaveLength(1);
   });
 
+  it("rejects a comment after a continued command", async () => {
+    const html = await renderCodeBlockHtml({ code: "pnpm install \\\n# optional", lang: "bash" });
+    expect(html).not.toContain("data-terminal");
+  });
+
+  it("knows everyday commands", async () => {
+    const html = await renderCodeBlockHtml({ code: "echo hello\nnode script.js\npwd", lang: "bash" });
+    expect(html.match(/class="line cb-cmd"/g)).toHaveLength(3);
+  });
+
   it("leaves a script with comments or output alone", async () => {
     const html = await renderCodeBlockHtml({ code: "# install\nnpm i", lang: "bash" });
     expect(html).not.toContain("data-terminal");
