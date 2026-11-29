@@ -26,7 +26,7 @@ export function extractTocItems(html: string): TocResult {
     .use(() => (tree: Root) => {
       visit(tree, "element", (node: Element, index, parent) => {
         const rank = headingRank(node);
-        if (rank === 2 || rank === 3) {
+        if (rank === 2) {
           items.push({
             id: String(node.properties?.id ?? ""),
             text: toString(node),

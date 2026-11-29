@@ -8,6 +8,8 @@ import { formatDate } from "@/lib/utils";
 import type { docsArticleProps, DocsArticleData } from "./block";
 import { TocSidebar } from "./TocSidebar";
 
+const MIN_TOC_ITEMS = 3;
+
 export default function DocsArticle({
   content,
   context,
@@ -59,13 +61,6 @@ export default function DocsArticle({
           {description && (
             <p className="docs-lead mb-4">{description}</p>
           )}
-          {lastUpdated && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Calendar className="size-4" />
-              {/* The date is localized; a label in front of it would not be. */}
-              <span>{formatDate(lastUpdated, lang)}</span>
-            </div>
-          )}
         </header>
 
         {/* Content */}
@@ -81,10 +76,17 @@ export default function DocsArticle({
           "
           dangerouslySetInnerHTML={{ __html: rendered.html }}
         />
+
+        {lastUpdated && (
+          <footer className="mt-12 flex items-center gap-2 border-t pt-6 text-sm text-muted-foreground">
+            <Calendar className="size-4" />
+            <time dateTime={lastUpdated}>{formatDate(lastUpdated, lang)}</time>
+          </footer>
+        )}
       </article>
 
       {/* Table of Contents — client component for scroll tracking */}
-      {showToc && rendered.items.length > 0 && (
+      {showToc && rendered.items.length >= MIN_TOC_ITEMS && (
         <TocSidebar items={rendered.items} title={tocTitle} />
       )}
     </Container>
