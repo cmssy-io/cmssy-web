@@ -29,7 +29,30 @@ const headers = { "user-agent": "cmssy-web-twin-check", accept: "text/plain" };
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 if (bypass) headers["x-vercel-protection-bypass"] = bypass;
 
-const response = await fetch(`${base}/llms-full.txt`, { headers });
+const ATTEMPTS = 4;
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function get(url) {
+  for (let attempt = 1; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, { headers, redirect: "follow" });
+    } catch (error) {
+      if (attempt >= ATTEMPTS) throw error;
+      await sleep(1000 * attempt);
+      continue;
+    }
+    const retry = response.status === 429 || response.status >= 500;
+    if (retry && attempt < ATTEMPTS) {
+      const after = Number(response.headers.get("retry-after"));
+      await sleep(Number.isFinite(after) && after > 0 ? after * 1000 : 1500 * attempt);
+      continue;
+    }
+    return response;
+  }
+}
+
+const response = await get(`${base}/llms-full.txt`);
 if (!response.ok) {
   console.error(`${base}/llms-full.txt answered ${response.status}`);
   process.exit(1);
@@ -56,7 +79,8 @@ if (pages.length === 0) {
   console.error("llms-full.txt has no pages with title/url frontmatter");
   process.exit(1);
 }
-const known = new Set(pages.map((page) => `${page.url}.md`));
+const pathOf = (url) => new URL(url).pathname.replace(/\/+$/, "") || "/";
+const known = new Set(pages.map((page) => `${pathOf(page.url)}.md`));
 const errors = [];
 const warnings = [];
 
@@ -80,8 +104,8 @@ for (const page of pages) {
     for (const link of line.matchAll(/\]\((https?:\/\/[^)\s#]+\.md)(?:#[^)]*)?\)/g)) {
       const target = link[1];
       if (target.startsWith(base) || /\/\/(?:www\.)?cmssy\.com\//.test(target)) {
-        const normalized = target.replace(/^https?:\/\/[^/]+/, base);
-        if (/\/docs(?:\/|\.md)/.test(normalized) && !known.has(normalized))
+        const path = pathOf(target);
+        if (/^\/docs(?:\/|\.md$)/.test(path) && !known.has(path))
           errors.push(`${where}: link to a missing twin ${target}`);
       }
     }

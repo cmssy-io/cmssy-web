@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blockToMarkdown } from "./blocks";
+import type { BlockPropsSchema } from "@cmssy/types";
+import { harvestBlockText } from "@/lib/docs-search-text";
+import { blockToMarkdown, skippedDocsBlocks } from "./blocks";
 
 type Field = { type: string; tab?: string; itemSchema?: Record<string, Field> };
 
@@ -40,6 +42,8 @@ function fill(schema: Record<string, Field>, path: string, markers: string[]) {
       const marker = `zz${id.replace(/\W/g, "")}zz`;
       markers.push(marker);
       content[key] = field.type === "richText" ? `<p>${marker}</p>` : marker;
+    } else if (field.type === "media") {
+      content[key] = { url: "https://x.test/a.png" };
     } else if (field.type === "link") {
       content[key] = "/docs/x";
     } else if (field.type === "repeater" && field.itemSchema) {
@@ -59,7 +63,10 @@ describe("docs block twins", () => {
     const props = Object.entries(exports).find(([name]) => name.endsWith("Props"))?.[1] as
       | Record<string, Field>
       | undefined;
-    if (!props) return;
+    if (!props) {
+      expect(skippedDocsBlocks.has(type)).toBe(true);
+      return;
+    }
     const markers: string[] = [];
     const skip = new Set(ELSEWHERE[type] ?? []);
     const content = fill(
@@ -67,8 +74,13 @@ describe("docs block twins", () => {
       "",
       markers,
     );
-    const out = blockToMarkdown(type, content, "https://x.test");
-    if (!out) return;
+    const out = blockToMarkdown(type, content, "https://x.test", (_, value) =>
+      harvestBlockText(props as unknown as BlockPropsSchema, value),
+    );
+    if (skippedDocsBlocks.has(type)) {
+      expect(out).toBe("");
+      return;
+    }
     expect(markers.filter((marker) => !out.includes(marker))).toEqual([]);
   });
 });

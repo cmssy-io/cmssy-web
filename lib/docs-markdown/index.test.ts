@@ -175,6 +175,12 @@ describe("pageToMarkdown", () => {
     expect(out).toContain("Lead.\n\nPrompt for your agent\n\n```text\nSet up cmssy here.\n```\n\n### 1. Install");
   });
 
+  it("drops the quick links section when it has no links, as the page does", () => {
+    expect(page("docs-hero", { description: "Lead.", quickLinksHeading: "Learn the model" })).not.toContain(
+      "Learn the model",
+    );
+  });
+
   it("lists MCP tools by name", () => {
     expect(
       page("docs-tool-catalogue", {
