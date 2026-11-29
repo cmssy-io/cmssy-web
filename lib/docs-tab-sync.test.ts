@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   createTabChoiceStore,
-  hasCode,
   resolveTabIndex,
   tabSyncStorageKey,
   wrapTables,
@@ -50,21 +49,6 @@ describe("wrapTables", () => {
   it("keeps table attributes and leaves other tags alone", () => {
     expect(wrapTables('<table class="t"></table><tbody>')).toBe(
       '<div class="docs-table" tabindex="0"><table class="t"></table></div><tbody>',
-    );
-  });
-});
-
-describe("hasCode", () => {
-  it("finds a code block in rich text", () => {
-    expect(hasCode('<p>Run</p><pre class="shiki"><code>npx</code></pre>')).toBe(
-      true,
-    );
-    expect(hasCode("<pre><code>npx</code></pre>")).toBe(true);
-  });
-
-  it("ignores inline code and lookalike tags", () => {
-    expect(hasCode("<p>Run <code>npx</code></p><preview></preview>")).toBe(
-      false,
     );
   });
 });

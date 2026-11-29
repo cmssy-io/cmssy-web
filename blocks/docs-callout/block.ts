@@ -1,6 +1,8 @@
 import { defineBlock, fields } from "@cmssy/react";
 import DocsCallout from "./DocsCallout";
 
+export type DocsCalloutData = { contentHtml: string };
+
 export const docsCalloutProps = {
   type: fields.select({
     label: "Type",
@@ -24,5 +26,10 @@ export const docsCalloutBlock = defineBlock({
   description:
     "Highlighted note, warning or tip callout; inline within documentation content.",
   component: DocsCallout,
+  loader: async ({ content }): Promise<DocsCalloutData> => {
+    const { highlightRichTextCode } = await import("@/lib/highlight-html");
+    const raw = typeof content.content === "string" ? content.content : "";
+    return { contentHtml: await highlightRichTextCode(raw) };
+  },
   props: docsCalloutProps,
 });

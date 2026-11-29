@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { highlightRichTextCode } from "../highlight-html";
+import { filenameFromFirstLine, normalizeLang } from "./lang";
+import { renderCodeBlockHtml } from "./render";
+
+describe("normalizeLang", () => {
+  it("maps aliases to one name", () => {
+    expect(normalizeLang("typescript")).toBe("ts");
+    expect(normalizeLang("Shell")).toBe("bash");
+    expect(normalizeLang("yml")).toBe("yaml");
+    expect(normalizeLang("tsx")).toBe("tsx");
+  });
+
+  it("treats a missing language as text", () => {
+    expect(normalizeLang(undefined)).toBe("text");
+    expect(normalizeLang("  ")).toBe("text");
+  });
+});
+
+describe("filenameFromFirstLine", () => {
+  it("reads a path comment", () => {
+    expect(filenameFromFirstLine("// cmssy/blocks.ts\nexport {}")).toBe(
+      "cmssy/blocks.ts",
+    );
+    expect(filenameFromFirstLine("# .env.local\nA=1")).toBe(".env.local");
+    expect(filenameFromFirstLine("// app/[[...path]]/page.tsx")).toBe(
+      "app/[[...path]]/page.tsx",
+    );
+  });
+
+  it("ignores ordinary comments", () => {
+    expect(filenameFromFirstLine("# install the CLI\nnpm i")).toBe(undefined);
+    expect(filenameFromFirstLine("// see the docs. Then run it")).toBe(
+      undefined,
+    );
+  });
+});
+
+describe("renderCodeBlockHtml", () => {
+  it("wraps highlighted code with a floating copy button", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "npx @cmssy/cli init",
+      lang: "sh",
+    });
+    expect(html).toMatch(/^<figure class="cb not-prose" data-lang="bash">/);
+    expect(html).toContain('class="shiki');
+    expect(html).toContain('<div class="cb-body"><pre');
+    expect(html).toMatch(/<\/pre><button[^>]*data-cb-copy/);
+    expect(html).not.toContain("cb-head");
+  });
+
+  it("puts filename, language and copy in a header", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "// cmssy/blocks.ts\nexport const blocks = [];",
+      lang: "typescript",
+    });
+    expect(html).toContain("data-head");
+    expect(html).toContain('<span class="cb-file">cmssy/blocks.ts</span>');
+    expect(html).toContain('<span class="cb-lang">ts</span>');
+    expect(html).toMatch(/<figcaption class="cb-head">.*data-cb-copy.*<\/figcaption>/);
+    expect(html.split("</figcaption>")[1]).not.toContain("cmssy/blocks.ts");
+  });
+
+  it("darkens light-theme colours that fail AA on the block surface", async () => {
+    const html = await renderCodeBlockHtml({ code: "const a = 1; // x", lang: "ts" });
+    expect(html).toContain("--shiki-light:#cf222e");
+    expect(html).not.toContain("#D73A49");
+  });
+
+  it("keeps a code block that is only a path comment as code", async () => {
+    const html = await renderCodeBlockHtml({ code: "// cmssy/blocks.ts", lang: "ts" });
+    expect(html).not.toContain("data-head");
+    expect(html).toContain("cmssy/blocks.ts");
+  });
+
+  it("falls back to plain text for an unknown language", async () => {
+    const html = await renderCodeBlockHtml({ code: "x", lang: "nope" });
+    expect(html).toContain('data-lang="text"');
+  });
+
+  it("escapes the filename", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "x",
+      filename: '<a b="c">',
+    });
+    expect(html).toContain("&lt;a b=&quot;c&quot;&gt;");
+  });
+});
+
+describe("highlightRichTextCode", () => {
+  it("swaps every Tiptap code block for a code block", async () => {
+    const html = await highlightRichTextCode(
+      '<p>Run</p><pre><code class="language-bash">pnpm dev\n</code></pre><p>then</p><pre><code>a &amp;&amp; b</code></pre>',
+    );
+    expect(html.match(/<figure class="cb/g)).toHaveLength(2);
+    expect(html).toMatch(/^<p>Run<\/p><figure/);
+    expect(html).toContain('data-lang="text"');
+    expect(html).toContain("a &#x26;&#x26; b");
+  });
+
+  it("reads an untagged shell command as bash", async () => {
+    const html = await highlightRichTextCode(
+      "<pre><code>npx @cmssy/cli@latest init</code></pre><pre><code>hello</code></pre>",
+    );
+    expect(html).toContain('data-lang="bash"');
+    expect(html).toContain('data-lang="text"');
+  });
+
+  it("leaves html without code untouched", async () => {
+    expect(await highlightRichTextCode("<p>no code</p>")).toBe(
+      "<p>no code</p>",
+    );
+  });
+});

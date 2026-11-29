@@ -1,6 +1,43 @@
+import { CodeBlockCopy } from "./code-block-copy";
 import { DocsAreaTabs } from "./docs-area-tabs";
 import { DocsShell } from "./docs-shell";
 import type { DocsSection } from "@/lib/docs-section";
+
+function codeBlockLabels(section: DocsSection | null): React.CSSProperties {
+  const vars: Record<string, string> = {};
+  if (section?.ui.copyCode) vars["--cb-copy"] = JSON.stringify(section.ui.copyCode);
+  if (section?.ui.copied) vars["--cb-copied"] = JSON.stringify(section.ui.copied);
+  return vars as React.CSSProperties;
+}
+
+export function DocsCodeBlockCopy({
+  section,
+}: {
+  section: DocsSection | null;
+}) {
+  return (
+    <CodeBlockCopy
+      label={section?.ui.copyCode}
+      copiedLabel={section?.ui.copied}
+      manualLabel={section?.ui.copyManual}
+    />
+  );
+}
+
+export function DocsCodeBlocks({
+  section,
+  children,
+}: {
+  section: DocsSection | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={codeBlockLabels(section)}>
+      {children}
+      <DocsCodeBlockCopy section={section} />
+    </div>
+  );
+}
 
 export function DocsFrame({
   section,
@@ -21,6 +58,7 @@ export function DocsFrame({
             ? "docs-frame [--docs-area-tabs:3rem] max-md:has-[[data-hidden]]:[--docs-area-tabs:0px]"
             : "docs-frame"
         }
+        style={codeBlockLabels(section)}
       >
         {section ? (
           <DocsAreaTabs
@@ -38,6 +76,7 @@ export function DocsFrame({
           ) : null}
           <main className="min-w-0 flex-1">{children}</main>
         </div>
+        <DocsCodeBlockCopy section={section} />
       </div>
     </DocsShell>
   );

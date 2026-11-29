@@ -12,7 +12,7 @@ import {
 import { buildPageMetadata } from "@/services/seo";
 import { DocsPrevNext } from "@/components/docs-prev-next";
 import { DocsBreadcrumbs } from "@/components/docs-breadcrumbs";
-import { DocsFrame } from "@/components/docs-frame";
+import { DocsCodeBlocks, DocsFrame } from "@/components/docs-frame";
 import { DocsPageActions } from "@/components/docs-page-actions";
 import { isDocsPath } from "@/lib/docs-markdown";
 import { docsBreadcrumbs, docsPrevNext } from "@/lib/docs-nav";
@@ -105,7 +105,15 @@ export default async function Page({ params }: PageProps) {
     }),
   ]);
 
-  if (!regionHasBlocks(sidebar.groups, "sidebar_left")) return content;
+  if (!regionHasBlocks(sidebar.groups, "sidebar_left")) {
+    if (!isDocsPath(sidebar.page.slug)) return content;
+    const labels = await loadDocsSection(
+      sidebar.page.path,
+      sidebar.locale,
+      sidebar.defaultLocale,
+    );
+    return <DocsCodeBlocks section={labels}>{content}</DocsCodeBlocks>;
+  }
 
   const section = await loadDocsSection(
     sidebar.page.path,

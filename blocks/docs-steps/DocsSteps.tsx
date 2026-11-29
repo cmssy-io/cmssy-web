@@ -2,12 +2,13 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "../../components/container";
-import type { docsStepsProps } from "./block";
+import type { docsStepsProps, DocsStepsData } from "./block";
 
 export default function DocsSteps({
   content,
   context,
-}: BlockProps<typeof docsStepsProps>) {
+  data,
+}: BlockProps<typeof docsStepsProps, DocsStepsData>) {
   const {
     heading,
     description,
@@ -73,16 +74,17 @@ export default function DocsSteps({
                 </h3>
                 {step.content && (
                   <div
-                    className="prose prose-sm max-w-none text-muted-foreground
+                    className="docs-step prose prose-sm max-w-none text-muted-foreground
                       prose-p:my-2 prose-p:leading-relaxed
-                      prose-pre:bg-zinc-950 prose-pre:border prose-pre:border-zinc-800
-                      prose-code:text-xs
                       prose-a:text-primary prose-a:no-underline prose-a:hover:underline
                       prose-ul:my-2 prose-li:my-0
                       prose-img:rounded-lg prose-img:border prose-img:border-border
                     "
                     dangerouslySetInnerHTML={{
-                      __html: localizeHtmlLinks(step.content, context?.locale),
+                      __html: localizeHtmlLinks(
+                        data?.stepsHtml?.[index] ?? step.content,
+                        context?.locale,
+                      ),
                     }}
                   />
                 )}

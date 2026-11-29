@@ -18,6 +18,8 @@ const FIELD_KEYS = {
   uiNavLabel: "navLabel",
   uiCopyPage: "copyPage",
   uiCopied: "copied",
+  uiCopyCode: "copyCode",
+  uiCopyManual: "copyManual",
   uiViewMarkdown: "viewMarkdown",
   uiOpenIn: "openIn",
   uiOpenInPrompt: "openInPrompt",

@@ -1,13 +1,11 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { useId, useState } from "react";
 import type { BlockProps } from "@cmssy/react";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "@/components/container";
 import { getLucideIcon } from "@/components/get-lucide-icon";
-import { hasCode, resolveTabIndex, wrapTables } from "@/lib/docs-tab-sync";
-import { useCopyToClipboard } from "@/lib/use-copy-to-clipboard";
+import { resolveTabIndex, wrapTables } from "@/lib/docs-tab-sync";
 import { useSyncedTab } from "@/lib/use-synced-tab";
 import type { docsTabsProps, DocsTabsData } from "./block";
 import { withStyle } from "@/lib/block-style";
@@ -23,9 +21,6 @@ export default function DocsTabs({
 
   const [localTab, setLocalTab] = useState(defaultTab);
   const { chosen, choose } = useSyncedTab(syncKey || undefined);
-  const { copied, copy } = useCopyToClipboard();
-  const [copiedTab, setCopiedTab] = useState<number | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
   const tabId = (index: number) => `${baseId}-tab-${index}`;
   const panelId = `${baseId}-panel`;
@@ -51,14 +46,6 @@ export default function DocsTabs({
   const selectTab = (index: number) => {
     setLocalTab(index);
     choose(tabs[index].label);
-  };
-
-  const copyActiveCode = async () => {
-    const code = Array.from(
-      panelRef.current?.querySelectorAll("pre") ?? [],
-      (pre) => pre.textContent ?? "",
-    ).join("\n\n");
-    if (await copy(code)) setCopiedTab(activeTab);
   };
 
   return (
@@ -134,25 +121,6 @@ export default function DocsTabs({
               );
             })}
           </div>
-          {hasCode(activeContent) && (
-            <button
-              type="button"
-              onClick={copyActiveCode}
-              className="mr-2 flex shrink-0 items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {copied && copiedTab === activeTab ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-primary">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
 
         <div
@@ -162,11 +130,8 @@ export default function DocsTabs({
           className={variant === "bordered" ? "p-6" : "pt-4"}
         >
           <div
-            ref={panelRef}
-            className="prose prose-sm max-w-none
+            className="prose prose-sm max-w-2xl
               prose-p:my-2 prose-p:leading-relaxed
-              prose-pre:bg-zinc-950 prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-lg
-              prose-code:text-xs
               prose-a:text-primary prose-a:no-underline prose-a:hover:underline
               prose-ul:my-2 prose-li:my-0
               [&_.docs-table]:overflow-x-auto [&_.docs-table>table]:my-0 [&_.docs-table]:my-4
