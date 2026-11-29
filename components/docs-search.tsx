@@ -254,12 +254,12 @@ export function DocsSearch({
                         <span className="text-sm font-medium text-foreground">
                           {item.label}
                         </span>
-                        <span className={`text-xs ${secondary}`}>
+                        <span className={`text-small ${secondary}`}>
                           {item.section}
                           {item.description ? ` - ${item.description}` : ""}
                         </span>
                         {item.snippet && (
-                          <span className={`line-clamp-2 text-xs ${secondary}`}>
+                          <span className={`line-clamp-2 text-small ${secondary}`}>
                             {item.snippet}
                           </span>
                         )}

@@ -82,12 +82,12 @@ export default function DocsToolCatalogue({
                         {row.summary}
                         <span
                           aria-hidden="true"
-                          className="ml-1 font-mono text-xs text-primary group-open:hidden"
+                          className="ml-1 font-mono text-small text-primary group-open:hidden"
                         >
                           +
                         </span>
                       </summary>
-                      <p className="mt-2 text-xs leading-relaxed">
+                      <p className="mt-2 text-small leading-relaxed">
                         {row.details}
                       </p>
                     </details>

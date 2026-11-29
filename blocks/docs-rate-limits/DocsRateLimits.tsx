@@ -85,7 +85,7 @@ export default function DocsRateLimits({
                           {wordFor(vocabulary, limit.window)}
                         </span>
                         {limit.configurable && adjustableLabel && (
-                          <span className="ml-2 rounded border px-1.5 py-0.5 text-label text-muted-foreground">
+                          <span className="ml-2 rounded border px-1.5 py-0.5 text-small text-muted-foreground">
                             {adjustableLabel}
                           </span>
                         )}

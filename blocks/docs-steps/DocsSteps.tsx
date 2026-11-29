@@ -32,13 +32,13 @@ export default function DocsSteps({
               block="docs-steps"
               content={content}
               context={context}
-              className="text-2xl font-bold mb-2"
+              className="docs-title mb-2"
             >
               {heading}
             </BlockHeading>
           )}
           {description && (
-            <p className="text-muted-foreground">{description}</p>
+            <p className="docs-lead">{description}</p>
           )}
         </div>
       )}
@@ -74,8 +74,8 @@ export default function DocsSteps({
                 </h3>
                 {step.content && (
                   <div
-                    className="docs-step prose prose-sm max-w-none text-muted-foreground
-                      prose-p:my-2 prose-p:leading-relaxed
+                    className="docs-step prose docs-prose max-w-none
+                      prose-p:my-2
                       prose-a:text-primary prose-a:no-underline prose-a:hover:underline
                       prose-ul:my-2 prose-li:my-0
                       prose-img:rounded-lg prose-img:border prose-img:border-border
