@@ -1,3 +1,4 @@
+import { CodeBlockCopy } from "./code-block-copy";
 import { DocsAreaTabs } from "./docs-area-tabs";
 import { DocsShell } from "./docs-shell";
 import type { DocsSection } from "@/lib/docs-section";
@@ -38,6 +39,10 @@ export function DocsFrame({
           ) : null}
           <main className="min-w-0 flex-1">{children}</main>
         </div>
+        <CodeBlockCopy
+          label={section?.ui.copyCode}
+          copiedLabel={section?.ui.copied}
+        />
       </div>
     </DocsShell>
   );

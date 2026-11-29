@@ -1,6 +1,8 @@
 import { defineBlock, fields } from "@cmssy/react";
 import DocsSteps from "./DocsSteps";
 
+export type DocsStepsData = { stepsHtml: string[] };
+
 export const docsStepsProps = {
   "heading": fields.text({ label: "Heading" }),
   "description": fields.textarea({ label: "Description" }),
@@ -18,5 +20,19 @@ export const docsStepsBlock = defineBlock({
   label: "Docs Steps",
   description: "Numbered step-by-step guide; for tutorials and how-to documentation.",
   component: DocsSteps,
+  loader: async ({ content }): Promise<DocsStepsData> => {
+    const steps = Array.isArray(content.steps) ? content.steps : [];
+    const { highlightRichTextCode } = await import("@/lib/highlight-html");
+    const stepsHtml = await Promise.all(
+      steps.map((step) => {
+        const raw =
+          step && typeof (step as { content?: unknown }).content === "string"
+            ? (step as { content: string }).content
+            : "";
+        return highlightRichTextCode(raw);
+      }),
+    );
+    return { stepsHtml };
+  },
   props: docsStepsProps,
 });

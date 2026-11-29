@@ -17,10 +17,6 @@ export function resolveTabIndex(
   return synced >= 0 ? synced : clamped;
 }
 
-export function hasCode(html: string): boolean {
-  return /<pre[\s>]/i.test(html);
-}
-
 export function wrapTables(html: string): string {
   return html
     .replace(/<table(?=[\s>])/gi, '<div class="docs-table" tabindex="0"><table')

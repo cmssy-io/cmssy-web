@@ -618,27 +618,130 @@ html[data-theme="dark"] .prose pre {
   background-color: var(--ink);
 }
 
-/* Syntax-highlighted (shiki, dual-theme) code blocks inside prose. Colors are
-   shiki CSS vars; the block follows the docs theme instead of the flat dark. */
-.prose pre.shiki {
-  background-color: var(--shiki-light-bg);
+/* Code block: the one component every code sample renders through
+   (lib/code-block/render.ts). Token colours come from shiki's CSS vars, the
+   surface from the theme. */
+.cb {
+  --cb-bg: #f6f7f9;
+  position: relative;
+  margin-block: 1.5rem;
   border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--cb-bg);
+  overflow: hidden;
 }
-.prose pre.shiki,
-.prose pre.shiki span {
+html[data-theme="dark"] .cb {
+  --cb-bg: var(--night-card);
+  border-color: var(--night-border);
+}
+.cb-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding-inline: 0.875rem 0.375rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+html[data-theme="dark"] .cb-head {
+  border-color: var(--night-border);
+}
+.cb-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+.cb-lang {
+  margin-inline-start: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.cb-body {
+  position: relative;
+}
+.cb pre,
+html[data-theme="dark"] .cb pre {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+.cb:not([data-head]) pre {
+  padding-inline-end: 3rem;
+}
+.cb pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.cb pre,
+.cb pre span {
   color: var(--shiki-light);
 }
-.prose pre.shiki code {
-  color: inherit;
-  background: transparent;
-  font-weight: inherit;
-}
-html[data-theme="dark"] .prose pre.shiki {
-  background-color: var(--shiki-dark-bg);
-}
-html[data-theme="dark"] .prose pre.shiki,
-html[data-theme="dark"] .prose pre.shiki span {
+html[data-theme="dark"] .cb pre,
+html[data-theme="dark"] .cb pre span {
   color: var(--shiki-dark);
+}
+.cb-copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  background-color: var(--cb-bg);
+  cursor: pointer;
+  transition: color 150ms, background-color 150ms;
+}
+.cb-head .cb-copy {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.cb-lang + .cb-copy {
+  margin-inline-start: 0;
+}
+.cb-file + .cb-copy {
+  margin-inline-start: auto;
+}
+.cb-body > .cb-copy {
+  position: absolute;
+  top: 0.4375rem;
+  right: 0.4375rem;
+}
+.cb-copy:hover {
+  color: var(--foreground);
+  background-color: var(--muted);
+}
+.cb-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.cb-copy .cb-icon-check,
+.cb-copy[data-copied] .cb-icon-copy {
+  display: none;
+}
+.cb-copy[data-copied] .cb-icon-check {
+  display: block;
+  color: var(--elektryk-500);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-copy {
+    transition: none;
+  }
 }
 
 /* ------------------------------------------------------------------ hero
