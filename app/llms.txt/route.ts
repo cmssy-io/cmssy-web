@@ -1,5 +1,5 @@
 import { isDocsPath } from "@/lib/docs-markdown";
-import { labelForPage } from "@/lib/docs-nav";
+import { labelForPage, pickLocalizedValue } from "@/lib/docs-nav";
 import { localizedPath } from "@/lib/locale-path";
 import { readChildPages, type ChildPage } from "@/services/pages";
 import { siteUrl } from "@/lib/site-url";
@@ -34,7 +34,11 @@ function line(page: ChildPage, locale: string, base: string): string {
   // `name: url` is not a link to an agent (Lighthouse's llms-txt audit fails it
   // with "File does not appear to contain any links").
   const label = labelForPage(page, locale, locale).replace(/[[\]\\]/g, "\\$&");
-  return `- [${label}](${base}${path}${isDocsPath(path) ? ".md" : ""})`;
+  const description = pickLocalizedValue(page.seoDescription, locale, locale)
+    .replace(/\s+/g, " ")
+    .trim();
+  const link = `- [${label}](${base}${path}${isDocsPath(path) ? ".md" : ""})`;
+  return description ? `${link}: ${description}` : link;
 }
 
 /**
@@ -86,7 +90,12 @@ export async function GET() {
     })),
   );
 
-  const trees = sections.filter(({ children }) => children.length > 0);
+  const trees = sections
+    .filter(({ children }) => children.length > 0)
+    .sort(
+      (a, b) =>
+        Number(isDocsPath(b.page.fullSlug)) - Number(isDocsPath(a.page.fullSlug)),
+    );
   const leaves = sections.filter(({ children }) => children.length === 0);
 
   const body = [

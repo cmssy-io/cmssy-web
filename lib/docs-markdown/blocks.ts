@@ -68,7 +68,11 @@ function linkList(items: unknown, base: string): string {
 const renderers: Record<string, Renderer> = {
   // The page title is the document heading; the article repeats it.
   "docs-article": (content, base) =>
-    join(text(content.description), htmlToMarkdown(text(content.content), base)),
+    join(
+      heading(text(content.title), 2),
+      text(content.description),
+      htmlToMarkdown(text(content.content), base),
+    ),
 
   "docs-callout": (content, base) => {
     const label = text(content.type).toUpperCase() || "NOTE";

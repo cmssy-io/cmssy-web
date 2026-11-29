@@ -20,6 +20,28 @@ const page = (type: string, content: Record<string, unknown>) =>
   );
 
 describe("pageToMarkdown", () => {
+  it("takes the H1 from the rendered title and drops its repeat", () => {
+    const out = page("docs-steps", { heading: "Quickstart", steps: [] });
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).not.toContain("## Quickstart");
+  });
+
+  it("keeps a later docs-article title as h2", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/docs/page",
+        blocks: [
+          { type: "docs-article", content: { en: { title: "First", content: "<p>a</p>" } } },
+          { type: "docs-article", content: { en: { title: "Second", content: "<p>b</p>" } } },
+        ],
+      },
+      { base: "https://www.cmssy.com", locale: "en", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# First\n");
+    expect(out).toContain("## Second");
+  });
+
   it("opens with front matter an agent can read", () => {
     const out = pageToMarkdown(
       {
@@ -75,7 +97,7 @@ describe("pageToMarkdown", () => {
   });
 
   it("drops the areas block and groups hero commands by tab and runner", () => {
-    expect(page("docs-areas", { heading: "Areas" })).not.toContain("Areas");
+    expect(page("docs-areas", { heading: "Areas" }).split("# Areas\n")[1].trim()).toBe("");
     const out = page("docs-hero", {
       heading: "Docs",
       commands: [

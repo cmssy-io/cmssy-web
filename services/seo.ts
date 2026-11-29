@@ -12,6 +12,7 @@ import {
   splitLocaleFromPath,
 } from "@/lib/locale-path";
 import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
+import { isDocsPath, markdownHref } from "@/lib/docs-markdown/html";
 import { siteUrl } from "@/lib/site-url";
 import { coverAlt, coverUrl, heroCoverAlt, ogImageAlt } from "@/lib/cover-url";
 import { CONTENT_TAG } from "@/services/pages";
@@ -119,6 +120,10 @@ export async function buildPageMetadata(path?: string[]): Promise<Metadata> {
       : undefined;
 
   const base = siteUrl();
+  const markdownTwin =
+    isDocsPath(slug) && locale === defaultLocale
+      ? { "text/markdown": markdownHref(slug, base) }
+      : undefined;
 
   return {
     // Relative URLs stay relative when the origin is unknown, instead of
@@ -130,6 +135,7 @@ export async function buildPageMetadata(path?: string[]): Promise<Metadata> {
     alternates: {
       canonical,
       ...(languages ? { languages } : {}),
+      ...(markdownTwin ? { types: markdownTwin } : {}),
     },
     openGraph: {
       ...(title ? { title } : {}),
