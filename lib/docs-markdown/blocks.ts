@@ -114,17 +114,6 @@ const renderers: Record<string, Renderer> = {
       ),
     ),
 
-  "docs-terminal": (content) => {
-    const entries = records(content.commands).filter((entry) => text(entry.command));
-    const outputs = entries.map((entry) => text(entry.output)).filter(Boolean);
-    return join(
-      entries.length
-        ? fenced(entries.map((entry) => text(entry.command)).join("\n"), "bash")
-        : "",
-      outputs.length ? fenced(outputs.join("\n"), "text") : "",
-    );
-  },
-
   "docs-image": (content, base) => {
     const url = mediaUrl(content.src as MediaLike)?.trim();
     if (!url) return "";
