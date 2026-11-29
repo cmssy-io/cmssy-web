@@ -19,7 +19,6 @@ import { docsRateLimitsBlock } from "@/blocks/docs-rate-limits/block";
 import { docsSidebarBlock } from "@/blocks/docs-sidebar/block";
 import { docsStepsBlock } from "@/blocks/docs-steps/block";
 import { docsTabsBlock } from "@/blocks/docs-tabs/block";
-import { docsTerminalBlock } from "@/blocks/docs-terminal/block";
 import { docsToolCatalogueBlock } from "@/blocks/docs-tool-catalogue/block";
 import { faqBlock } from "@/blocks/faq/block";
 import { featuresBlock } from "@/blocks/features/block";
@@ -56,7 +55,6 @@ export const blocks = [
   docsSidebarBlock,
   docsStepsBlock,
   docsTabsBlock,
-  docsTerminalBlock,
   docsToolCatalogueBlock,
   faqBlock,
   featuresBlock,

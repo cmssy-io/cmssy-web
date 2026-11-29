@@ -164,21 +164,6 @@ describe("pageToMarkdown", () => {
     );
   });
 
-  it("fences terminal commands without prompts and output apart", () => {
-    const out = page("docs-terminal", {
-      commands: [
-        { prompt: "$", command: "pnpm dev", output: "ready on :3000" },
-        { command: "pnpm build" },
-      ],
-    });
-    expect(out).toContain("```bash\npnpm dev\npnpm build\n```\n\n```text\nready on :3000\n```");
-    expect(out).not.toContain("$ ");
-  });
-
-    it("renders nothing for a terminal without commands", () => {
-    expect(page("docs-terminal", { commands: [] })).not.toContain("```");
-  });
-
   it("lists MCP tools by name", () => {
     expect(
       page("docs-tool-catalogue", {
