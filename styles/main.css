@@ -736,6 +736,31 @@ html[data-theme="dark"] .cb-head {
 .cb-body {
   position: relative;
 }
+.cb-pm {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: -0.5rem;
+}
+.cb-pm-tab {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--cb-muted);
+  font: inherit;
+}
+.cb-pm-tab:hover {
+  color: var(--foreground);
+}
+.cb-pm-tab[aria-pressed="true"] {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--foreground) 8%, var(--cb-bg));
+}
+.cb-pm-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.cb-pm + .cb-copy {
+  margin-inline-start: auto;
+}
 .cb pre,
 html[data-theme="dark"] .cb pre {
   margin: 0;
