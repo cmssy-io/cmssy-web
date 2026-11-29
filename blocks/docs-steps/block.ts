@@ -1,11 +1,13 @@
 import { defineBlock, fields } from "@cmssy/react";
 import DocsSteps from "./DocsSteps";
+import { agentPromptFields, renderAgentPrompt } from "@/lib/agent-prompt";
 
-export type DocsStepsData = { stepsHtml: string[] };
+export type DocsStepsData = { stepsHtml: string[]; promptHtml: string };
 
 export const docsStepsProps = {
   "heading": fields.text({ label: "Heading" }),
   "description": fields.textarea({ label: "Description" }),
+  ...agentPromptFields,
   "steps": fields.repeater({ label: "Steps", itemSchema: {
     "title": fields.text({ label: "Step Title", required: true }),
     "content": fields.richText({ label: "Step Content" })
@@ -32,7 +34,8 @@ export const docsStepsBlock = defineBlock({
         return highlightRichTextCode(raw);
       }),
     );
-    return { stepsHtml };
+    const promptHtml = await renderAgentPrompt(content.agentPromptLabel, content.agentPrompt);
+    return { stepsHtml, promptHtml };
   },
   props: docsStepsProps,
 });

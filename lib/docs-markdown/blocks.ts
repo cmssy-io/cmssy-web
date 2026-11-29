@@ -55,6 +55,12 @@ function quickstart(rows: unknown, base: string): string[] {
   );
 }
 
+function agentPrompt(content: Content): string {
+  const prompt = text(content.agentPrompt).trim();
+  if (!prompt) return "";
+  return join(text(content.agentPromptLabel).trim() || "Prompt", fenced(prompt, "text"));
+}
+
 function linkList(items: unknown, base: string): string {
   return records(items)
     .filter((item) => text(item.title) && text(item.url))
@@ -85,6 +91,7 @@ const renderers: Record<string, Renderer> = {
     join(
       heading(text(content.heading), 2),
       text(content.description),
+      agentPrompt(content),
       ...records(content.steps).map((step, index) =>
         join(
           heading(`${index + 1}. ${text(step.title)}`, 3),
@@ -96,6 +103,7 @@ const renderers: Record<string, Renderer> = {
   "docs-hero": (content, base) =>
     join(
       text(content.description),
+      agentPrompt(content),
       ...quickstart(content.commands, base),
       linkList(content.quickLinks, base),
     ),
