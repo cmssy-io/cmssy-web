@@ -47,7 +47,9 @@ export async function proxy(request: NextRequest) {
   if (isDocsPage(pathname) && wantsMarkdown(request)) {
     const url = request.nextUrl.clone();
     url.pathname = `/docs-md${pathname.replace(/\/+$/, "").slice("/docs".length)}`;
-    return NextResponse.rewrite(url);
+    const response = NextResponse.rewrite(url);
+    response.headers.set("vary", "Accept");
+    return response;
   }
   const segments = pathname.split("/").filter(Boolean);
   const [defaultLocale, locale] = await Promise.all([
