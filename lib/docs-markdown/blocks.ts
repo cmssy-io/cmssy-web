@@ -1,9 +1,15 @@
 import { mediaUrl, type MediaLike } from "@cmssy/core";
+import type { DocsArea } from "@/lib/docs-nav";
 import { groupQuickstart } from "@/lib/docs-quickstart";
+import { limitGroups, wordFor, type AuthoredLabel, type PublishedLimits } from "@/lib/limits";
 import { htmlToMarkdown, markdownHref } from "./html";
 
 type Content = Record<string, unknown>;
-type Renderer = (content: Content, base: string) => string;
+export type BlockData = {
+  limits?: PublishedLimits | null;
+  areas?: DocsArea[];
+};
+type Renderer = (content: Content, base: string, data: BlockData) => string;
 
 function records(value: unknown): Content[] {
   return Array.isArray(value)
@@ -131,6 +137,48 @@ const renderers: Record<string, Renderer> = {
       ),
     ),
 
+  "docs-rate-limits": (content, _base, data) => {
+    const vocabulary = records(content.vocabulary) as AuthoredLabel[];
+    const families = limitGroups(data.limits ?? null, records(content.groups) as AuthoredLabel[]);
+    if (families.length === 0) return "";
+    const cell = (value: string) => value.replace(/\|/g, "\\|");
+    const adjustable = text(content.adjustableLabel);
+    return join(
+      heading(text(content.title), 2),
+      text(content.description),
+      ...families.map((family) =>
+        join(
+          heading(family.label, 3),
+          family.description,
+          [
+            `| ${cell(text(content.resourceHeader))} | ${cell(text(content.scopeHeader))} | ${cell(text(content.limitHeader))} |`,
+            "| --- | --- | --- |",
+            ...family.limits.map(
+              (limit) =>
+                `| ${cell(wordFor(vocabulary, limit.resource))} | ${cell(wordFor(vocabulary, limit.scope))} | ${limit.value} ${cell(wordFor(vocabulary, limit.unit))} / ${cell(wordFor(vocabulary, limit.window))}${limit.configurable && adjustable ? ` (${cell(adjustable)})` : ""} |`,
+            ),
+          ].join("\n"),
+        ),
+      ),
+      text(content.caveat),
+    );
+  },
+
+  "docs-areas": (content, base, data) => {
+    const areas = data.areas ?? [];
+    if (areas.length === 0) return "";
+    return join(
+      heading(text(content.heading), 2),
+      text(content.description),
+      areas
+        .map(
+          (area) =>
+            `- [${area.label}](${markdownHref(area.slug, base)})${area.description ? `: ${area.description}` : ""}`,
+        )
+        .join("\n"),
+    );
+  },
+
   "docs-image": (content, base) => {
     const url = mediaUrl(content.src as MediaLike)?.trim();
     if (!url) return "";
@@ -157,14 +205,10 @@ const renderers: Record<string, Renderer> = {
 };
 
 /** Navigation and conversion, not documentation. */
-export const skippedDocsBlocks = new Set(["docs-sidebar", "docs-areas", "cta"]);
+export const skippedDocsBlocks = new Set(["docs-sidebar", "cta"]);
 
-/**
- * Prose only. The rate limits come from a loader; the others are unused and
- * already removed on main.
- */
+/** Prose only. These are unused and already removed on main. */
 const plainText = new Set([
-  "docs-rate-limits",
   "docs-api-reference",
   "docs-code-block",
   "docs-feature-list",
@@ -184,7 +228,8 @@ export function blockToMarkdown(
   content: Content,
   base: string,
   fallback?: (type: string, content: unknown) => string,
+  data: BlockData = {},
 ): string {
   if (skippedDocsBlocks.has(type)) return "";
-  return renderers[type]?.(content, base) ?? fallback?.(type, content) ?? "";
+  return renderers[type]?.(content, base, data) ?? fallback?.(type, content) ?? "";
 }

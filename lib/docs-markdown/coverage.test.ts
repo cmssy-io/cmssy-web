@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BlockPropsSchema } from "@cmssy/types";
 import { harvestBlockText } from "@/lib/docs-search-text";
-import { blockToMarkdown, skippedDocsBlocks } from "./blocks";
+import { blockToMarkdown, skippedDocsBlocks, type BlockData } from "./blocks";
 
 type Field = { type: string; tab?: string; itemSchema?: Record<string, Field> };
 
@@ -26,7 +26,32 @@ const CHROME = new Set([
   "purposeHeader",
   "noPermissionLabel",
   "runner",
+  "key",
 ]);
+
+const DATA: Record<string, BlockData> = {
+  "docs-rate-limits": {
+    limits: {
+      delivery: null,
+      groups: ["zzgroups_keyzz"],
+      protection: [
+        {
+          name: "a",
+          group: "zzgroups_keyzz",
+          resource: "zzvocabulary_keyzz",
+          scope: "ip",
+          unit: "requests",
+          window: "minute",
+          value: 10,
+          configurable: true,
+        },
+      ],
+    },
+  },
+  "docs-areas": {
+    areas: [{ slug: "/docs/a", label: "Area", description: "About it.", pageCount: 1 }],
+  },
+};
 
 /** Fields another part of the twin already carries. */
 const ELSEWHERE: Record<string, string[]> = {
@@ -36,8 +61,12 @@ const ELSEWHERE: Record<string, string[]> = {
 function fill(schema: Record<string, Field>, path: string, markers: string[]) {
   const content: Record<string, unknown> = {};
   for (const [key, field] of Object.entries(schema)) {
-    if (field.tab === "style" || CHROME.has(key)) continue;
+    if (field.tab === "style") continue;
     const id = `${path}${key}`;
+    if (CHROME.has(key)) {
+      if (key === "key") content[key] = `zz${id.replace(/\W/g, "")}zz`;
+      continue;
+    }
     if (TEXT.has(field.type)) {
       const marker = `zz${id.replace(/\W/g, "")}zz`;
       markers.push(marker);
@@ -76,6 +105,7 @@ describe("docs block twins", () => {
     );
     const out = blockToMarkdown(type, content, "https://x.test", (_, value) =>
       harvestBlockText(props as unknown as BlockPropsSchema, value),
+      DATA[type],
     );
     if (skippedDocsBlocks.has(type)) {
       expect(out).toBe("");
