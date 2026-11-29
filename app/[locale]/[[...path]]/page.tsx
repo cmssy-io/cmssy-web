@@ -6,6 +6,7 @@ import { EditableLayout } from "@/cmssy/editable-layout";
 import {
   CONTENT_CACHE,
   listChildPages,
+  pageUpdatedAt,
   publishedPaths,
 } from "@/services/pages";
 import { buildPageMetadata } from "@/services/seo";
@@ -18,38 +19,73 @@ import { docsBreadcrumbs, docsPrevNext } from "@/lib/docs-nav";
 import { loadDocsSection } from "@/lib/docs-section";
 import { customFieldText } from "@/lib/docs-ui";
 import { regionHasBlocks } from "@/lib/layout-regions";
+import { visitorPath } from "@/lib/locale-route";
+import { articleTitleIsPageTitle } from "@/lib/page-title";
+import { resolveSiteLocales } from "@/services/site";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return publishedPaths();
+// Published pages prerender in the default language, under its `[locale]`
+// segment (proxy.ts puts unprefixed addresses there); the other languages are
+// rendered on demand and cached like before.
+export async function generateStaticParams() {
+  const [{ defaultLocale }, paths] = await Promise.all([
+    resolveSiteLocales(),
+    publishedPaths(),
+  ]);
+  // No default language means no segment to prerender under; zero params would
+  // serve every page uncached with a green build (see publishedPaths).
+  if (!defaultLocale) {
+    throw new Error("cmssy-web: the workspace has no default language");
+  }
+  return paths.map(({ path }) => ({ locale: defaultLocale, path }));
 }
 
-async function appContextFor(slug: string): Promise<Record<string, unknown>> {
+async function appContextFor(
+  slug: string,
+  pageBlocks: Parameters<typeof articleTitleIsPageTitle>[0],
+): Promise<Record<string, unknown>> {
   const parent = slug.slice(0, slug.lastIndexOf("/")) || "/";
-  const siblings = await listChildPages(parent);
+  const [siblings, updatedAt] = await Promise.all([
+    listChildPages(parent),
+    pageUpdatedAt(slug),
+  ]);
   const page = siblings.find((entry) => entry.fullSlug === slug);
   const lastUpdated = customFieldText(page?.customFields, "lastUpdated");
-  return lastUpdated ? { lastUpdated } : {};
+  return {
+    ...(lastUpdated ? { lastUpdated } : {}),
+    // For the BlogPosting JSON-LD dateModified (blog-post-hero).
+    ...(updatedAt ? { updatedAt } : {}),
+    // A hero above the article owns the page's h1 (docs-article).
+    articleTitleIsPageTitle: articleTitleIsPageTitle(pageBlocks),
+  };
 }
 
 const renderPage = createCmssyPage(cmssy, blocks, {
-  appContext: ({ page }) => appContextFor(page.slug ?? "/"),
+  appContext: ({ page }) => appContextFor(page.slug ?? "/", page.blocks),
   cache: CONTENT_CACHE,
 });
 
 type PageProps = {
-  params: Promise<{ path?: string[] }>;
+  params: Promise<{ locale: string; path?: string[] }>;
 };
 
+/** The address the visitor typed, locale prefix included (lib/locale-route). */
+async function pathFrom(params: PageProps["params"]): Promise<string[]> {
+  const [{ locale, path }, locales] = await Promise.all([
+    params,
+    resolveSiteLocales(),
+  ]);
+  return visitorPath(locale, path, locales);
+}
+
 export async function generateMetadata({ params }: PageProps) {
-  const { path } = await params;
-  return buildPageMetadata(path);
+  return buildPageMetadata(await pathFrom(params));
 }
 
 export default async function Page({ params }: PageProps) {
-  const { path } = await params;
+  const path = await pathFrom(params);
   const { isEnabled: draft } = await draftMode();
 
   const [content, sidebar] = await Promise.all([
@@ -57,7 +93,7 @@ export default async function Page({ params }: PageProps) {
     resolveCmssyLayout(cmssy, {
       region: "sidebar_left",
       blocks,
-      path: path ?? [],
+      path,
       editMode: false,
       preview: draft,
       editable: EditableLayout,

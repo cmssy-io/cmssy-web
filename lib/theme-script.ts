@@ -6,9 +6,10 @@
  * "use client" module cannot be called on the server.
  *
  * Two jobs, both of which have to happen before anything is painted:
- * the theme (the user's choice, else the system preference) and `<html lang>`
- * (the root layout sits above the path, so it can only render the workspace
- * default - a reader of a Polish page would otherwise start in English).
+ * the theme (the user's choice, else the system preference) and `<html lang>`.
+ * The public route server-renders the right lang (app/[locale]/layout.tsx);
+ * the editor's root layout sits above the path and renders the workspace
+ * default, which this corrects from the URL.
  */
 export const THEME_STORAGE_KEY = "cmssy-theme";
 
