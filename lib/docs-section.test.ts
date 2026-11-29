@@ -52,6 +52,7 @@ describe("loadDocsSection", () => {
       ["/docs/blocks", 3],
     ]);
     expect(section?.area?.slug).toBe("/docs/blocks");
+    expect(section?.current).toBe("/docs/blocks/fields");
     expect(section?.searchItems.map((item) => item.slug)).toContain(
       "/docs/blocks/fields/text/value",
     );

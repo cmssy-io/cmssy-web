@@ -64,6 +64,7 @@ export function DocsFrame({
           <DocsAreaTabs
             root={section.root}
             areas={section.areas}
+            activeSlug={section.area?.slug}
             searchItems={section.searchItems}
             ui={section.ui}
           />
