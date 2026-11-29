@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { resolveCmssyLocale } from "@cmssy/core";
 import { applyCmssyCsp, cmssyEditRewrite } from "@cmssy/next/middleware";
 import { cmssy } from "@/cmssy/config";
+import { docsMarkdownRewrite } from "@/lib/docs-negotiation";
 import { localeRoutePath } from "@/lib/locale-route";
 
 // The locale lookup runs on every page request, so it must never hold one up:
@@ -22,18 +23,6 @@ async function lookupLocale(segments: string[]): Promise<string | undefined> {
   }
 }
 
-function wantsMarkdown(request: NextRequest): boolean {
-  const types = (request.headers.get("accept") ?? "")
-    .split(",")
-    .filter((range) => !/;\s*q\s*=\s*0(?:\.0*)?\s*(?:;|$)/i.test(range))
-    .map((range) => range.split(";")[0].trim().toLowerCase());
-  return types.includes("text/markdown") && !types.includes("text/html");
-}
-
-function isDocsPage(pathname: string): boolean {
-  return pathname === "/docs" || pathname.startsWith("/docs/");
-}
-
 export async function proxy(request: NextRequest) {
   const rewrite = await cmssyEditRewrite(request, cmssy);
   if (rewrite) {
@@ -43,14 +32,9 @@ export async function proxy(request: NextRequest) {
 
   // Public pages are routed under an internal `[locale]` segment so the
   // document can server-render `<html lang>` (app/[locale]/layout.tsx).
+  const markdown = docsMarkdownRewrite(request);
+  if (markdown) return markdown;
   const { pathname } = request.nextUrl;
-  if (isDocsPage(pathname) && wantsMarkdown(request)) {
-    const url = request.nextUrl.clone();
-    url.pathname = `/docs-md${pathname.replace(/\/+$/, "").slice("/docs".length)}`;
-    const response = NextResponse.rewrite(url);
-    response.headers.set("vary", "Accept");
-    return response;
-  }
   const segments = pathname.split("/").filter(Boolean);
   const [defaultLocale, locale] = await Promise.all([
     lookupLocale([]),
