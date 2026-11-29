@@ -137,6 +137,11 @@ describe("terminal blocks", () => {
     expect(html).not.toContain("data-terminal");
   });
 
+  it("treats an escaped trailing backslash as the end of a command", async () => {
+    const html = await renderCodeBlockHtml({ code: "echo a\\\\\nls", lang: "bash" });
+    expect(html.match(/class="line cb-cmd"/g)).toHaveLength(2);
+  });
+
   it("knows everyday commands", async () => {
     const html = await renderCodeBlockHtml({ code: "echo hello\nnode script.js\npwd", lang: "bash" });
     expect(html.match(/class="line cb-cmd"/g)).toHaveLength(3);

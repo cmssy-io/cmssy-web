@@ -39,7 +39,7 @@ export function terminalCommands(code: string): { code: string; starts: boolean[
     if (/^\s*#/.test(line)) return null;
     if (!blank && !continued && !SHELL_START_RE.test(line)) return null;
     starts.push(!blank && !continued);
-    continued = /\\\s*$/.test(line);
+    continued = /(?:^|[^\\])(?:\\\\)*\\\s*$/.test(line);
   }
   return starts.some(Boolean) ? { code: lines.join("\n"), starts } : null;
 }
