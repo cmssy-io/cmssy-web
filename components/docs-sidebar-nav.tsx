@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { CmssyLink } from "./cmssy-locale";
-import { pathWithin, type DocsArea, type DocsNavSection } from "@/lib/docs-nav";
+import { type DocsArea, type DocsNavSection } from "@/lib/docs-nav";
 import { fillCount, type DocsUi } from "@/lib/docs-ui";
 import { trapModal } from "@/lib/modal-focus";
 
@@ -15,10 +15,12 @@ import { trapModal } from "@/lib/modal-focus";
 // slides in over the content (never pushes it down).
 export function DocsSidebarNav({
   area,
+  current,
   sections,
   ui,
 }: {
   area: DocsArea;
+  current: string;
   sections: DocsNavSection[];
   ui: DocsUi;
 }) {
@@ -31,7 +33,6 @@ export function DocsSidebarNav({
   // Drawer is portaled to <body> so no ancestor stacking context (the CMS
   // header block sits at z-50) can paint over it.
   useEffect(() => setMounted(true), []);
-  const path = pathWithin(pathname, area.slug);
 
   // Close on route change so a tap on a link never leaves the drawer open.
   useEffect(() => setOpen(false), [pathname]);
@@ -82,7 +83,7 @@ export function DocsSidebarNav({
               key={section.slug}
               href={page.slug}
               label={isAreaIndex && ui.overview ? ui.overview : page.label}
-              active={path === page.slug}
+              active={current === page.slug}
               onNavigate={() => setOpen(false)}
             />
           );
@@ -102,7 +103,7 @@ export function DocsSidebarNav({
                 href={page.slug}
                 label={page.slug === area.slug && ui.overview ? ui.overview : page.label}
                 depth={page.depth}
-                active={path === page.slug}
+                active={current === page.slug}
                 onNavigate={() => setOpen(false)}
               />
             ))}

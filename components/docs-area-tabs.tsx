@@ -4,22 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CmssyLink } from "./cmssy-locale";
 import { DocsSearch, type DocsSearchItem } from "./docs-search";
-import { areaForSlug, pathWithin, type DocsArea } from "@/lib/docs-nav";
+import type { DocsArea } from "@/lib/docs-nav";
 import type { DocsUi } from "@/lib/docs-ui";
 
 export function DocsAreaTabs({
   root,
   areas,
+  activeSlug,
   searchItems,
   ui,
 }: {
   root: { slug: string; label: string };
   areas: DocsArea[];
+  activeSlug: string | undefined;
   searchItems: DocsSearchItem[];
   ui: DocsUi;
 }) {
   const pathname = usePathname();
-  const activeSlug = areaForSlug(pathWithin(pathname, root.slug), areas)?.slug;
   const hidden = useHideOnScrollDown(pathname);
   const { ref: navRef, overflow, measure } = useOverflow<HTMLElement>();
 

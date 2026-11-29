@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaForSlug, pathWithin } from "./docs-nav";
+import { areaForSlug } from "./docs-nav";
 
 const areas = [
   { slug: "/docs/ap" },
@@ -21,16 +21,5 @@ describe("areaForSlug", () => {
   it("returns null for the root and for unknown paths", () => {
     expect(areaForSlug("/docs", areas)).toBeNull();
     expect(areaForSlug("/blog/post", areas)).toBeNull();
-  });
-});
-
-describe("pathWithin", () => {
-  it("drops a locale prefix in front of the root slug", () => {
-    expect(pathWithin("/pl/docs/blocks/fields", "/docs")).toBe("/docs/blocks/fields");
-    expect(pathWithin("/docs/blocks", "/docs")).toBe("/docs/blocks");
-  });
-
-  it("leaves a path that does not contain the root alone", () => {
-    expect(pathWithin("/pl/blog", "/docs")).toBe("/pl/blog");
   });
 });

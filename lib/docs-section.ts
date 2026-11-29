@@ -17,6 +17,7 @@ export type DocsSection = {
   root: { slug: string; label: string };
   areas: DocsArea[];
   area: DocsArea | null;
+  current: string;
   nav: DocsNavSection[];
   searchItems: DocsSearchItem[];
   ui: DocsUi;
@@ -138,6 +139,7 @@ export async function loadDocsSection(
     root: { slug: tree.root.fullSlug, label: label(tree.root) },
     areas,
     area,
+    current: currentSlug,
     nav,
     searchItems,
     ui: docsUiFrom(tree.root.customFields, locale, defaultLocale),

@@ -101,11 +101,6 @@ export function buildDocsNav(
   }));
 }
 
-export function pathWithin(pathname: string, rootSlug: string): string {
-  const at = pathname.indexOf(rootSlug);
-  return at >= 0 ? pathname.slice(at) : pathname;
-}
-
 export function areaForSlug<T extends { slug: string }>(
   slug: string,
   areas: T[],
