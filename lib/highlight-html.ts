@@ -1,3 +1,4 @@
+import { guessLang } from "./code-block/lang";
 import { renderCodeBlockHtml } from "./code-block/render";
 
 const CODE_BLOCK_RE =
@@ -16,13 +17,6 @@ function decodeEntities(source: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
-}
-
-const SHELL_START_RE =
-  /^\s*(?:\$\s*)?(?:npx|npm|pnpm|yarn|bunx?|cd|git|curl|claude|brew|export|mkdir)\s/;
-
-function guessLang(code: string): string | undefined {
-  return SHELL_START_RE.test(code) ? "bash" : undefined;
 }
 
 export async function highlightRichTextCode(html: string): Promise<string> {

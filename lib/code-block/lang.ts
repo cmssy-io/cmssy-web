@@ -21,6 +21,17 @@ export function normalizeLang(raw: string | null | undefined): string {
   return ALIASES[lang] ?? lang;
 }
 
+const SHELL_START_RE =
+  /^\s*(?:\$\s*)?(?:npx|npm|pnpm|yarn|bunx?|cd|git|curl|claude|brew|export|mkdir)\s/;
+
+export function guessLang(code: string): string | undefined {
+  return SHELL_START_RE.test(code) ? "bash" : undefined;
+}
+
+export function fenceLang(raw: string | null | undefined, code: string): string {
+  return raw?.trim() ? normalizeLang(raw) : (guessLang(code) ?? "text");
+}
+
 const PATH_COMMENT_RE =
   /^\s*(?:\/\/|#|--)\s*((?:[\w@.[\]-]+\/)*[\w@[\]-]*\.[\w.-]+|\.[\w.-]+)\s*$/;
 
