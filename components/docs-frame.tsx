@@ -24,6 +24,21 @@ export function DocsCodeBlockCopy({
   );
 }
 
+export function DocsCodeBlocks({
+  section,
+  children,
+}: {
+  section: DocsSection | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={codeBlockLabels(section)}>
+      {children}
+      <DocsCodeBlockCopy section={section} />
+    </div>
+  );
+}
+
 export function DocsFrame({
   section,
   sidebar,

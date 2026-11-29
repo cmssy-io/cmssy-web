@@ -3,7 +3,7 @@ import { createCmssyEditPage, resolveCmssyLayout } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy/config";
 import { blocks } from "@/cmssy/blocks";
 import { EditableLayout } from "@/cmssy/editable-layout";
-import { DocsCodeBlockCopy, DocsFrame } from "@/components/docs-frame";
+import { DocsCodeBlocks, DocsFrame } from "@/components/docs-frame";
 import { isDocsPath } from "@/lib/docs-markdown";
 import { loadDocsSection } from "@/lib/docs-section";
 import { regionHasBlocks } from "@/lib/layout-regions";
@@ -37,19 +37,13 @@ export default async function EditPage({ params, searchParams }: PageProps) {
   ]);
 
   if (!regionHasBlocks(sidebar.groups, "sidebar_left")) {
-    const labels = isDocsPath(sidebar.page.slug)
-      ? await loadDocsSection(
-          sidebar.page.path,
-          sidebar.locale,
-          sidebar.defaultLocale,
-        )
-      : null;
-    return (
-      <>
-        {content}
-        <DocsCodeBlockCopy section={labels} />
-      </>
+    if (!isDocsPath(sidebar.page.slug)) return content;
+    const labels = await loadDocsSection(
+      sidebar.page.path,
+      sidebar.locale,
+      sidebar.defaultLocale,
     );
+    return <DocsCodeBlocks section={labels}>{content}</DocsCodeBlocks>;
   }
 
   const section = await loadDocsSection(
