@@ -42,7 +42,7 @@ describe("renderCodeBlockHtml", () => {
       code: "npx @cmssy/cli init",
       lang: "sh",
     });
-    expect(html).toMatch(/^<figure class="cb not-prose" data-lang="bash">/);
+    expect(html).toMatch(/^<figure class="cb not-prose" data-lang="bash" data-terminal>/);
     expect(html).toContain('class="shiki');
     expect(html).toContain('<div class="cb-body"><pre');
     expect(html).toMatch(/<\/pre><button[^>]*data-cb-copy/);
@@ -110,5 +110,30 @@ describe("highlightRichTextCode", () => {
     expect(await highlightRichTextCode("<p>no code</p>")).toBe(
       "<p>no code</p>",
     );
+  });
+});
+
+describe("terminal blocks", () => {
+  it("draws the prompt on command lines and keeps it out of the code", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "$ npx @cmssy/cli@latest init\ncd my-site && pnpm dev",
+      lang: "bash",
+    });
+    expect(html).toContain("data-terminal");
+    expect(html.match(/class="line cb-cmd"/g)).toHaveLength(2);
+    expect(html).not.toContain("$ npx");
+  });
+
+  it("marks only the first line of a continued command", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "claude mcp add \\\n  cmssy https://api.cmssy.io/mcp",
+      lang: "bash",
+    });
+    expect(html.match(/class="line cb-cmd"/g)).toHaveLength(1);
+  });
+
+  it("leaves a script with comments or output alone", async () => {
+    const html = await renderCodeBlockHtml({ code: "# install\nnpm i", lang: "bash" });
+    expect(html).not.toContain("data-terminal");
   });
 });

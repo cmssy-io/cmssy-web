@@ -693,6 +693,11 @@ html[data-theme="dark"] .cb {
 .docs-step .cb {
   margin-block: 1rem;
 }
+.cb[data-terminal] .line.cb-cmd::before {
+  content: "$ ";
+  color: var(--cb-muted);
+  user-select: none;
+}
 .docs-path .cb {
   margin: 0;
 }
