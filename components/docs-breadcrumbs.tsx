@@ -19,7 +19,7 @@ export function DocsBreadcrumbs({
     <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-6 lg:pt-12">
       <nav
         aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+        className="flex flex-wrap items-center gap-1.5 text-small text-muted-foreground"
       >
         {trail.map((crumb, index) => {
           const isLast = index === trail.length - 1;

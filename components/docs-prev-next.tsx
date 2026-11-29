@@ -31,7 +31,7 @@ export function DocsPrevNext({
             href={prev.slug}
             className="group docs-tile flex flex-col rounded-2xl border p-4"
           >
-            <span className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="mb-1 flex items-center gap-1 text-small text-muted-foreground">
               <ChevronLeft className="size-3" />
               {ui.previous}
             </span>
@@ -47,7 +47,7 @@ export function DocsPrevNext({
             href={next.slug}
             className="group docs-tile flex flex-col items-end rounded-2xl border p-4"
           >
-            <span className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="mb-1 flex items-center gap-1 text-small text-muted-foreground">
               {ui.next}
               <ChevronRight className="size-3" />
             </span>

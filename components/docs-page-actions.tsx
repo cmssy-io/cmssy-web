@@ -39,7 +39,7 @@ export function DocsPageActions({ slug, ui }: { slug: string; ui: DocsUi }) {
   const openInLabel = ui.openIn ?? OPEN_IN.map((target) => target.name).join(" / ");
 
   const control =
-    "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground";
+    "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-small text-muted-foreground transition-colors hover:border-primary hover:text-foreground";
 
   return (
     <div className="flex justify-end gap-2">
@@ -77,7 +77,7 @@ export function DocsPageActions({ slug, ui }: { slug: string; ui: DocsUi }) {
             >
               <span className="inline-block size-2 rounded-[2px] bg-muted-foreground" />
               {target.name}
-              <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+              <span className="ml-auto font-mono text-small text-muted-foreground">
                 {target.host}
               </span>
             </DropdownMenuItem>

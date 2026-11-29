@@ -94,9 +94,8 @@ export default function DocsCallout({
               </h5>
             )}
             <div
-              className="prose prose-sm max-w-none text-muted-foreground
-              prose-p:my-1 prose-p:leading-relaxed
-              prose-code:bg-foreground/10 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs
+              className="prose docs-prose max-w-none
+              prose-p:my-1
               prose-a:text-inherit prose-a:underline
             "
               dangerouslySetInnerHTML={{

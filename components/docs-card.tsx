@@ -104,7 +104,7 @@ export function DocsCard({
         </p>
       )}
       <span
-        className={`mt-auto flex items-center justify-between gap-3 pt-2.5 font-mono text-[11px] ${
+        className={`mt-auto flex items-center justify-between gap-3 pt-2.5 font-mono text-small ${
           dark ? "text-paper/60" : "text-muted-foreground"
         }`}
       >
