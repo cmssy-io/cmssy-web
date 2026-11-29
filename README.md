@@ -23,10 +23,11 @@ Architecture:
 - `cmssy/blocks.ts` - block registry: imports each `blocks/*/block.ts`
   (`defineBlock(...)` + `fields` from `@cmssy/react`) and exports them. Add a new
   block by registering it here.
-- `app/[[...path]]/page.tsx` - single catch-all via `createCmssyPage`. A leading
-  non-default locale segment (`/pl/...`) is stripped before querying cmssy; the
-  active locale comes from the `x-cmssy-locale` header. `app/layout.tsx` renders
-  header/footer via `CmssyServerLayout`.
+- `app/[locale]/[[...path]]/page.tsx` - single catch-all via `createCmssyPage`.
+  `[locale]` is internal: `proxy.ts` rewrites an unprefixed address onto the
+  default locale (`/blog/x` -> `/en/blog/x`) and leaves `/pl/...` as it is, so
+  `app/[locale]/layout.tsx` server-renders `<html lang>` (`lib/locale-route.ts`).
+  A leading non-default locale segment is stripped before querying cmssy.
 - `cmssy/metadata.ts` - per-page SEO (`generateMetadata` queries `publicPage` for
   `seoTitle`/`seoDescription`/`seoKeywords`, localized).
 - `proxy.ts` - sets the locale header (`/pl/*` -> pl) and edit-mode CSP.
@@ -68,7 +69,7 @@ Each block lives under `blocks/<name>/`:
   registers the block's editor schema
 
 Register the block by adding it to `cmssy/blocks.ts`. The page route
-(`app/[[...path]]/page.tsx`) renders pages with
+(`app/[locale]/[[...path]]/page.tsx`) renders pages with
 `createCmssyPage(cmssy, blocks, { editor: CmssyEditor })`; the SDK loads each
 block as a component at runtime - nothing is bundled into `public/`.
 

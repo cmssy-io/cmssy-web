@@ -27,11 +27,9 @@ export function CmssyLocaleProvider({
 /**
  * Keeps `<html lang>` on the language actually being read.
  *
- * The document is rendered by the root layout, which sits above the path and
- * therefore cannot know the locale - it ships the workspace default. A page in
- * another language corrects the attribute here, which screen readers and
- * hyphenation pick up; the hreflang alternates in the metadata are unaffected
- * and remain server-rendered.
+ * The public route server-renders it (app/[locale]/layout.tsx); the editor's
+ * root layout cannot see the path and ships the workspace default, which this
+ * corrects. It also covers a client navigation that changes the language.
  */
 export function LocaleSync() {
   const locale = useCmssyLocale();

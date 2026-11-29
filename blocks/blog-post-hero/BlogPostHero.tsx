@@ -27,6 +27,11 @@ export default function BlogPostHero({
     breadcrumbUrl,
   } = content;
   const coverImageUrl = mediaUrl(coverImage);
+  // When the page last changed, handed over by the route (context.app); a post
+  // never edited since it went out was last modified when it was published.
+  const updatedAt =
+    typeof context?.app?.updatedAt === "string" ? context.app.updatedAt : "";
+  const dateModified = updatedAt || date;
   const authorAvatarUrl = mediaUrl(authorAvatar);
 
   return (
@@ -56,6 +61,7 @@ export default function BlogPostHero({
               ...(siteUrl() ? { url: siteUrl() } : {}),
             },
             ...(date ? { datePublished: date } : {}),
+            ...(dateModified ? { dateModified } : {}),
           }}
         />
       ) : null}

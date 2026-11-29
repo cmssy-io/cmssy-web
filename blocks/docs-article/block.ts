@@ -7,7 +7,8 @@ import DocsArticle from "./DocsArticle";
 //
 // Neither is the "last updated" date. One page has one date, whoever renders
 // it, so it is a custom field on the page and reaches this block through
-// context.app - see appContextFor in app/[[...path]]/page.tsx.
+// context.app - see appContextFor in app/[locale]/[[...path]]/page.tsx. So does
+// whether the title is the page's h1 (articleTitleIsPageTitle, lib/page-title).
 export const docsArticleProps = {
   title: fields.text({ label: "Title", required: true }),
   description: fields.textarea({ label: "Description" }),

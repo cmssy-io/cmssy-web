@@ -10,6 +10,7 @@ import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
 import type { BlockProps } from "@cmssy/react";
+import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import type { legalProps } from "./block";
 
 // `data.sections` holds the section HTML already sanitized server-side by the
@@ -20,6 +21,7 @@ import type { legalProps } from "./block";
 export default function Legal({
   content,
   data,
+  context,
 }: BlockProps<typeof legalProps, { sections?: string[] }>) {
   const {
     badge,
@@ -90,7 +92,11 @@ export default function Legal({
                     <AccordionContent>
                       <div className="prose prose-sm max-w-[70ch] text-muted-foreground">
                         {safeHtml !== undefined ? (
-                          <div dangerouslySetInnerHTML={{ __html: safeHtml }} />
+                          <div
+                            dangerouslySetInnerHTML={{
+                              __html: localizeHtmlLinks(safeHtml, context?.locale),
+                            }}
+                          />
                         ) : (
                           <p className="whitespace-pre-wrap">
                             {section.content}

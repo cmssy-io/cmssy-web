@@ -13,7 +13,7 @@ import {
 } from "@/lib/locale-path";
 import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
 import { siteUrl } from "@/lib/site-url";
-import { coverUrl } from "@/lib/cover-url";
+import { coverAlt, coverUrl } from "@/lib/cover-url";
 import { CONTENT_TAG } from "@/services/pages";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 
@@ -87,10 +87,12 @@ export async function buildPageMetadata(path?: string[]): Promise<Metadata> {
       ? meta.seoKeywords
       : undefined;
   // A post shares with its own cover; every other page with the site default.
-  const image =
-    coverUrl(coverData?.public.page.get?.customFields) ??
-    config?.branding?.ogImageUrl ??
-    undefined;
+  const coverFields = coverData?.public.page.get?.customFields;
+  const cover = coverUrl(coverFields);
+  const image = cover ?? config?.branding?.ogImageUrl ?? undefined;
+  // og:image:alt: the cover's own alt text, else the title the card shows it
+  // under. The site default image has no alt of its own either.
+  const imageAlt = (cover ? coverAlt(coverFields) : undefined) ?? title;
 
   const canonical = `${siteUrl()}${localizedPath(slug, locale, defaultLocale)}`;
   const languages =
@@ -126,13 +128,17 @@ export async function buildPageMetadata(path?: string[]): Promise<Metadata> {
       ...(siteName ? { siteName } : {}),
       type: "website",
       locale,
-      ...(image ? { images: [{ url: image }] } : {}),
+      ...(image
+        ? { images: [{ url: image, ...(imageAlt ? { alt: imageAlt } : {}) }] }
+        : {}),
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
       ...(title ? { title } : {}),
       ...(description ? { description } : {}),
-      ...(image ? { images: [image] } : {}),
+      ...(image
+        ? { images: [{ url: image, ...(imageAlt ? { alt: imageAlt } : {}) }] }
+        : {}),
     },
   };
 }

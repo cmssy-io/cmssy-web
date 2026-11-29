@@ -35,8 +35,8 @@ const ThemeContext = createContext<{
  *
  * `data-theme` lives on `<html>`, which React 19 treats as a singleton: when
  * the root layout remounts it re-acquires the element and drops every
- * attribute that is not one of its props. This layout sits inside the
- * `[[...path]]` segment, so *every* navigation remounts it and the theme would
+ * attribute that is not one of its props. The document layout sits on the
+ * `[locale]` segment, so a language switch remounts it and the theme would
  * be wiped. Re-asserting it in a layout effect - which runs after the commit
  * but before the browser paints - puts it back in the same frame, so the reset
  * is never visible.

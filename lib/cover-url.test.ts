@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverUrl } from "./cover-url";
+import { coverAlt, coverUrl } from "./cover-url";
 
 const field = (value: unknown) => [
   { fieldKey: "author", value: "Cmssy Team" },
@@ -25,5 +25,21 @@ describe("coverUrl", () => {
     expect(coverUrl(field({ url: "" }))).toBeUndefined();
     expect(coverUrl(field({ url: 7 }))).toBeUndefined();
     expect(coverUrl(field(null))).toBeUndefined();
+  });
+});
+
+describe("coverAlt", () => {
+  it("reads the alt of a media reference", () => {
+    expect(
+      coverAlt(field({ url: "https://assets.cmssy.io/a.webp", alt: " A diagram " })),
+    ).toBe("A diagram");
+  });
+
+  it("has none for a url string, a missing or a blank alt", () => {
+    expect(coverAlt(field("https://assets.cmssy.io/old.jpg"))).toBeUndefined();
+    expect(coverAlt(field({ url: "https://assets.cmssy.io/a.webp" }))).toBeUndefined();
+    expect(coverAlt(field({ url: "x", alt: "  " }))).toBeUndefined();
+    expect(coverAlt(field({ url: "x", alt: 3 }))).toBeUndefined();
+    expect(coverAlt(undefined)).toBeUndefined();
   });
 });

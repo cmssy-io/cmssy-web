@@ -5,6 +5,7 @@ import { blocks } from "@/cmssy/blocks";
 import { cmssy, type layout } from "@/cmssy/config";
 import { EditableLayout } from "@/cmssy/editable-layout";
 import { pickLocalized, splitLocaleFromPath } from "@/lib/locale-path";
+import { visitorPath } from "@/lib/locale-route";
 import { CONTENT_CACHE } from "@/services/pages";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 import { CmssyLocaleProvider, LocaleSync } from "@/components/cmssy-locale";
@@ -27,8 +28,9 @@ const SAME_AS = [
   "https://www.npmjs.com/package/@cmssy/mcp-server",
 ];
 
-// The document itself is in app/layout.tsx, which never remounts. This layout
-// carries what depends on the path: the locale, the header and the footer.
+// The document itself is in app/[locale]/layout.tsx, which remounts only on a
+// language change. This layout carries what depends on the path: the locale,
+// the header and the footer.
 export async function generateMetadata() {
   const siteConfig = await fetchSiteConfig();
   const favicon = siteConfig?.branding?.faviconUrl;
@@ -41,14 +43,16 @@ export default async function SiteLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ path?: string[] }>;
+  params: Promise<{ locale: string; path?: string[] }>;
 }) {
-  const { path } = await params;
+  const { locale: localeSegment, path: rest } = await params;
   const { isEnabled: draft } = await draftMode();
   const [locales, siteConfig] = await Promise.all([
     resolveSiteLocales(),
     fetchSiteConfig(),
   ]);
+  // The address the visitor typed, with its locale prefix (if any) in front.
+  const path = visitorPath(localeSegment, rest, locales);
   const { locale } = splitLocaleFromPath(path, locales);
   const base = siteUrl();
   const brandName =
@@ -67,7 +71,7 @@ export default async function SiteLayout({
       blocks={blocks}
       region={region}
       page="/"
-      path={path ?? []}
+      path={path}
       editMode={false}
       preview={draft}
       editable={EditableLayout}

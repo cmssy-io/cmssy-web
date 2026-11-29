@@ -6,6 +6,7 @@ import {
   FileText,
 } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "@/components/container";
 import type { docsCalloutProps } from "./block";
 import { withStyle } from "@/lib/block-style";
@@ -61,6 +62,7 @@ const calloutConfig = {
 export default function DocsCallout({
   content: rawContent,
   style,
+  context,
 }: BlockProps<typeof docsCalloutProps>) {
   const content = withStyle(rawContent, style);
   const {
@@ -96,7 +98,9 @@ export default function DocsCallout({
               prose-code:bg-foreground/10 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs
               prose-a:text-inherit prose-a:underline
             "
-              dangerouslySetInnerHTML={{ __html: calloutContent }}
+              dangerouslySetInnerHTML={{
+                __html: localizeHtmlLinks(calloutContent, context?.locale),
+              }}
             />
           </div>
         </div>

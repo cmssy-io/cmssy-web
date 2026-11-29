@@ -126,6 +126,50 @@ export async function listPublicPages(): Promise<CmssyPageSummary[]> {
 }
 
 /**
+ * When each published page last changed, by slug - the same list the sitemap
+ * reads, so a post's JSON-LD dateModified and its sitemap lastmod agree.
+ * One list read per hour (cached under the content tag, cleared on publish),
+ * not one per page; a failure degrades to "unknown" outside the build.
+ */
+const readPageUpdatedAt = cache(async (): Promise<Map<string, string>> => {
+  try {
+    const pages = await unstable_cache(
+      async () => {
+        const data = await publicRequest(
+          PublicPagesDocument,
+          { workspaceSlug: cmssy.workspaceSlug },
+          "page dates",
+        );
+        return data.public.page.list.map((page) => ({
+          slug: page.slug,
+          updatedAt: page.updatedAt,
+        }));
+      },
+      ["cmssy-page-updated-at"],
+      { tags: [CONTENT_TAG], revalidate: 3600 },
+    )();
+    return new Map(
+      pages
+        .filter((page) => page.updatedAt)
+        .map((page) => [normalizeSlug(page.slug), page.updatedAt]),
+    );
+  } catch (error) {
+    return degradeOutsideBuild(error, new Map<string, string>(), "page dates");
+  }
+});
+
+function normalizeSlug(slug: string | null | undefined): string {
+  const trimmed = (slug ?? "").split("/").filter(Boolean).join("/");
+  return `/${trimmed}`;
+}
+
+export async function pageUpdatedAt(
+  slug: string | null | undefined,
+): Promise<string | undefined> {
+  return (await readPageUpdatedAt()).get(normalizeSlug(slug));
+}
+
+/**
  * The paths to prerender.
  *
  * Deliberately not `listPublicPages`: at runtime that one degrades to an empty list, which
