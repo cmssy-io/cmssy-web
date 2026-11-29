@@ -79,7 +79,7 @@ export const BLOCK_TITLES: Readonly<Record<string, TitleOf>> = {
 
 /** The title this block renders for this content; "" when it renders none. */
 export function blockTitle(type: string, content: unknown): string {
-  const titleOf = Object.hasOwn(BLOCK_TITLES, type)
+  const titleOf = Object.prototype.hasOwnProperty.call(BLOCK_TITLES, type)
     ? BLOCK_TITLES[type]
     : undefined;
   if (!titleOf || !isRecord(content)) return "";

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { pageTitleTag, type HeadingTag } from "@/lib/page-title";
 
 /**
@@ -25,6 +25,9 @@ export function BlockHeading({
   className?: string;
   children: ReactNode;
 }) {
-  const Tag = pageTitleTag(block, content, context?.app, fallback);
-  return <Tag className={className}>{children}</Tag>;
+  return createElement(
+    pageTitleTag(block, content, context?.app, fallback),
+    { className },
+    children,
+  );
 }
