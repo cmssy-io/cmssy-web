@@ -10,6 +10,20 @@ function codeBlockLabels(section: DocsSection | null): React.CSSProperties {
   return vars as React.CSSProperties;
 }
 
+export function DocsCodeBlockCopy({
+  section,
+}: {
+  section: DocsSection | null;
+}) {
+  return (
+    <CodeBlockCopy
+      label={section?.ui.copyCode}
+      copiedLabel={section?.ui.copied}
+      manualLabel={section?.ui.copyManual}
+    />
+  );
+}
+
 export function DocsFrame({
   section,
   sidebar,
@@ -47,11 +61,7 @@ export function DocsFrame({
           ) : null}
           <main className="min-w-0 flex-1">{children}</main>
         </div>
-        <CodeBlockCopy
-          label={section?.ui.copyCode}
-          copiedLabel={section?.ui.copied}
-          manualLabel={section?.ui.copyManual}
-        />
+        <DocsCodeBlockCopy section={section} />
       </div>
     </DocsShell>
   );
