@@ -69,7 +69,7 @@ export default function DocsHero({
     const paths = groupQuickstart(commands);
 
     return (
-      <section className="bg-background">
+      <section className={bgClasses[variant]}>
         <Container className="py-10 lg:py-14">
           <div className="max-w-[44rem]">
             {heading && (
@@ -80,7 +80,7 @@ export default function DocsHero({
                 fallback="h1"
                 className="docs-title"
               >
-                {heading}
+                <Highlighted text={heading} word={highlight} />
               </BlockHeading>
             )}
             {description && <p className="docs-lead mt-4">{description}</p>}
