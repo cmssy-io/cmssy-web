@@ -13,12 +13,6 @@ const nextConfig = {
     staticGenerationMaxConcurrency: 2,
   },
   // Every docs page has a Markdown twin at the same address plus ".md".
-  async headers() {
-    return [
-      { source: "/docs", headers: [{ key: "Vary", value: "Accept" }] },
-      { source: "/docs/:path*", headers: [{ key: "Vary", value: "Accept" }] },
-    ];
-  },
   async rewrites() {
     return {
       beforeFiles: [
