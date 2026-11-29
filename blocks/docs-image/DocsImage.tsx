@@ -36,13 +36,14 @@ export default function DocsImage({
   const webmUrl = mediaUrl(videoWebm);
   const clip = Boolean(mp4Url || webmUrl);
 
-  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomed, setZoomed] = useState<string | null>(null);
+  const isZoomed = zoomed !== null;
 
   // Close on Escape key
   useEffect(() => {
     if (!isZoomed) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsZoomed(false);
+      if (e.key === "Escape") setZoomed(null);
     };
     document.addEventListener("keydown", handleKey);
     document.body.style.overflow = "hidden";
@@ -95,7 +96,7 @@ export default function DocsImage({
               height={0}
               sizes="(max-width: 768px) 100vw, 800px"
               className={`${imageClasses}${darkUrl ? " dark:hidden" : ""}`}
-              onClick={() => zoomable && setIsZoomed(true)}
+              onClick={() => zoomable && setZoomed(srcUrl)}
             />
             {darkUrl && (
               <NextImage
@@ -105,7 +106,7 @@ export default function DocsImage({
                 height={0}
                 sizes="(max-width: 768px) 100vw, 800px"
                 className={`${imageClasses} hidden dark:block`}
-                onClick={() => zoomable && setIsZoomed(true)}
+                onClick={() => zoomable && setZoomed(darkUrl)}
               />
             )}
             {zoomable && (
@@ -130,18 +131,18 @@ export default function DocsImage({
       {isZoomed && !clip && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/80 backdrop-blur-sm cursor-zoom-out"
-          onClick={() => setIsZoomed(false)}
+          onClick={() => setZoomed(null)}
         >
           <button
             type="button"
-            onClick={() => setIsZoomed(false)}
+            onClick={() => setZoomed(null)}
             className="absolute top-4 right-4 p-2 rounded-full bg-card/10 text-white hover:bg-card/20 transition-colors"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
           <img
-            src={srcUrl}
+            src={zoomed ?? srcUrl}
             alt={alt}
             className="max-w-full max-h-full object-contain rounded-lg"
           />

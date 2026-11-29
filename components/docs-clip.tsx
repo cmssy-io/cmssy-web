@@ -27,15 +27,13 @@ export function DocsClip({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          if (!held.current) void video.play().catch(() => {});
-        }
-        else video.pause();
+        if (entry.intersectionRatio < 0.5) video.pause();
+        else if (!reduced && !held.current) void video.play().catch(() => {});
       },
-      { threshold: 0.5 },
+      { threshold: [0, 0.5, 1] },
     );
     observer.observe(video);
     return () => observer.disconnect();
