@@ -49,7 +49,9 @@ export default async function EditLayout({
       }}
     >
       <LocaleSync />
-      {slot("header")}
+      <div className="contents [&>[data-block-type]]:sticky [&>[data-block-type]]:top-0 [&>[data-block-type]]:z-50">
+        {slot("header")}
+      </div>
       {children}
       {slot("footer")}
     </CmssyLocaleProvider>
