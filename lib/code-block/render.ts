@@ -1,5 +1,5 @@
 import type { HighlighterGeneric } from "shiki";
-import { filenameFromFirstLine, normalizeLang } from "./lang";
+import { filenameFromFirstLine, normalizeLang, terminalCommands } from "./lang";
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 const LIGHT_AA = {
@@ -80,13 +80,22 @@ export async function renderCodeBlockHtml({
   const newline = code.indexOf("\n");
   const fileFromCode =
     filename || newline < 0 ? undefined : filenameFromFirstLine(code);
-  const shown = fileFromCode ? code.slice(newline + 1) : code;
-  const pre = h.codeToHtml(shown, {
+  const body = fileFromCode ? code.slice(newline + 1) : code;
+  const terminal =
+    lang === "bash" && !filename && !fileFromCode ? terminalCommands(body) : null;
+  const shown = terminal ? terminal.code : body;
+  const highlighted = h.codeToHtml(shown, {
     lang,
     themes: THEMES,
     defaultColor: false,
     colorReplacements: LIGHT_AA,
   });
+  let line = 0;
+  const pre = terminal
+    ? highlighted.replace(/<span class="line">/g, (match) =>
+        terminal.starts[line++] ? '<span class="line cb-cmd">' : match,
+      )
+    : highlighted;
   const file = filename ?? fileFromCode;
   const langLabel = lang === "text" ? "" : lang;
 
@@ -99,5 +108,5 @@ export async function renderCodeBlockHtml({
 
   return `<figure class="cb not-prose" data-lang="${escapeHtml(lang)}"${
     file ? " data-head" : ""
-  }>${head}<div class="cb-body">${pre}${floating}</div></figure>`;
+  }${terminal ? " data-terminal" : ""}>${head}<div class="cb-body">${pre}${floating}</div></figure>`;
 }
