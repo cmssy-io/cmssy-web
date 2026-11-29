@@ -67,6 +67,12 @@ describe("renderCodeBlockHtml", () => {
     expect(html).not.toContain("#D73A49");
   });
 
+  it("keeps a code block that is only a path comment as code", async () => {
+    const html = await renderCodeBlockHtml({ code: "// cmssy/blocks.ts", lang: "ts" });
+    expect(html).not.toContain("data-head");
+    expect(html).toContain("cmssy/blocks.ts");
+  });
+
   it("falls back to plain text for an unknown language", async () => {
     const html = await renderCodeBlockHtml({ code: "x", lang: "nope" });
     expect(html).toContain('data-lang="text"');

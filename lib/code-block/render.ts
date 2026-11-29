@@ -77,9 +77,10 @@ export async function renderCodeBlockHtml({
 }: CodeBlockInput): Promise<string> {
   const h = await getHighlighter();
   const lang = await resolveLang(h, normalizeLang(rawLang));
-  const fileFromCode = filename ? undefined : filenameFromFirstLine(code);
   const newline = code.indexOf("\n");
-  const shown = !fileFromCode ? code : newline < 0 ? "" : code.slice(newline + 1);
+  const fileFromCode =
+    filename || newline < 0 ? undefined : filenameFromFirstLine(code);
+  const shown = fileFromCode ? code.slice(newline + 1) : code;
   const pre = h.codeToHtml(shown, {
     lang,
     themes: THEMES,
