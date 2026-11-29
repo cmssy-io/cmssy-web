@@ -90,13 +90,26 @@ describe("pageToMarkdown", () => {
         },
       ],
     });
-    expect(out).toContain("### For you\n\n```bash\n# npx\nnpx x init\n\n# pnpm\npnpm dlx x init\n```");
+    expect(out).toContain(
+      "### For you\n\n#### npx\n\n```bash\nnpx x init\n```\n\n#### pnpm\n\n```bash\npnpm dlx x init\n```",
+    );
     expect(out).toContain(
       "### For agents\n\n```bash\nclaude mcp add x\n```\n\nNeeds the CLI. [Install it](https://www.cmssy.com/docs/cli.md)",
     );
   });
 
-  it("renders nothing for a terminal without commands", () => {
+  it("fences terminal commands without prompts and output apart", () => {
+    const out = page("docs-terminal", {
+      commands: [
+        { prompt: "$", command: "pnpm dev", output: "ready on :3000" },
+        { command: "pnpm build" },
+      ],
+    });
+    expect(out).toContain("```bash\npnpm dev\npnpm build\n```\n\n```text\nready on :3000\n```");
+    expect(out).not.toContain("$ ");
+  });
+
+    it("renders nothing for a terminal without commands", () => {
     expect(page("docs-terminal", { commands: [] })).not.toContain("```");
   });
 

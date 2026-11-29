@@ -12,7 +12,7 @@ describe("htmlToMarkdown", () => {
 
   it("fences code that itself holds a code fence", () => {
     expect(htmlToMarkdown("<pre><code>```\nx\n```</code></pre>")).toBe(
-      "````\n```\nx\n```\n````",
+      "````text\n```\nx\n```\n````",
     );
   });
 
@@ -34,6 +34,16 @@ describe("htmlToMarkdown", () => {
     ).toBe(
       "![Flow](https://s.com/docs/diagrams/flow.png) [Start](https://s.com/docs/start.md)",
     );
+  });
+
+  it("tags every fence: aliases normalised, shell guessed, text otherwise", () => {
+    expect(
+      htmlToMarkdown('<pre><code class="language-typescript">const a = 1;</code></pre>'),
+    ).toBe("```ts\nconst a = 1;\n```");
+    expect(htmlToMarkdown("<pre><code>npx @cmssy/cli init</code></pre>")).toBe(
+      "```bash\nnpx @cmssy/cli init\n```",
+    );
+    expect(htmlToMarkdown("<pre><code>hello</code></pre>")).toBe("```text\nhello\n```");
   });
 
   it("escapes Markdown characters in prose", () => {
@@ -66,6 +76,12 @@ describe("markdownHref", () => {
       "https://s.com/docs/blocks.md#x",
     );
     expect(markdownHref("/pricing", "https://s.com")).toBe("https://s.com/pricing");
+    expect(markdownHref("/docs/start/how-it-works.md", "https://s.com")).toBe(
+      "https://s.com/docs/start/how-it-works.md",
+    );
+    expect(markdownHref("/docs/llms.txt#x", "https://s.com")).toBe(
+      "https://s.com/docs/llms.txt#x",
+    );
     expect(markdownHref("https://x.dev/a", "https://s.com")).toBe("https://x.dev/a");
     expect(markdownHref("#here", "https://s.com")).toBe("#here");
     expect(markdownHref("//cdn.x.dev/a.png", "https://s.com")).toBe("//cdn.x.dev/a.png");

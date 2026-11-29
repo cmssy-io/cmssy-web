@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
+import { fenceLang } from "@/lib/code-block/lang";
 
 export function isDocsPath(path: string): boolean {
   return path === "/docs" || path.startsWith("/docs/");
@@ -20,8 +21,19 @@ export function markdownHref(href: string, base: string): string {
   const path = cut === -1 ? href : href.slice(0, cut);
   const suffix = cut === -1 ? "" : href.slice(cut);
   const trimmed = path.replace(/\/+$/, "") || "/";
-  if (!isDocsPath(trimmed)) return `${base}${path}${suffix}`;
+  if (!isDocsPath(trimmed) || /\.(md|txt)$/.test(trimmed)) {
+    return `${base}${path}${suffix}`;
+  }
   return `${base}${trimmed}.md${suffix}`;
+}
+
+function tagFences() {
+  return (tree: Parameters<typeof visit>[0]) => {
+    visit(tree, "code", (node) => {
+      const code = node as unknown as { lang?: string | null; value: string };
+      code.lang = fenceLang(code.lang, code.value);
+    });
+  };
 }
 
 function rewriteUrls(base: string) {
@@ -42,6 +54,7 @@ export function htmlToMarkdown(html: string, base = ""): string {
     .use(rehypeParse, { fragment: true })
     .use(rehypeRemark)
     .use(rewriteUrls, base)
+    .use(tagFences)
     .use(remarkGfm, { tablePipeAlign: false })
     .use(remarkStringify, { bullet: "-", fences: true, listItemIndent: "one" })
     .processSync(html);

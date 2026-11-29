@@ -43,16 +43,11 @@ function quickstart(rows: unknown, base: string): string[] {
   return tabs.map((tab) =>
     join(
       heading(tab.label, 3),
-      fenced(
-        tab.runners
-          .map((runner) =>
-            tab.runners.length > 1
-              ? `# ${runner}\n${tab.commands[runner]}`
-              : tab.commands[runner],
+      ...(tab.runners.length > 1
+        ? tab.runners.map((runner) =>
+            join(heading(runner, 4), fenced(tab.commands[runner], "bash")),
           )
-          .join("\n\n"),
-        "bash",
-      ),
+        : tab.runners.map((runner) => fenced(tab.commands[runner], "bash"))),
       tab.noteLabel && tab.noteUrl
         ? `${tab.note} [${tab.noteLabel}](${markdownHref(tab.noteUrl, base)})`.trim()
         : tab.note,
@@ -116,14 +111,14 @@ const renderers: Record<string, Renderer> = {
     ),
 
   "docs-terminal": (content) => {
-    const commands = records(content.commands)
-      .filter((entry) => text(entry.command))
-      .map((entry) =>
-        [`${text(entry.prompt) || "$"} ${text(entry.command)}`, text(entry.output)]
-          .filter(Boolean)
-          .join("\n"),
-      );
-    return commands.length ? fenced(commands.join("\n"), "bash") : "";
+    const entries = records(content.commands).filter((entry) => text(entry.command));
+    const outputs = entries.map((entry) => text(entry.output)).filter(Boolean);
+    return join(
+      entries.length
+        ? fenced(entries.map((entry) => text(entry.command)).join("\n"), "bash")
+        : "",
+      outputs.length ? fenced(outputs.join("\n"), "text") : "",
+    );
   },
 
   "docs-image": (content, base) => {
