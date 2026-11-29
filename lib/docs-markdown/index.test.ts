@@ -164,19 +164,15 @@ describe("pageToMarkdown", () => {
     );
   });
 
-  it("fences terminal commands without prompts and output apart", () => {
-    const out = page("docs-terminal", {
-      commands: [
-        { prompt: "$", command: "pnpm dev", output: "ready on :3000" },
-        { command: "pnpm build" },
-      ],
+  it("puts the agent prompt under the lead", () => {
+    const out = page("docs-steps", {
+      heading: "Quickstart",
+      description: "Lead.",
+      agentPromptLabel: "Prompt for your agent",
+      agentPrompt: "Set up cmssy here.",
+      steps: [{ title: "Install", content: "<p>x</p>" }],
     });
-    expect(out).toContain("```bash\npnpm dev\npnpm build\n```\n\n```text\nready on :3000\n```");
-    expect(out).not.toContain("$ ");
-  });
-
-    it("renders nothing for a terminal without commands", () => {
-    expect(page("docs-terminal", { commands: [] })).not.toContain("```");
+    expect(out).toContain("Lead.\n\nPrompt for your agent\n\n```text\nSet up cmssy here.\n```\n\n### 1. Install");
   });
 
   it("lists MCP tools by name", () => {

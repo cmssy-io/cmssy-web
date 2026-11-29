@@ -5,6 +5,7 @@ import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { DocsSearchTrigger } from "@/components/docs-search-trigger";
+import { AgentPrompt } from "@/components/agent-prompt";
 import { getLucideIcon } from "@/components/get-lucide-icon";
 import { groupQuickstart } from "@/lib/docs-quickstart";
 import type { DocsHeroData, docsHeroProps } from "./block";
@@ -90,6 +91,7 @@ export default function DocsHero({
               </div>
             )}
           </div>
+          <AgentPrompt html={data?.promptHtml} className="mt-6" />
 
           {paths.length > 0 && (
             <div className="mt-10 grid gap-4 lg:grid-cols-3">
@@ -227,6 +229,7 @@ export default function DocsHero({
               <DocsSearchTrigger placeholder={searchPlaceholder} />
             </div>
           )}
+          <AgentPrompt html={data?.promptHtml} className="mx-auto mt-8 text-left" />
         </div>
 
         {quickLinks.length > 0 && (

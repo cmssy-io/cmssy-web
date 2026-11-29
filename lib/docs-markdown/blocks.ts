@@ -55,6 +55,12 @@ function quickstart(rows: unknown, base: string): string[] {
   );
 }
 
+function agentPrompt(content: Content): string {
+  const prompt = text(content.agentPrompt).trim();
+  if (!prompt) return "";
+  return join(text(content.agentPromptLabel).trim() || "Prompt", fenced(prompt, "text"));
+}
+
 function linkList(items: unknown, base: string): string {
   return records(items)
     .filter((item) => text(item.title) && text(item.url))
@@ -85,6 +91,7 @@ const renderers: Record<string, Renderer> = {
     join(
       heading(text(content.heading), 2),
       text(content.description),
+      agentPrompt(content),
       ...records(content.steps).map((step, index) =>
         join(
           heading(`${index + 1}. ${text(step.title)}`, 3),
@@ -96,6 +103,7 @@ const renderers: Record<string, Renderer> = {
   "docs-hero": (content, base) =>
     join(
       text(content.description),
+      agentPrompt(content),
       ...quickstart(content.commands, base),
       linkList(content.quickLinks, base),
     ),
@@ -113,17 +121,6 @@ const renderers: Record<string, Renderer> = {
         join(heading(text(tab.label), 3), htmlToMarkdown(text(tab.content), base)),
       ),
     ),
-
-  "docs-terminal": (content) => {
-    const entries = records(content.commands).filter((entry) => text(entry.command));
-    const outputs = entries.map((entry) => text(entry.output)).filter(Boolean);
-    return join(
-      entries.length
-        ? fenced(entries.map((entry) => text(entry.command)).join("\n"), "bash")
-        : "",
-      outputs.length ? fenced(outputs.join("\n"), "text") : "",
-    );
-  },
 
   "docs-image": (content, base) => {
     const url = mediaUrl(content.src as MediaLike)?.trim();
