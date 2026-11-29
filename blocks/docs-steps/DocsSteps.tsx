@@ -2,6 +2,7 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "../../components/container";
+import { AgentPrompt } from "@/components/agent-prompt";
 import type { docsStepsProps, DocsStepsData } from "./block";
 
 export default function DocsSteps({
@@ -42,6 +43,7 @@ export default function DocsSteps({
           )}
         </div>
       )}
+      <AgentPrompt html={data?.promptHtml} className="mb-8" />
 
       <div className="relative">
         {steps.map((step, index) => {

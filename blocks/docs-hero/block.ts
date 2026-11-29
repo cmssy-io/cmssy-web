@@ -1,8 +1,9 @@
 import { defineBlock, fields } from "@cmssy/react";
 import DocsHero from "./DocsHero";
 import { groupQuickstart, type QuickstartRow } from "@/lib/docs-quickstart";
+import { agentPromptFields, renderAgentPrompt } from "@/lib/agent-prompt";
 
-export type DocsHeroData = { pathsHtml: string[] };
+export type DocsHeroData = { pathsHtml: string[]; promptHtml: string };
 
 export const docsHeroProps = {
   badge: fields.text({
@@ -19,6 +20,7 @@ export const docsHeroProps = {
     helperText: "A word from the heading to set in the accent colour.",
   }),
   description: fields.textarea({ label: "Description" }),
+  ...agentPromptFields,
   variant: fields.select({
     label: "Variant",
 options: ["default", "gradient", "minimal"],
@@ -91,7 +93,8 @@ export const docsHeroBlock = defineBlock({
         }),
       ),
     );
-    return { pathsHtml };
+    const promptHtml = await renderAgentPrompt(content.agentPromptLabel, content.agentPrompt);
+    return { pathsHtml, promptHtml };
   },
   props: docsHeroProps,
 });

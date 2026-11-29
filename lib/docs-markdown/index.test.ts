@@ -164,6 +164,17 @@ describe("pageToMarkdown", () => {
     );
   });
 
+  it("puts the agent prompt under the lead", () => {
+    const out = page("docs-steps", {
+      heading: "Quickstart",
+      description: "Lead.",
+      agentPromptLabel: "Prompt for your agent",
+      agentPrompt: "Set up cmssy here.",
+      steps: [{ title: "Install", content: "<p>x</p>" }],
+    });
+    expect(out).toContain("Lead.\n\nPrompt for your agent\n\n```text\nSet up cmssy here.\n```\n\n### 1. Install");
+  });
+
   it("lists MCP tools by name", () => {
     expect(
       page("docs-tool-catalogue", {

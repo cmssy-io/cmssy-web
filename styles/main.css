@@ -736,6 +736,13 @@ html[data-theme="dark"] .cb-head {
 .cb-body {
   position: relative;
 }
+.agent-prompt .cb pre,
+html[data-theme="dark"] .agent-prompt .cb pre {
+  max-height: 8.5rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .cb pre,
 html[data-theme="dark"] .cb pre {
   margin: 0;
