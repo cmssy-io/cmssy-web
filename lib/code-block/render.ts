@@ -1,5 +1,6 @@
 import type { HighlighterGeneric } from "shiki";
 import { filenameFromFirstLine, normalizeLang, terminalCommands } from "./lang";
+import { PACKAGE_MANAGERS, packageManagerVariants } from "./pm";
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 const LIGHT_AA = {
@@ -81,21 +82,43 @@ export async function renderCodeBlockHtml({
   const fileFromCode =
     filename || newline < 0 ? undefined : filenameFromFirstLine(code);
   const body = fileFromCode ? code.slice(newline + 1) : code;
-  const terminal =
-    lang === "bash" && !filename && !fileFromCode ? terminalCommands(body) : null;
-  const shown = terminal ? terminal.code : body;
-  const highlighted = h.codeToHtml(shown, {
-    lang,
-    themes: THEMES,
-    defaultColor: false,
-    colorReplacements: LIGHT_AA,
-  });
-  let line = 0;
-  const pre = terminal
-    ? highlighted.replace(/<span class="line">/g, (match) =>
-        terminal.starts[line++] ? '<span class="line cb-cmd">' : match,
+  const shell = lang === "bash" && !filename && !fileFromCode;
+  const highlight = (source: string) => {
+    const terminal = shell ? terminalCommands(source) : null;
+    const highlighted = h.codeToHtml(terminal ? terminal.code : source, {
+      lang,
+      themes: THEMES,
+      defaultColor: false,
+      colorReplacements: LIGHT_AA,
+    });
+    let line = 0;
+    const html = terminal
+      ? highlighted.replace(/<span class="line">/g, (match) =>
+          terminal.starts[line++] ? '<span class="line cb-cmd">' : match,
+        )
+      : highlighted;
+    return { html, terminal: Boolean(terminal) };
+  };
+  const variants = shell ? packageManagerVariants(body) : null;
+
+  if (variants) {
+    const rendered = PACKAGE_MANAGERS.map((pm) => ({ pm, ...highlight(variants[pm]) }));
+    const tabs = PACKAGE_MANAGERS.map(
+      (pm, index) =>
+        `<button type="button" class="cb-pm-tab" data-cb-pm="${pm}" aria-pressed="${index === 0}">${pm}</button>`,
+    ).join("");
+    const panels = rendered
+      .map(
+        ({ pm, html }, index) =>
+          `<div class="cb-variant" data-cb-variant="${pm}"${index === 0 ? "" : " hidden"}>${html}</div>`,
       )
-    : highlighted;
+      .join("");
+    return `<figure class="cb not-prose" data-lang="bash" data-head data-pm${
+      rendered.every((variant) => variant.terminal) ? " data-terminal" : ""
+    }><figcaption class="cb-head"><span class="cb-pm">${tabs}</span>${COPY_BUTTON}</figcaption><div class="cb-body">${panels}</div></figure>`;
+  }
+
+  const { html: pre, terminal } = highlight(body);
   const file = filename ?? fileFromCode;
   const langLabel = lang === "text" ? "" : lang;
 

@@ -39,7 +39,7 @@ describe("filenameFromFirstLine", () => {
 describe("renderCodeBlockHtml", () => {
   it("wraps highlighted code with a floating copy button", async () => {
     const html = await renderCodeBlockHtml({
-      code: "npx @cmssy/cli init",
+      code: "git status",
       lang: "sh",
     });
     expect(html).toMatch(/^<figure class="cb not-prose" data-lang="bash" data-terminal>/);
@@ -150,5 +150,27 @@ describe("terminal blocks", () => {
   it("leaves a script with comments or output alone", async () => {
     const html = await renderCodeBlockHtml({ code: "# install\nnpm i", lang: "bash" });
     expect(html).not.toContain("data-terminal");
+  });
+});
+
+describe("package manager variants", () => {
+  it("renders npm, pnpm and bun panels with npm shown", async () => {
+    const html = await renderCodeBlockHtml({ code: "npx @cmssy/cli@latest init", lang: "bash" });
+    expect(html).toContain("data-pm");
+    expect(html).toMatch(/data-cb-pm="npm" aria-pressed="true"/);
+    expect(html).toMatch(/data-cb-variant="pnpm" hidden/);
+    expect(html).toContain("dlx");
+    expect(html).toContain("bunx");
+    expect(html).toMatch(/<figcaption class="cb-head">.*data-cb-copy.*<\/figcaption>/);
+  });
+
+  it("leaves a block that names its manager alone", async () => {
+    const html = await renderCodeBlockHtml({ code: "pnpm dev", lang: "bash" });
+    expect(html).not.toContain("data-pm");
+  });
+
+  it("leaves a block with a filename alone", async () => {
+    const html = await renderCodeBlockHtml({ code: "npm i x", lang: "bash", filename: "setup.sh" });
+    expect(html).not.toContain("data-pm");
   });
 });

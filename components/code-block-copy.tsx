@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSyncedTab } from "@/lib/use-synced-tab";
 
 const RESET_MS = 2000;
 const MANUAL_RESET_MS = 4000;
@@ -19,6 +20,18 @@ function copyShortcut(): string {
     (navigator as Navigator & { userAgentData?: { platform?: string } })
       .userAgentData?.platform ?? navigator.platform;
   return /mac|iphone|ipad/i.test(platform) ? "⌘C" : "Ctrl+C";
+}
+
+function applyPackageManager(block: HTMLElement, chosen: string | null) {
+  const tabs = block.querySelectorAll<HTMLElement>("[data-cb-pm]");
+  const labels = Array.from(tabs, (tab) => tab.dataset.cbPm ?? "");
+  const active = chosen && labels.includes(chosen) ? chosen : labels[0];
+  tabs.forEach((tab) =>
+    tab.setAttribute("aria-pressed", String(tab.dataset.cbPm === active)),
+  );
+  block.querySelectorAll<HTMLElement>("[data-cb-variant]").forEach((panel) => {
+    panel.hidden = panel.dataset.cbVariant !== active;
+  });
 }
 
 function updateOverflow(pre: HTMLElement) {
@@ -41,6 +54,16 @@ export function CodeBlockCopy({
   manualLabel?: string;
 }) {
   const [announcement, setAnnouncement] = useState("");
+  const { chosen, choose } = useSyncedTab("pm");
+  const chosenRef = useRef(chosen);
+
+  useEffect(() => {
+    chosenRef.current = chosen;
+    document.querySelectorAll<HTMLElement>(".cb[data-pm]").forEach((block) => {
+      applyPackageManager(block, chosen);
+      block.querySelectorAll<HTMLElement>("pre").forEach(updateOverflow);
+    });
+  }, [chosen]);
 
   useEffect(() => {
     const timers = new Map<HTMLElement, number>();
@@ -49,8 +72,8 @@ export function CodeBlockCopy({
       document.querySelectorAll<HTMLElement>(".cb").forEach((block) => {
         const button = block.querySelector<HTMLElement>("[data-cb-copy]");
         if (button && label) button.setAttribute("aria-label", label);
-        const pre = block.querySelector<HTMLElement>("pre");
-        if (pre) updateOverflow(pre);
+        if (block.hasAttribute("data-pm")) applyPackageManager(block, chosenRef.current);
+        block.querySelectorAll<HTMLElement>("pre").forEach(updateOverflow);
       });
     };
 
@@ -69,9 +92,17 @@ export function CodeBlockCopy({
     const onClick = async (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+      const tab = target.closest<HTMLElement>("[data-cb-pm]");
+      if (tab?.dataset.cbPm) {
+        choose(tab.dataset.cbPm);
+        return;
+      }
       const button = target.closest<HTMLElement>("[data-cb-copy]");
       if (!button) return;
-      const code = button.closest(".cb")?.querySelector("pre code");
+      const block = button.closest(".cb");
+      const code =
+        block?.querySelector("[data-cb-variant]:not([hidden]) pre code") ??
+        block?.querySelector("pre code");
       if (!code) return;
 
       try {
@@ -118,7 +149,7 @@ export function CodeBlockCopy({
       window.removeEventListener("resize", scheduleSync);
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [label, copiedLabel, manualLabel]);
+  }, [label, copiedLabel, manualLabel, choose]);
 
   return (
     <span className="sr-only" aria-live="polite">
