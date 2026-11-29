@@ -229,6 +229,7 @@ export default function DocsHero({
               <DocsSearchTrigger placeholder={searchPlaceholder} />
             </div>
           )}
+          <AgentPrompt html={data?.promptHtml} className="mx-auto mt-8 text-left" />
         </div>
 
         {quickLinks.length > 0 && (
