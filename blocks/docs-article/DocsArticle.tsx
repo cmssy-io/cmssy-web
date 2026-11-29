@@ -2,6 +2,7 @@ import { Calendar } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
 import { Container } from "../../components/container";
 import { extractTocItems } from "@/lib/toc";
+import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { formatDate } from "@/lib/utils";
 import type { docsArticleProps, DocsArticleData } from "./block";
 import { TocSidebar } from "./TocSidebar";
@@ -18,6 +19,12 @@ export default function DocsArticle({
     typeof context?.app?.lastUpdated === "string"
       ? context.app.lastUpdated
       : "";
+  // A hero above this block already rendered the page's h1 (see
+  // lib/page-title.ts); the title here then stays a styled paragraph, so the
+  // page has one h1 and the outline goes straight from it to the body's h2s,
+  // which are what the table of contents lists. Without the route's word (the
+  // editor), it stays the h1, as on a docs page whose only title it is.
+  const TitleTag = context?.app?.articleTitleIsPageTitle === false ? "p" : "h1";
   const {
     title,
     description,
@@ -26,11 +33,16 @@ export default function DocsArticle({
     tocTitle,
   } = content;
 
-  const rendered = data?.html
+  const extracted = data?.html
     ? { html: data.html, items: data.toc ?? [] }
     : showToc
       ? extractTocItems(articleContent)
       : { html: articleContent, items: [] };
+  // Internal links in the body follow the reader's language (/pl/pricing).
+  const rendered = {
+    ...extracted,
+    html: localizeHtmlLinks(extracted.html, context?.locale),
+  };
 
   return (
     <Container className="py-6 flex gap-8 lg:py-12">
@@ -38,7 +50,9 @@ export default function DocsArticle({
       <article className="min-w-0 max-w-3xl flex-1">
         {/* Header */}
         <header className="mb-8">
-          <h1 className="mb-4 font-heading text-h2 font-semibold">{title}</h1>
+          <TitleTag className="mb-4 font-heading text-h2 font-semibold">
+            {title}
+          </TitleTag>
           {description && (
             <p className="text-lg text-muted-foreground mb-4">{description}</p>
           )}
