@@ -58,6 +58,7 @@ describe("renderCodeBlockHtml", () => {
     expect(html).toContain('<span class="cb-file">cmssy/blocks.ts</span>');
     expect(html).toContain('<span class="cb-lang">ts</span>');
     expect(html).toMatch(/<figcaption class="cb-head">.*data-cb-copy.*<\/figcaption>/);
+    expect(html.split("</figcaption>")[1]).not.toContain("cmssy/blocks.ts");
   });
 
   it("falls back to plain text for an unknown language", async () => {
@@ -83,6 +84,14 @@ describe("highlightRichTextCode", () => {
     expect(html).toMatch(/^<p>Run<\/p><figure/);
     expect(html).toContain('data-lang="text"');
     expect(html).toContain("a &#x26;&#x26; b");
+  });
+
+  it("reads an untagged shell command as bash", async () => {
+    const html = await highlightRichTextCode(
+      "<pre><code>npx @cmssy/cli@latest init</code></pre><pre><code>hello</code></pre>",
+    );
+    expect(html).toContain('data-lang="bash"');
+    expect(html).toContain('data-lang="text"');
   });
 
   it("leaves html without code untouched", async () => {

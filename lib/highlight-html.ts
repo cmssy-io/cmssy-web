@@ -18,6 +18,13 @@ function decodeEntities(source: string): string {
     .replace(/&amp;/g, "&");
 }
 
+const SHELL_START_RE =
+  /^\s*(?:\$\s*)?(?:npx|npm|pnpm|yarn|bunx?|cd|git|curl|claude|brew|export|mkdir)\s/;
+
+function guessLang(code: string): string | undefined {
+  return SHELL_START_RE.test(code) ? "bash" : undefined;
+}
+
 export async function highlightRichTextCode(html: string): Promise<string> {
   const matches = [...html.matchAll(CODE_BLOCK_RE)];
   if (matches.length === 0) return html;
@@ -31,7 +38,10 @@ export async function highlightRichTextCode(html: string): Promise<string> {
 
     const langMatch = /language-([a-z0-9+#-]+)/i.exec(attrs);
     const code = decodeEntities(rawCode).replace(/\n$/, "");
-    out += await renderCodeBlockHtml({ code, lang: langMatch?.[1] });
+    out += await renderCodeBlockHtml({
+      code,
+      lang: langMatch?.[1] ?? guessLang(code),
+    });
     cursor = index + full.length;
   }
   out += html.slice(cursor);

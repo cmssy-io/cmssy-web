@@ -130,7 +130,7 @@ export default function DocsTabs({
           className={variant === "bordered" ? "p-6" : "pt-4"}
         >
           <div
-            className="prose prose-sm max-w-none
+            className="prose prose-sm max-w-2xl
               prose-p:my-2 prose-p:leading-relaxed
               prose-a:text-primary prose-a:no-underline prose-a:hover:underline
               prose-ul:my-2 prose-li:my-0
