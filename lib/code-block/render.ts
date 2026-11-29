@@ -2,6 +2,9 @@ import type { HighlighterGeneric } from "shiki";
 import { filenameFromFirstLine, normalizeLang } from "./lang";
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
+const LIGHT_AA = {
+  "github-light": { "#d73a49": "#cf222e", "#6a737d": "#57606a" },
+};
 const PRELOADED = [
   "ts",
   "tsx",
@@ -81,6 +84,7 @@ export async function renderCodeBlockHtml({
     lang,
     themes: THEMES,
     defaultColor: false,
+    colorReplacements: LIGHT_AA,
   });
   const file = filename ?? fileFromCode;
   const langLabel = lang === "text" ? "" : lang;

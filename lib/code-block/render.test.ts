@@ -61,6 +61,12 @@ describe("renderCodeBlockHtml", () => {
     expect(html.split("</figcaption>")[1]).not.toContain("cmssy/blocks.ts");
   });
 
+  it("darkens light-theme colours that fail AA on the block surface", async () => {
+    const html = await renderCodeBlockHtml({ code: "const a = 1; // x", lang: "ts" });
+    expect(html).toContain("--shiki-light:#cf222e");
+    expect(html).not.toContain("#D73A49");
+  });
+
   it("falls back to plain text for an unknown language", async () => {
     const html = await renderCodeBlockHtml({ code: "x", lang: "nope" });
     expect(html).toContain('data-lang="text"');

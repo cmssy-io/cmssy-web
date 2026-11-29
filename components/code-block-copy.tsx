@@ -78,6 +78,7 @@ export function CodeBlockCopy({
         await navigator.clipboard.writeText(code.textContent ?? "");
       } catch {
         selectText(code);
+        if (window.matchMedia("(pointer: coarse)").matches) return;
         const hint = (manualLabel ?? "").replace(/\{key\}/g, copyShortcut());
         button.dataset.manual = hint;
         setAnnouncement(hint);
