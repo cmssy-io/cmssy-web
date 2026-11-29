@@ -1,0 +1,74 @@
+import { existsSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { blockToMarkdown } from "./blocks";
+
+type Field = { type: string; tab?: string; itemSchema?: Record<string, Field> };
+
+const TEXT = new Set(["text", "textarea", "richText"]);
+
+/** UI chrome, not content: labels, icons, decoration and sync keys. */
+const CHROME = new Set([
+  "icon",
+  "fig",
+  "eyebrow",
+  "badge",
+  "highlight",
+  "tocTitle",
+  "searchPlaceholder",
+  "copyLabel",
+  "copiedLabel",
+  "quickLinksEyebrow",
+  "syncKey",
+  "toolHeader",
+  "permissionHeader",
+  "purposeHeader",
+  "noPermissionLabel",
+  "runner",
+]);
+
+/** Fields another part of the twin already carries. */
+const ELSEWHERE: Record<string, string[]> = {
+  "docs-hero": ["heading"],
+};
+
+function fill(schema: Record<string, Field>, path: string, markers: string[]) {
+  const content: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(schema)) {
+    if (field.tab === "style" || CHROME.has(key)) continue;
+    const id = `${path}${key}`;
+    if (TEXT.has(field.type)) {
+      const marker = `zz${id.replace(/\W/g, "")}zz`;
+      markers.push(marker);
+      content[key] = field.type === "richText" ? `<p>${marker}</p>` : marker;
+    } else if (field.type === "link") {
+      content[key] = "/docs/x";
+    } else if (field.type === "repeater" && field.itemSchema) {
+      content[key] = [fill(field.itemSchema, `${id}_`, markers)];
+    }
+  }
+  return content;
+}
+
+const types = readdirSync("blocks").filter(
+  (name) => name.startsWith("docs-") && existsSync(`blocks/${name}/block.ts`),
+);
+
+describe("docs block twins", () => {
+  it.each(types)("%s keeps every text field", async (type) => {
+    const exports: Record<string, unknown> = await import(`../../blocks/${type}/block.ts`);
+    const props = Object.entries(exports).find(([name]) => name.endsWith("Props"))?.[1] as
+      | Record<string, Field>
+      | undefined;
+    if (!props) return;
+    const markers: string[] = [];
+    const skip = new Set(ELSEWHERE[type] ?? []);
+    const content = fill(
+      Object.fromEntries(Object.entries(props).filter(([key]) => !skip.has(key))),
+      "",
+      markers,
+    );
+    const out = blockToMarkdown(type, content, "https://x.test");
+    if (!out) return;
+    expect(markers.filter((marker) => !out.includes(marker))).toEqual([]);
+  });
+});

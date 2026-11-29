@@ -105,7 +105,12 @@ const renderers: Record<string, Renderer> = {
       text(content.description),
       agentPrompt(content),
       ...quickstart(content.commands, base),
+      heading(text(content.quickLinksHeading), 2),
+      text(content.quickLinksDescription),
       linkList(content.quickLinks, base),
+      text(content.quickLinksMoreLabel) && text(content.quickLinksMoreUrl)
+        ? `[${text(content.quickLinksMoreLabel)}](${markdownHref(text(content.quickLinksMoreUrl), base)})`
+        : "",
     ),
 
   "docs-card-grid": (content, base) =>

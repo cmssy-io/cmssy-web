@@ -24,6 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm check:blocks
 
       # The vendored operations come from the CLI, the app's reads come from the
@@ -164,6 +165,10 @@ jobs:
       # h1.yml.
       - name: Every page has exactly one h1
         run: pnpm check:h1 http://localhost:3000
+
+      # What agents read: llms-full.txt from this build (scripts/check-twins.mjs).
+      - name: The Markdown twins lint clean
+        run: pnpm check:twins http://localhost:3000
 
       # The editor mounts in the browser: on the edit route the served HTML
       # carries no blocks at all, so checkCmssyEditMode - which reads the
