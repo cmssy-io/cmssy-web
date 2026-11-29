@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "@/components/container";
 import { getLucideIcon } from "@/components/get-lucide-icon";
 import { hasCode, resolveTabIndex, wrapTables } from "@/lib/docs-tab-sync";
@@ -15,6 +16,7 @@ export default function DocsTabs({
   content: rawContent,
   style,
   data,
+  context,
 }: BlockProps<typeof docsTabsProps, DocsTabsData>) {
   const content = withStyle(rawContent, style);
   const { tabs = [], defaultTab = 0, variant = "underline", syncKey } = content;
@@ -169,7 +171,9 @@ export default function DocsTabs({
               prose-ul:my-2 prose-li:my-0
               [&_.docs-table]:overflow-x-auto [&_.docs-table>table]:my-0 [&_.docs-table]:my-4
             "
-            dangerouslySetInnerHTML={{ __html: activeContent }}
+            dangerouslySetInnerHTML={{
+              __html: localizeHtmlLinks(activeContent, context?.locale),
+            }}
           />
         </div>
       </div>
