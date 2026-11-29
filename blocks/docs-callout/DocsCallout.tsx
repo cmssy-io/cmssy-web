@@ -8,7 +8,7 @@ import {
 import type { BlockProps } from "@cmssy/react";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "@/components/container";
-import type { docsCalloutProps } from "./block";
+import type { DocsCalloutData, docsCalloutProps } from "./block";
 import { withStyle } from "@/lib/block-style";
 
 const calloutConfig = {
@@ -63,7 +63,8 @@ export default function DocsCallout({
   content: rawContent,
   style,
   context,
-}: BlockProps<typeof docsCalloutProps>) {
+  data,
+}: BlockProps<typeof docsCalloutProps, DocsCalloutData>) {
   const content = withStyle(rawContent, style);
   const {
     type = "info",
@@ -99,7 +100,10 @@ export default function DocsCallout({
               prose-a:text-inherit prose-a:underline
             "
               dangerouslySetInnerHTML={{
-                __html: localizeHtmlLinks(calloutContent, context?.locale),
+                __html: localizeHtmlLinks(
+                  data?.contentHtml ?? calloutContent,
+                  context?.locale,
+                ),
               }}
             />
           </div>
