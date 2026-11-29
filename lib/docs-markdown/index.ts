@@ -35,22 +35,28 @@ export function pageToMarkdown(page: MarkdownPage, options: MarkdownOptions): st
     "---",
   ].join("\n");
 
+  const titleIndex = page.blocks.findIndex(
+    (block) => selectPageTitle([block], locale, fallbackLocale) !== null,
+  );
+  const h1 =
+    (titleIndex >= 0 &&
+      selectPageTitle([page.blocks[titleIndex]], locale, fallbackLocale)?.text) ||
+    page.title;
+  const titleHeading = new RegExp(
+    `^#{2,6} ${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\n+|$)`,
+  );
+
   const body = page.blocks
-    .map(({ type, content }) => {
+    .map(({ type, content }, index) => {
       const buckets = (content ?? {}) as Record<string, Record<string, unknown>>;
       const localized = buckets[locale] ?? buckets[fallbackLocale] ?? {};
-      return blockToMarkdown(type, localized, base, fallback).trim();
+      const markdown = blockToMarkdown(type, localized, base, fallback).trim();
+      return index === titleIndex ? markdown.replace(titleHeading, "").trim() : markdown;
     })
     .filter(Boolean)
     .join("\n\n");
 
-  const h1 =
-    selectPageTitle(page.blocks, locale, fallbackLocale)?.text || page.title;
-  const titleHeading = new RegExp(
-    `^#{2,6} ${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\n+|$)`,
-    "m",
-  );
-  return `${front}\n\n# ${h1}\n\n${body.replace(titleHeading, "")}\n`;
+  return `${front}\n\n# ${h1}\n\n${body}\n`;
 }
 
 /** Route params to a slug; a rewrite may hand the whole path over as one segment. */

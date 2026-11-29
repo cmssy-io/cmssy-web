@@ -26,6 +26,23 @@ describe("pageToMarkdown", () => {
     expect(out).not.toContain("## Quickstart");
   });
 
+  it("strips the title only from the block that gave it", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/docs/page",
+        blocks: [
+          { type: "docs-callout", content: { en: { type: "note", content: "<h2>Quickstart</h2><p>x</p>" } } },
+          { type: "docs-article", content: { en: { title: "Quickstart", content: "<p>a</p>" } } },
+        ],
+      },
+      { base: "https://www.cmssy.com", locale: "en", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).toContain("> ## Quickstart");
+    expect(out.match(/^## Quickstart$/gm)).toBeNull();
+  });
+
   it("keeps a later docs-article title as h2", () => {
     const out = pageToMarkdown(
       {
