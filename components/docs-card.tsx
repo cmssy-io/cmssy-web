@@ -1,7 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { CmssyLink } from "./cmssy-locale";
 import { Container } from "./container";
-import { FigEyebrow } from "./fig-eyebrow";
 import type { HeadingTag } from "@/lib/page-title";
 
 export type Band = "paper" | "muted" | "ink";
@@ -24,8 +23,6 @@ export function cardGridCols(columns: string): string {
 
 export function DocsCardBand({
   band = "paper",
-  fig,
-  eyebrow,
   heading,
   headingAs: Heading = "h2",
   description,
@@ -41,16 +38,13 @@ export function DocsCardBand({
   children: React.ReactNode;
 }) {
   const dark = band === "ink";
-  const hasHeader = Boolean(fig || eyebrow || heading || description);
+  const hasHeader = Boolean(heading || description);
 
   return (
     <section className={BAND[band]}>
       <Container className="@container">
         {hasHeader && (
           <div className="mb-7 flex flex-col gap-2.5">
-            {(fig || eyebrow) && (
-              <FigEyebrow fig={fig ?? ""} label={eyebrow ?? ""} dark={dark} />
-            )}
             {heading && (
               <Heading className="font-heading text-h3 font-semibold text-balance">
                 {heading}
@@ -77,7 +71,6 @@ export function DocsCard({
   href,
   title,
   description,
-  footer,
   dark,
 }: {
   href: string;
@@ -103,12 +96,7 @@ export function DocsCard({
           {description}
         </p>
       )}
-      <span
-        className={`mt-auto flex items-center justify-between gap-3 pt-2.5 font-mono text-small ${
-          dark ? "text-paper/60" : "text-muted-foreground"
-        }`}
-      >
-        <span className="truncate">{footer}</span>
+      <span className="mt-auto flex justify-end pt-2.5">
         <ArrowRight
           aria-hidden="true"
           className={`size-3.5 shrink-0 transition-[color,translate] duration-[160ms] motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5 ${

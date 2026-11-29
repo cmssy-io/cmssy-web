@@ -1,5 +1,8 @@
 import { defineBlock, fields } from "@cmssy/react";
 import DocsHero from "./DocsHero";
+import { groupQuickstart, type QuickstartRow } from "@/lib/docs-quickstart";
+
+export type DocsHeroData = { pathsHtml: string[] };
 
 export const docsHeroProps = {
   badge: fields.text({
@@ -75,5 +78,20 @@ export const docsHeroBlock = defineBlock({
   description:
     "Header for a documentation page (title, description, search, quick start); top of a docs page.",
   component: DocsHero,
+  loader: async ({ content }): Promise<DocsHeroData> => {
+    const rows = Array.isArray(content.commands)
+      ? (content.commands as QuickstartRow[])
+      : [];
+    const { renderCodeBlockHtml } = await import("@/lib/code-block/render");
+    const pathsHtml = await Promise.all(
+      groupQuickstart(rows).map((tab) =>
+        renderCodeBlockHtml({
+          code: tab.commands[tab.runners[0] ?? ""] ?? "",
+          lang: "bash",
+        }),
+      ),
+    );
+    return { pathsHtml };
+  },
   props: docsHeroProps,
 });

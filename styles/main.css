@@ -693,6 +693,9 @@ html[data-theme="dark"] .cb {
 .docs-step .cb {
   margin-block: 1rem;
 }
+.docs-path .cb {
+  margin: 0;
+}
 [role="tabpanel"] .cb:first-child,
 .docs-step .cb:first-child {
   margin-top: 0;
