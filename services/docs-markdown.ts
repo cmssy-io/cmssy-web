@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { pageToMarkdown, type MarkdownBlock } from "@/lib/docs-markdown";
+import type { BlockData } from "@/lib/docs-markdown/blocks";
 import { pickLocalizedValue } from "@/lib/docs-nav";
 import { customFieldText } from "@/lib/docs-ui";
 import { localizedPath } from "@/lib/locale-path";
@@ -19,10 +20,34 @@ import { resolveSiteLocales } from "@/services/site";
 
 const CONCURRENCY = 6;
 
+async function blockData(
+  types: Set<string>,
+  slug: string,
+  locale: string,
+): Promise<BlockData> {
+  const [limits, section] = await Promise.all([
+    types.has("docs-rate-limits")
+      ? import("@/lib/limits-server").then(({ fetchPublishedLimits }) => fetchPublishedLimits())
+      : null,
+    types.has("docs-areas")
+      ? import("@/lib/docs-section").then(({ loadDocsSection }) =>
+          loadDocsSection(slug.split("/").filter(Boolean), locale, locale),
+        )
+      : null,
+  ]);
+  return { limits, areas: section?.areas };
+}
+
 async function render(page: ChildPage): Promise<string | null> {
   const loaded = await readDocsPage(page.id);
   if (!loaded) return null;
   const { defaultLocale } = await resolveSiteLocales();
+  const blocks = loaded.blocks as MarkdownBlock[];
+  const data = await blockData(
+    new Set(blocks.map((block) => block.type)),
+    page.fullSlug,
+    defaultLocale,
+  );
   const base = siteUrl();
   return pageToMarkdown(
     {
@@ -36,13 +61,14 @@ async function render(page: ChildPage): Promise<string | null> {
       ),
       url: `${base}${localizedPath(page.fullSlug, defaultLocale, defaultLocale)}`,
       lastUpdated: customFieldText(page.customFields, "lastUpdated"),
-      blocks: loaded.blocks as MarkdownBlock[],
+      blocks,
     },
     {
       base,
       locale: defaultLocale,
       fallbackLocale: defaultLocale,
       fallback: blockPlainText,
+      data,
     },
   );
 }

@@ -2,7 +2,7 @@
 // published blocks on every read, so there is no second copy of the docs.
 
 import { localizeContent, selectPageTitle } from "@/lib/page-title";
-import { blockToMarkdown } from "./blocks";
+import { blockToMarkdown, type BlockData } from "./blocks";
 export { htmlToMarkdown, isDocsPath, markdownHref } from "./html";
 
 export type MarkdownBlock = { type: string; content?: unknown };
@@ -22,6 +22,7 @@ export type MarkdownOptions = {
   fallbackLocale: string;
   /** Plain text for a block with no Markdown shape of its own. */
   fallback?: (type: string, content: unknown) => string;
+  data?: BlockData;
 };
 
 const LOCALE_KEY = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
@@ -30,7 +31,7 @@ export function pageToMarkdown(
   page: MarkdownPage,
   options: MarkdownOptions,
 ): string {
-  const { base, locale, fallbackLocale, fallback } = options;
+  const { base, locale, fallbackLocale, fallback, data } = options;
   const front = [
     "---",
     `title: ${JSON.stringify(page.title)}`,
@@ -70,7 +71,7 @@ export function pageToMarkdown(
 
   const body = localized
     .map(({ type, content }, index) => {
-      const markdown = blockToMarkdown(type, content, base, fallback).trim();
+      const markdown = blockToMarkdown(type, content, base, fallback, data).trim();
       return index === titleIndex
         ? markdown.replace(titleHeading, "").trim()
         : markdown;
