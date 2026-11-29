@@ -4,7 +4,30 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 type Variants = Record<PackageManager, string>;
 
 const NPM_COMMAND = /^(?:npm|npx)(?:\s|$)/;
-const SEPARATOR = /(\s*(?:&&|\|\||;|\|)\s*)/;
+function splitCommands(line: string): string[] {
+  const parts: string[] = [];
+  let quote = "";
+  let start = 0;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index];
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    const separator = line.slice(index).match(/^\s*(?:&&|\|\||;|\|)\s*/);
+    if (separator && (char === " " || /[&|;]/.test(char))) {
+      parts.push(line.slice(start, index), separator[0]);
+      index += separator[0].length - 1;
+      start = index + 1;
+    }
+  }
+  parts.push(line.slice(start));
+  return parts;
+}
 
 function commandVariants(command: string): Variants | null {
   const at = (pnpm: string, bun: string) => ({ npm: command, pnpm, bun });
@@ -29,7 +52,7 @@ type LineResult = { variants: Variants | null; unmapped: boolean };
 
 function lineVariants(line: string): LineResult {
   const prefix = line.match(/^\s*(?:\$\s+)?/)?.[0] ?? "";
-  const parts = line.slice(prefix.length).split(SEPARATOR);
+  const parts = splitCommands(line.slice(prefix.length));
   let converted = false;
   let unmapped = false;
   const mapped = parts.map((part, index) => {

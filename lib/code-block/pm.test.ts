@@ -48,4 +48,9 @@ describe("packageManagerVariants", () => {
   it("leaves a compound line with an npm command it cannot map", () => {
     expect(packageManagerVariants("npx foo && npm config set x y")).toBeNull();
   });
+
+  it("does not split on separators inside quotes", () => {
+    expect(packageManagerVariants('npx foo "a && npm b"')?.pnpm).toBe('pnpm dlx foo "a && npm b"');
+    expect(packageManagerVariants("npm run x -- 'a;b' && npm i")?.bun).toBe("bun run x -- 'a;b' && bun install");
+  });
 });
