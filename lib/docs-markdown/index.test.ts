@@ -43,6 +43,19 @@ describe("pageToMarkdown", () => {
     expect(out.match(/^## Quickstart$/gm)).toBeNull();
   });
 
+  it("takes the H1 from the locale the twin renders", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/zh-Hans/docs/page",
+        blocks: [{ type: "docs-steps", content: { en: { heading: "Quickstart" }, "zh-Hans": { heading: "快速开始" } } }],
+      },
+      { base: "https://www.cmssy.com", locale: "zh-Hans", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# 快速开始\n");
+    expect(out).not.toContain("## 快速开始");
+  });
+
   it("keeps a later docs-article title as h2", () => {
     const out = pageToMarkdown(
       {

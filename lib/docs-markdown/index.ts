@@ -24,34 +24,47 @@ export type MarkdownOptions = {
   fallback?: (type: string, content: unknown) => string;
 };
 
-export function pageToMarkdown(page: MarkdownPage, options: MarkdownOptions): string {
+export function pageToMarkdown(
+  page: MarkdownPage,
+  options: MarkdownOptions,
+): string {
   const { base, locale, fallbackLocale, fallback } = options;
   const front = [
     "---",
     `title: ${JSON.stringify(page.title)}`,
-    ...(page.description ? [`description: ${JSON.stringify(page.description)}`] : []),
+    ...(page.description
+      ? [`description: ${JSON.stringify(page.description)}`]
+      : []),
     `url: ${page.url}`,
     ...(page.lastUpdated ? [`last_updated: ${page.lastUpdated}`] : []),
     "---",
   ].join("\n");
 
-  const titleIndex = page.blocks.findIndex(
-    (block) => selectPageTitle([block], locale, fallbackLocale) !== null,
+  const localized = page.blocks.map(({ type, content }) => {
+    const buckets = (content ?? {}) as Record<string, Record<string, unknown>>;
+    return { type, content: buckets[locale] ?? buckets[fallbackLocale] ?? {} };
+  });
+  const titles = localized.map(
+    (block) =>
+      selectPageTitle(
+        [{ type: block.type, content: { [locale]: block.content } }],
+        locale,
+        locale,
+        [locale],
+      )?.text ?? "",
   );
-  const h1 =
-    (titleIndex >= 0 &&
-      selectPageTitle([page.blocks[titleIndex]], locale, fallbackLocale)?.text) ||
-    page.title;
+  const titleIndex = titles.findIndex(Boolean);
+  const h1 = titles[titleIndex] || page.title;
   const titleHeading = new RegExp(
     `^#{2,6} ${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\n+|$)`,
   );
 
-  const body = page.blocks
+  const body = localized
     .map(({ type, content }, index) => {
-      const buckets = (content ?? {}) as Record<string, Record<string, unknown>>;
-      const localized = buckets[locale] ?? buckets[fallbackLocale] ?? {};
-      const markdown = blockToMarkdown(type, localized, base, fallback).trim();
-      return index === titleIndex ? markdown.replace(titleHeading, "").trim() : markdown;
+      const markdown = blockToMarkdown(type, content, base, fallback).trim();
+      return index === titleIndex
+        ? markdown.replace(titleHeading, "").trim()
+        : markdown;
     })
     .filter(Boolean)
     .join("\n\n");
