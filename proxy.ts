@@ -23,8 +23,11 @@ async function lookupLocale(segments: string[]): Promise<string | undefined> {
 }
 
 function wantsMarkdown(request: NextRequest): boolean {
-  const accept = request.headers.get("accept") ?? "";
-  return /\btext\/markdown\b/i.test(accept) && !/\btext\/html\b/i.test(accept);
+  const types = (request.headers.get("accept") ?? "")
+    .split(",")
+    .filter((range) => !/;\s*q\s*=\s*0(?:\.0*)?\s*(?:;|$)/i.test(range))
+    .map((range) => range.split(";")[0].trim().toLowerCase());
+  return types.includes("text/markdown") && !types.includes("text/html");
 }
 
 function isDocsPage(pathname: string): boolean {
