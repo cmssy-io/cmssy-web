@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { Reveal } from "@/components/motion/reveal";
 import { ScrollHint } from "@/components/scroll-hint";
@@ -7,6 +8,7 @@ import type { comparisonTableProps } from "./block";
 
 export default function ComparisonTable({
   content,
+  context,
 }: BlockProps<typeof comparisonTableProps>) {
   const {
     fig = "",
@@ -21,7 +23,13 @@ export default function ComparisonTable({
   } = content;
 
   return (
-    <Section fig={fig} eyebrow={eyebrow} heading={heading} lead={description}>
+    <Section
+      fig={fig}
+      eyebrow={eyebrow}
+      heading={heading}
+      headingAs={pageTitleTag("comparison-table", content, context?.app, "h2")}
+      lead={description}
+    >
       <Reveal>
         <ScrollHint tone="light" className="rounded-2xl border border-border">
           <table className="w-full min-w-[760px] border-collapse bg-card text-left text-copy">

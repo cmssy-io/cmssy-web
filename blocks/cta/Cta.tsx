@@ -1,5 +1,6 @@
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { Reveal } from "@/components/motion/reveal";
 import type { ctaProps } from "./block";
@@ -59,7 +60,7 @@ function DockingMark() {
   );
 }
 
-export default function Cta({ content }: BlockProps<typeof ctaProps>) {
+export default function Cta({ content, context }: BlockProps<typeof ctaProps>) {
   const {
     badgeText,
     heading,
@@ -86,7 +87,12 @@ export default function Cta({ content }: BlockProps<typeof ctaProps>) {
           </Reveal>
         )}
         <Reveal index={2}>
-          <h2 className="mt-5 font-heading text-h2 font-semibold text-paper text-balance">
+          <BlockHeading
+            block="cta"
+            content={content}
+            context={context}
+            className="mt-5 font-heading text-h2 font-semibold text-paper text-balance"
+          >
             {heading}
             {headingLine2 && (
               <>
@@ -94,7 +100,7 @@ export default function Cta({ content }: BlockProps<typeof ctaProps>) {
                 <span className="text-elektryk">{headingLine2}</span>
               </>
             )}
-          </h2>
+          </BlockHeading>
         </Reveal>
         {description && (
           <Reveal index={3}>

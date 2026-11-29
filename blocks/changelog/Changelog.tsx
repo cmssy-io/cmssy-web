@@ -1,6 +1,7 @@
 import { Bug, Rss, Sparkles, Zap } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
@@ -23,6 +24,7 @@ const typeConfig = {
 
 export default function Changelog({
   content,
+  context,
 }: BlockProps<typeof changelogProps>) {
   const {
     badge,
@@ -48,12 +50,18 @@ export default function Changelog({
             )}
             {(heading || headingHighlight) && (
               <Reveal index={1}>
-                <h1 className="max-w-[20ch] font-heading text-display font-semibold text-balance">
+                <BlockHeading
+                  block="changelog"
+                  content={content}
+                  context={context}
+                  fallback="h1"
+                  className="max-w-[20ch] font-heading text-display font-semibold text-balance"
+                >
                   {heading}{" "}
                   {headingHighlight && (
                     <span className="text-elektryk">{headingHighlight}</span>
                   )}
-                </h1>
+                </BlockHeading>
               </Reveal>
             )}
             {description && (

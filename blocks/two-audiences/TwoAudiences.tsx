@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import { CodeSnippet } from "@/components/code-snippet";
 import { FigurePlate, plateNumber } from "@/components/figure-plate";
 import { Reveal } from "@/components/motion/reveal";
@@ -31,6 +32,7 @@ function EditorWireframe({ fig, caption }: { fig: string; caption: string }) {
 
 export default function TwoAudiences({
   content,
+  context,
 }: BlockProps<typeof twoAudiencesProps>) {
   const {
     fig = "",
@@ -43,6 +45,7 @@ export default function TwoAudiences({
   return (
     <Section
       id="product"
+      headingAs={pageTitleTag("two-audiences", content, context?.app, "h2")}
       fig={fig}
       eyebrow={eyebrow}
       heading={heading}

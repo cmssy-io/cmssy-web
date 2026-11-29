@@ -1,5 +1,6 @@
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { CmssyMark } from "@/components/cmssy-mark";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
@@ -9,6 +10,7 @@ import type { aiDifferentiatorProps } from "./block";
 
 export default function AiDifferentiator({
   content,
+  context,
 }: BlockProps<typeof aiDifferentiatorProps>) {
   const {
     fig = "",
@@ -33,9 +35,14 @@ export default function AiDifferentiator({
               <FigEyebrow fig={fig} label={eyebrow} dark />
             </Reveal>
             <Reveal index={1}>
-              <h2 className="mt-5 font-heading text-h2 font-semibold text-paper text-balance">
+              <BlockHeading
+                block="ai-differentiator"
+                content={content}
+                context={context}
+                className="mt-5 font-heading text-h2 font-semibold text-paper text-balance"
+              >
                 {heading}
-              </h2>
+              </BlockHeading>
             </Reveal>
             {description && (
               <Reveal index={2}>

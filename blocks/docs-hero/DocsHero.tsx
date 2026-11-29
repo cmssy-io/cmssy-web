@@ -1,6 +1,7 @@
 import { ArrowRight, FileText } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { DocsQuickstart } from "@/components/docs-quickstart";
@@ -27,6 +28,7 @@ function Highlighted({ text, word }: { text: string; word?: string }) {
 export default function DocsHero({
   content: rawContent,
   style,
+  context,
 }: BlockProps<typeof docsHeroProps>) {
   const content = withStyle(rawContent, style);
   const {
@@ -82,11 +84,15 @@ export default function DocsHero({
             <div className="min-w-0">
               {badge && <FigEyebrow fig="" label={badge} />}
               {heading && (
-                <h1
+                <BlockHeading
+                  block="docs-hero"
+                  content={rawContent}
+                  context={context}
+                  fallback="h1"
                   className={`font-heading text-h2 font-semibold text-balance text-foreground ${badge ? "mt-3.5" : ""}`}
                 >
                   <Highlighted text={heading} word={highlight} />
-                </h1>
+                </BlockHeading>
               )}
               {description && (
                 <p className="mt-4 max-w-[56ch] text-lead text-muted-foreground">
@@ -188,9 +194,15 @@ export default function DocsHero({
           )}
 
           {heading && (
-            <h1 className="mb-5 font-heading text-h2 font-semibold text-foreground text-balance">
+            <BlockHeading
+              block="docs-hero"
+              content={rawContent}
+              context={context}
+              fallback="h1"
+              className="mb-5 font-heading text-h2 font-semibold text-foreground text-balance"
+            >
               <Highlighted text={heading} word={highlight} />
-            </h1>
+            </BlockHeading>
           )}
 
           {description && (

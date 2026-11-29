@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
 import { FlowField } from "./flow/FlowField";
@@ -6,7 +7,10 @@ import { HeroScene } from "./scene/HeroScene";
 import { playableScene } from "./scene/types";
 import type { heroProps } from "./block";
 
-export default function Hero({ content }: BlockProps<typeof heroProps>) {
+export default function Hero({
+  content,
+  context,
+}: BlockProps<typeof heroProps>) {
   const {
     headlineLead = "",
     headlineAccent = "",
@@ -26,7 +30,13 @@ export default function Hero({ content }: BlockProps<typeof heroProps>) {
 
       <Container className="relative z-10">
         <div className="hero-flow__copy">
-          <h1 className="font-heading text-display font-bold text-balance text-paper lg:text-[clamp(2.75rem,4.6vw,4.75rem)]">
+          <BlockHeading
+            block="hero"
+            content={content}
+            context={context}
+            fallback="h1"
+            className="font-heading text-display font-bold text-balance text-paper lg:text-[clamp(2.75rem,4.6vw,4.75rem)]"
+          >
             {headlineLead}
             {headlineAccent || headlineTail ? " " : null}
             {headlineAccent ? (
@@ -34,7 +44,7 @@ export default function Hero({ content }: BlockProps<typeof heroProps>) {
             ) : null}
             {headlineAccent && headlineTail ? " " : null}
             {headlineTail}
-          </h1>
+          </BlockHeading>
 
           {subheading ? (
             <p className="mx-auto mt-5 max-w-[46ch] text-lead text-paper/60">

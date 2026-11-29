@@ -1,6 +1,7 @@
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
+import type { HeadingTag } from "@/lib/page-title";
 
 type Band = "paper" | "wash" | "ink";
 type Align = "left" | "center";
@@ -15,6 +16,7 @@ export function Section({
   fig,
   eyebrow,
   heading,
+  headingAs: Heading = "h2",
   lead,
   band = "paper",
   align = "left",
@@ -27,6 +29,8 @@ export function Section({
   fig?: string;
   eyebrow?: string;
   heading?: React.ReactNode;
+  /** The heading's tag: the block's pageTitleTag (lib/page-title.ts). */
+  headingAs?: HeadingTag;
   lead?: React.ReactNode;
   band?: Band;
   align?: Align;
@@ -58,9 +62,9 @@ export function Section({
             ) : null}
             {heading ? (
               <Reveal index={1}>
-                <h2 className="max-w-[24ch] font-heading text-h2 font-semibold text-balance">
+                <Heading className="max-w-[24ch] font-heading text-h2 font-semibold text-balance">
                   {heading}
-                </h2>
+                </Heading>
               </Reveal>
             ) : null}
             {lead ? (

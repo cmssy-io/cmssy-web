@@ -6,13 +6,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
 import type { faqProps } from "./block";
 
-export default function Faq({ content }: BlockProps<typeof faqProps>) {
+export default function Faq({ content, context }: BlockProps<typeof faqProps>) {
   const {
     fig = "",
     eyebrow = "",
@@ -56,7 +57,12 @@ export default function Faq({ content }: BlockProps<typeof faqProps>) {
             </Reveal>
             {heading || headingHighlight ? (
               <Reveal index={1}>
-                <h2 className="mt-5 font-heading text-h2 font-semibold text-foreground text-balance">
+                <BlockHeading
+                  block="faq"
+                  content={content}
+                  context={context}
+                  className="mt-5 font-heading text-h2 font-semibold text-foreground text-balance"
+                >
                   {heading}
                   {headingHighlight ? (
                     <>
@@ -64,7 +70,7 @@ export default function Faq({ content }: BlockProps<typeof faqProps>) {
                       <span className="text-primary">{headingHighlight}</span>
                     </>
                   ) : null}
-                </h2>
+                </BlockHeading>
               </Reveal>
             ) : null}
             {description ? (

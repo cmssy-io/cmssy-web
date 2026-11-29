@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { CodeSnippet } from "@/components/code-snippet";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
@@ -42,6 +43,7 @@ published      no redeploy`,
 
 export default function CodeTabs({
   content,
+  context,
 }: BlockProps<typeof codeTabsProps>) {
   const {
     fig = "",
@@ -119,9 +121,14 @@ export default function CodeTabs({
             <FigEyebrow fig={fig} label={eyebrow} />
           </Reveal>
           <Reveal index={1}>
-            <h2 className="mt-4 font-heading text-h2 font-bold text-foreground text-balance">
+            <BlockHeading
+              block="code-tabs"
+              content={content}
+              context={context}
+              className="mt-4 font-heading text-h2 font-bold text-foreground text-balance"
+            >
               {heading}
-            </h2>
+            </BlockHeading>
           </Reveal>
           {description ? (
             <Reveal index={2}>

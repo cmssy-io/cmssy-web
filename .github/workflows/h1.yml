@@ -1,0 +1,42 @@
+name: One h1 per page
+
+# The rule lives in lib/page-title.ts; CI checks each pull request's build. This
+# checks what is actually served, in every language, because content changes in
+# the CMS reach production without a pull request: after every successful
+# production deployment, once a day, and on demand.
+#
+# Production is checked at its public address, which needs no secret. To check
+# a protected preview deployment, add the repository secret
+# VERCEL_AUTOMATION_BYPASS_SECRET (Vercel: Settings -> Deployment Protection ->
+# Protection Bypass for Automation) and run this by hand with its URL.
+
+on:
+  deployment_status:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to check
+        default: https://www.cmssy.com
+
+permissions:
+  contents: read
+
+jobs:
+  h1:
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every page has exactly one h1
+        env:
+          CHECK_H1_BASE_URL: ${{ inputs.base_url || 'https://www.cmssy.com' }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/check-h1.mjs --alternates

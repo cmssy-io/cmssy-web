@@ -1,5 +1,7 @@
 # The page's cover image, for og:image. Not added to the vendored PublicPageMeta:
 # operations.graphql comes from the SDK and CI fails on any local edit to it.
+# The blocks give og:image:alt in the reader's language: the cover_image custom
+# field is not localized, the blog-post-hero's coverImage is (lib/cover-url.ts).
 query PublicPageCover($workspaceSlug: String!, $slug: String!) {
   public {
     page {
@@ -8,6 +10,10 @@ query PublicPageCover($workspaceSlug: String!, $slug: String!) {
         customFields {
           fieldKey
           value
+        }
+        publishedBlocks {
+          type
+          content
         }
       }
     }

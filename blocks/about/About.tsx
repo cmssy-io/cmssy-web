@@ -10,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
@@ -37,7 +38,10 @@ interface TechItem {
   category: string;
 }
 
-export default function About({ content }: BlockProps<typeof aboutProps>) {
+export default function About({
+  content,
+  context,
+}: BlockProps<typeof aboutProps>) {
   const {
     badgeText,
     heading,
@@ -63,12 +67,18 @@ export default function About({ content }: BlockProps<typeof aboutProps>) {
           )}
           {(heading || headingHighlight) && (
             <Reveal index={1}>
-              <h1 className="max-w-[20ch] font-heading text-display font-semibold text-balance">
+              <BlockHeading
+                block="about"
+                content={content}
+                context={context}
+                fallback="h1"
+                className="max-w-[20ch] font-heading text-display font-semibold text-balance"
+              >
                 {heading}{" "}
                 {headingHighlight && (
                   <span className="text-elektryk">{headingHighlight}</span>
                 )}
-              </h1>
+              </BlockHeading>
             </Reveal>
           )}
           {subtitle && (

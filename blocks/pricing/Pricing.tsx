@@ -4,11 +4,15 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import type { pricingProps } from "./block";
 
-export default function Pricing({ content }: BlockProps<typeof pricingProps>) {
+export default function Pricing({
+  content,
+  context,
+}: BlockProps<typeof pricingProps>) {
   const {
     fig = "",
     eyebrow = "",
@@ -26,9 +30,14 @@ export default function Pricing({ content }: BlockProps<typeof pricingProps>) {
       <Container>
         <div className="mx-auto max-w-3xl text-center">
           <FigEyebrow fig={fig} label={eyebrow} />
-          <h2 className="font-heading mt-5 text-4xl font-semibold tracking-tight text-foreground text-balance">
+          <BlockHeading
+            block="pricing"
+            content={content}
+            context={context}
+            className="font-heading mt-5 text-4xl font-semibold tracking-tight text-foreground text-balance"
+          >
             {heading}
-          </h2>
+          </BlockHeading>
           {description && (
             <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
               {description}
