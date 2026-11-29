@@ -39,4 +39,13 @@ describe("packageManagerVariants", () => {
   it("leaves a block with an npm command it cannot map", () => {
     expect(packageManagerVariants("npx foo\nnpm config set x y")).toBeNull();
   });
+
+  it("maps each command of a compound line", () => {
+    expect(packageManagerVariants("npx foo && npm run build")?.pnpm).toBe("pnpm dlx foo && pnpm build");
+    expect(packageManagerVariants("cd x && npm install")?.bun).toBe("cd x && bun install");
+  });
+
+  it("leaves a compound line with an npm command it cannot map", () => {
+    expect(packageManagerVariants("npx foo && npm config set x y")).toBeNull();
+  });
 });
