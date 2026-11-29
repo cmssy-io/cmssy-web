@@ -21,9 +21,22 @@ describe("packageManagerVariants", () => {
 
   it("leaves a block that already names another manager", () => {
     expect(packageManagerVariants("pnpm install\nnpx foo")).toBeNull();
+    expect(packageManagerVariants("npx foo\ncd x && pnpm dev")).toBeNull();
   });
 
   it("leaves a block with no npm command", () => {
     expect(packageManagerVariants("git clone x\ncd x")).toBeNull();
+  });
+
+  it("keeps a typed prompt", () => {
+    expect(packageManagerVariants("$ npx foo init")?.bun).toBe("$ bunx foo init");
+  });
+
+  it("maps npm ci to a frozen install", () => {
+    expect(packageManagerVariants("npm ci")?.pnpm).toBe("pnpm install --frozen-lockfile");
+  });
+
+  it("leaves a block with an npm command it cannot map", () => {
+    expect(packageManagerVariants("npx foo\nnpm config set x y")).toBeNull();
   });
 });
