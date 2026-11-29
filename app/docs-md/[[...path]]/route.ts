@@ -35,6 +35,7 @@ export async function GET(
     headers: {
       "content-type": "text/markdown; charset=utf-8",
       "x-robots-tag": "noindex",
+      vary: "Accept",
       link: `<${siteUrl()}${slug}>; rel="canonical"`,
     },
   });
