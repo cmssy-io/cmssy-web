@@ -4,11 +4,10 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
-import { DocsQuickstart } from "@/components/docs-quickstart";
 import { DocsSearchTrigger } from "@/components/docs-search-trigger";
 import { getLucideIcon } from "@/components/get-lucide-icon";
 import { groupQuickstart } from "@/lib/docs-quickstart";
-import type { docsHeroProps } from "./block";
+import type { DocsHeroData, docsHeroProps } from "./block";
 import { withStyle } from "@/lib/block-style";
 
 function Highlighted({ text, word }: { text: string; word?: string }) {
@@ -29,7 +28,8 @@ export default function DocsHero({
   content: rawContent,
   style,
   context,
-}: BlockProps<typeof docsHeroProps>) {
+  data,
+}: BlockProps<typeof docsHeroProps, DocsHeroData>) {
   const content = withStyle(rawContent, style);
   const {
     badge,
@@ -42,9 +42,6 @@ export default function DocsHero({
     showSearch = false,
     searchPlaceholder,
     commands = [],
-    copyLabel,
-    copiedLabel,
-    quickLinksEyebrow,
     quickLinksHeading,
     quickLinksDescription,
     quickLinksMoreLabel,
@@ -69,109 +66,123 @@ export default function DocsHero({
   );
 
   if (layout === "split") {
-    const tabs = groupQuickstart(commands);
-    const hasCard = quickLinks.length > 0;
+    const paths = groupQuickstart(commands);
 
     return (
-      <section className={`relative overflow-hidden ${bgClasses[variant]}`}>
-        {dots}
-        <Container className="relative py-section-tight">
-          <div
-            className={`grid items-start gap-10 ${
-              hasCard ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14" : ""
-            }`}
-          >
-            <div className="min-w-0">
-              {badge && <FigEyebrow fig="" label={badge} />}
-              {heading && (
-                <BlockHeading
-                  block="docs-hero"
-                  content={rawContent}
-                  context={context}
-                  fallback="h1"
-                  className={`font-heading text-h2 font-semibold text-balance text-foreground ${badge ? "mt-3.5" : ""}`}
-                >
-                  <Highlighted text={heading} word={highlight} />
-                </BlockHeading>
-              )}
-              {description && (
-                <p className="mt-4 max-w-[56ch] text-lead text-muted-foreground">
-                  {description}
-                </p>
-              )}
-              {showSearch && searchPlaceholder && (
-                <div className="mt-6">
-                  <DocsSearchTrigger placeholder={searchPlaceholder} />
-                </div>
-              )}
-              {tabs.length > 0 && (
-                <div className="mt-6">
-                  <DocsQuickstart
-                    tabs={tabs}
-                    copyLabel={copyLabel}
-                    copiedLabel={copiedLabel}
-                  />
-                </div>
-              )}
-            </div>
-
-            {hasCard && (
-              <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                {quickLinksEyebrow && (
-                  <FigEyebrow fig="" label={quickLinksEyebrow} />
-                )}
-                {quickLinksHeading && (
-                  <h2 className="mt-2 font-heading text-xl font-semibold">
-                    {quickLinksHeading}
-                  </h2>
-                )}
-                {quickLinksDescription && (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {quickLinksDescription}
-                  </p>
-                )}
-                <div
-                  className={`mt-4 grid gap-2.5 ${
-                    quickLinks.length >= 4
-                      ? "grid-cols-2 sm:grid-cols-4"
-                      : quickLinks.length === 3
-                        ? "grid-cols-3"
-                        : "grid-cols-2"
-                  }`}
-                >
-                  {quickLinks.map((link, index) => (
-                    <CmssyLink
-                      key={index}
-                      href={link.url}
-                      className="group docs-tile flex min-h-[92px] flex-col justify-between gap-5 rounded-xl border border-border bg-background p-3"
-                    >
-                      <span
-                        className={`inline-block size-2.5 rounded-[3px] ${
-                          index === 0 ? "bg-elektryk" : "bg-foreground"
-                        }`}
-                      />
-                      <span className="flex items-end justify-between gap-2 font-heading text-[13px] font-semibold leading-tight sm:text-sm">
-                        <span className="min-w-0">{link.title}</span>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-muted-foreground transition-[color,translate] duration-[160ms] motion-reduce:transition-none group-hover:text-primary motion-safe:group-hover:translate-x-0.5"
-                        />
-                      </span>
-                    </CmssyLink>
-                  ))}
-                </div>
-                {quickLinksMoreLabel && quickLinksMoreUrl && (
-                  <CmssyLink
-                    href={quickLinksMoreUrl}
-                    className="mt-4 flex items-center justify-end gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {quickLinksMoreLabel}
-                    <ArrowRight aria-hidden="true" className="size-3.5" />
-                  </CmssyLink>
-                )}
+      <section className="bg-background">
+        <Container className="py-10 lg:py-14">
+          <div className="max-w-[44rem]">
+            {heading && (
+              <BlockHeading
+                block="docs-hero"
+                content={rawContent}
+                context={context}
+                fallback="h1"
+                className="docs-title"
+              >
+                {heading}
+              </BlockHeading>
+            )}
+            {description && <p className="docs-lead mt-4">{description}</p>}
+            {showSearch && searchPlaceholder && (
+              <div className="mt-6 max-w-md">
+                <DocsSearchTrigger placeholder={searchPlaceholder} />
               </div>
             )}
           </div>
+
+          {paths.length > 0 && (
+            <div className="mt-10 grid gap-4 lg:grid-cols-3">
+              {paths.map((path, index) => {
+                const html = data?.pathsHtml?.[index];
+                const command = path.commands[path.runners[0] ?? ""] ?? "";
+                return (
+                  <div
+                    key={path.label || index}
+                    className={`docs-path flex min-w-0 flex-col rounded-lg border bg-card p-5 ${
+                      index === 0 ? "border-primary/60" : "border-border"
+                    }`}
+                  >
+                    {path.label && (
+                      <h2 className="font-heading text-lg font-semibold text-foreground">
+                        {path.label}
+                      </h2>
+                    )}
+                    {html ? (
+                      <div
+                        className="mt-3"
+                        dangerouslySetInnerHTML={{ __html: html }}
+                      />
+                    ) : (
+                      <pre className="mt-3 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm">
+                        <code>{command}</code>
+                      </pre>
+                    )}
+                    {path.note && (
+                      <p className="mt-3 text-[15px] leading-relaxed text-foreground/80">
+                        {path.note}
+                      </p>
+                    )}
+                    {path.noteLabel && path.noteUrl && (
+                      <CmssyLink
+                        href={path.noteUrl}
+                        className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-primary hover:underline"
+                      >
+                        {path.noteLabel}
+                        <ArrowRight aria-hidden="true" className="size-3.5" />
+                      </CmssyLink>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {quickLinks.length > 0 && (
+            <div className="mt-12">
+              {quickLinksHeading && (
+                <h2 className="font-heading text-xl font-semibold text-foreground">
+                  {quickLinksHeading}
+                </h2>
+              )}
+              {quickLinksDescription && (
+                <p className="mt-1 max-w-[44rem] text-[15px] text-foreground/80">
+                  {quickLinksDescription}
+                </p>
+              )}
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {quickLinks.map((link, index) => (
+                  <CmssyLink
+                    key={index}
+                    href={link.url}
+                    className="group docs-tile flex flex-col gap-1 rounded-lg border border-border bg-card p-4"
+                  >
+                    <span className="flex items-center justify-between gap-2 font-heading font-semibold text-foreground">
+                      <span className="min-w-0">{link.title}</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground transition-[color,translate] duration-[160ms] motion-reduce:transition-none group-hover:text-primary motion-safe:group-hover:translate-x-0.5"
+                      />
+                    </span>
+                    {link.description && (
+                      <span className="text-small text-muted-foreground">
+                        {link.description}
+                      </span>
+                    )}
+                  </CmssyLink>
+                ))}
+              </div>
+              {quickLinksMoreLabel && quickLinksMoreUrl && (
+                <CmssyLink
+                  href={quickLinksMoreUrl}
+                  className="mt-4 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {quickLinksMoreLabel}
+                  <ArrowRight aria-hidden="true" className="size-3.5" />
+                </CmssyLink>
+              )}
+            </div>
+          )}
         </Container>
       </section>
     );
