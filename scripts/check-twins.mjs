@@ -101,7 +101,7 @@ for (const page of pages) {
     const second = line.match(/^## (.+)$/);
     if (second) h2.set(second[1].trim(), (h2.get(second[1].trim()) ?? 0) + 1);
     if (/!\[\s*\]\(/.test(line)) errors.push(`${where}: image without alt text`);
-    for (const link of line.matchAll(/\]\((https?:\/\/[^)\s#]+\.md)(?:#[^)]*)?\)/g)) {
+    for (const link of line.matchAll(/\]\((https?:\/\/[^)\s#?]+\.md)(?:[?#][^)]*)?\)/g)) {
       const target = link[1];
       if (target.startsWith(base) || /\/\/(?:www\.)?cmssy\.com\//.test(target)) {
         const path = pathOf(target);
