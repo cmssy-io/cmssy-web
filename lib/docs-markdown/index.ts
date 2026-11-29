@@ -1,8 +1,8 @@
 // Docs pages as Markdown, for AI agents and for "Copy page". Built from the
 // published blocks on every read, so there is no second copy of the docs.
 
+import { localizeContent, selectPageTitle } from "@/lib/page-title";
 import { blockToMarkdown } from "./blocks";
-
 export { htmlToMarkdown, isDocsPath, markdownHref } from "./html";
 
 export type MarkdownBlock = { type: string; content?: unknown };
@@ -24,27 +24,61 @@ export type MarkdownOptions = {
   fallback?: (type: string, content: unknown) => string;
 };
 
-export function pageToMarkdown(page: MarkdownPage, options: MarkdownOptions): string {
+const LOCALE_KEY = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+
+export function pageToMarkdown(
+  page: MarkdownPage,
+  options: MarkdownOptions,
+): string {
   const { base, locale, fallbackLocale, fallback } = options;
   const front = [
     "---",
     `title: ${JSON.stringify(page.title)}`,
-    ...(page.description ? [`description: ${JSON.stringify(page.description)}`] : []),
+    ...(page.description
+      ? [`description: ${JSON.stringify(page.description)}`]
+      : []),
     `url: ${page.url}`,
     ...(page.lastUpdated ? [`last_updated: ${page.lastUpdated}`] : []),
     "---",
   ].join("\n");
 
-  const body = page.blocks
-    .map(({ type, content }) => {
-      const buckets = (content ?? {}) as Record<string, Record<string, unknown>>;
-      const localized = buckets[locale] ?? buckets[fallbackLocale] ?? {};
-      return blockToMarkdown(type, localized, base, fallback).trim();
+  const localized = page.blocks.map(({ type, content }) => {
+    const keys = Object.keys((content ?? {}) as Record<string, unknown>).filter(
+      (key) => LOCALE_KEY.test(key),
+    );
+    return {
+      type,
+      content: localizeContent(content, locale, fallbackLocale, [
+        ...new Set([locale, fallbackLocale, ...keys]),
+      ]),
+    };
+  });
+  const titles = localized.map(
+    (block) =>
+      selectPageTitle(
+        [{ type: block.type, content: { [locale]: block.content } }],
+        locale,
+        locale,
+        [locale],
+      )?.text ?? "",
+  );
+  const titleIndex = titles.findIndex(Boolean);
+  const h1 = titles[titleIndex] || page.title;
+  const titleHeading = new RegExp(
+    `^#{2,6} ${h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\n+|$)`,
+  );
+
+  const body = localized
+    .map(({ type, content }, index) => {
+      const markdown = blockToMarkdown(type, content, base, fallback).trim();
+      return index === titleIndex
+        ? markdown.replace(titleHeading, "").trim()
+        : markdown;
     })
     .filter(Boolean)
     .join("\n\n");
 
-  return `${front}\n\n# ${page.title}\n\n${body}\n`;
+  return `${front}\n\n# ${h1}\n\n${body}\n`;
 }
 
 /** Route params to a slug; a rewrite may hand the whole path over as one segment. */

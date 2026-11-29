@@ -20,6 +20,72 @@ const page = (type: string, content: Record<string, unknown>) =>
   );
 
 describe("pageToMarkdown", () => {
+  it("takes the H1 from the rendered title and drops its repeat", () => {
+    const out = page("docs-steps", { heading: "Quickstart", steps: [] });
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).not.toContain("## Quickstart");
+  });
+
+  it("strips the title only from the block that gave it", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/docs/page",
+        blocks: [
+          { type: "docs-callout", content: { en: { type: "note", content: "<h2>Quickstart</h2><p>x</p>" } } },
+          { type: "docs-article", content: { en: { title: "Quickstart", content: "<p>a</p>" } } },
+        ],
+      },
+      { base: "https://www.cmssy.com", locale: "en", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).toContain("> ## Quickstart");
+    expect(out.match(/^## Quickstart$/gm)).toBeNull();
+  });
+
+  it("takes the H1 from the locale the twin renders", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/zh-Hans/docs/page",
+        blocks: [{ type: "docs-steps", content: { en: { heading: "Quickstart" }, "zh-Hans": { heading: "快速开始" } } }],
+      },
+      { base: "https://www.cmssy.com", locale: "zh-Hans", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# 快速开始\n");
+    expect(out).not.toContain("## 快速开始");
+  });
+
+  it("folds the default locale under a partial reader locale", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/pl/docs/page",
+        blocks: [{ type: "docs-steps", content: { en: { heading: "Quickstart" }, pl: { description: "Opis" } } }],
+      },
+      { base: "https://www.cmssy.com", locale: "pl", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).not.toContain("## Quickstart");
+    expect(out).toContain("Opis");
+  });
+
+  it("keeps a later docs-article title as h2", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/docs/page",
+        blocks: [
+          { type: "docs-article", content: { en: { title: "First", content: "<p>a</p>" } } },
+          { type: "docs-article", content: { en: { title: "Second", content: "<p>b</p>" } } },
+        ],
+      },
+      { base: "https://www.cmssy.com", locale: "en", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# First\n");
+    expect(out).toContain("## Second");
+  });
+
   it("opens with front matter an agent can read", () => {
     const out = pageToMarkdown(
       {
@@ -75,7 +141,7 @@ describe("pageToMarkdown", () => {
   });
 
   it("drops the areas block and groups hero commands by tab and runner", () => {
-    expect(page("docs-areas", { heading: "Areas" })).not.toContain("Areas");
+    expect(page("docs-areas", { heading: "Areas" }).split("# Areas\n")[1].trim()).toBe("");
     const out = page("docs-hero", {
       heading: "Docs",
       commands: [
