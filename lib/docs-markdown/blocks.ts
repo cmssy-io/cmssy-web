@@ -105,7 +105,16 @@ const renderers: Record<string, Renderer> = {
       text(content.description),
       agentPrompt(content),
       ...quickstart(content.commands, base),
-      linkList(content.quickLinks, base),
+      records(content.quickLinks).length
+        ? join(
+            heading(text(content.quickLinksHeading), 2),
+            text(content.quickLinksDescription),
+            linkList(content.quickLinks, base),
+            text(content.quickLinksMoreLabel) && text(content.quickLinksMoreUrl)
+              ? `[${text(content.quickLinksMoreLabel)}](${markdownHref(text(content.quickLinksMoreUrl), base)})`
+              : "",
+          )
+        : "",
     ),
 
   "docs-card-grid": (content, base) =>
@@ -148,7 +157,7 @@ const renderers: Record<string, Renderer> = {
 };
 
 /** Navigation and conversion, not documentation. */
-const skipped = new Set(["docs-sidebar", "docs-areas", "cta"]);
+export const skippedDocsBlocks = new Set(["docs-sidebar", "docs-areas", "cta"]);
 
 /**
  * Prose only. The rate limits come from a loader; the others are unused and
@@ -166,7 +175,7 @@ const plainText = new Set([
 /** Every docs block must be listed one way or another; a test holds this. */
 export const handledDocsBlocks = new Set([
   ...Object.keys(renderers),
-  ...skipped,
+  ...skippedDocsBlocks,
   ...plainText,
 ]);
 
@@ -176,6 +185,6 @@ export function blockToMarkdown(
   base: string,
   fallback?: (type: string, content: unknown) => string,
 ): string {
-  if (skipped.has(type)) return "";
+  if (skippedDocsBlocks.has(type)) return "";
   return renderers[type]?.(content, base) ?? fallback?.(type, content) ?? "";
 }
