@@ -27,6 +27,8 @@ const CHROME = new Set([
   "noPermissionLabel",
   "runner",
   "key",
+  "playLabel",
+  "pauseLabel",
 ]);
 
 const DATA: Record<string, BlockData> = {

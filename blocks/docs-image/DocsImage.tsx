@@ -6,6 +6,7 @@ import { ZoomIn, X } from "lucide-react";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
 import { Container } from "@/components/container";
+import { DocsClip } from "@/components/docs-clip";
 import type { docsImageProps } from "./block";
 import { withStyle } from "@/lib/block-style";
 
@@ -16,6 +17,11 @@ export default function DocsImage({
   const content = withStyle(rawContent, style);
   const {
     src,
+    srcDark,
+    videoMp4,
+    videoWebm,
+    playLabel = "Play",
+    pauseLabel = "Pause",
     alt = "",
     caption,
     zoomable = true,
@@ -25,6 +31,10 @@ export default function DocsImage({
     shadow = true,
   } = content;
   const srcUrl = mediaUrl(src);
+  const darkUrl = mediaUrl(srcDark);
+  const mp4Url = mediaUrl(videoMp4);
+  const webmUrl = mediaUrl(videoWebm);
+  const clip = Boolean(mp4Url || webmUrl);
 
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -66,25 +76,47 @@ export default function DocsImage({
   return (
     <Container as="figure" className="py-6">
       <div className={`mx-auto ${widthClasses[width]}`}>
-        {/* Image with zoom hint */}
-        <div className="relative group">
-          <NextImage
-            src={srcUrl}
-            alt={alt}
-            width={0}
-            height={0}
-            sizes="(max-width: 768px) 100vw, 800px"
-            className={imageClasses}
-            onClick={() => zoomable && setIsZoomed(true)}
+        {clip ? (
+          <DocsClip
+            mp4={mp4Url ?? undefined}
+            webm={webmUrl ?? undefined}
+            poster={srcUrl}
+            label={alt}
+            playLabel={playLabel}
+            pauseLabel={pauseLabel}
+            className={imageClasses.replace("cursor-zoom-in", "")}
           />
-          {zoomable && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-              <div className="p-2 rounded-full bg-black/50 text-white backdrop-blur-sm">
-                <ZoomIn className="h-5 w-5" />
+        ) : (
+          <div className="relative group">
+            <NextImage
+              src={srcUrl}
+              alt={alt}
+              width={0}
+              height={0}
+              sizes="(max-width: 768px) 100vw, 800px"
+              className={`${imageClasses}${darkUrl ? " dark:hidden" : ""}`}
+              onClick={() => zoomable && setIsZoomed(true)}
+            />
+            {darkUrl && (
+              <NextImage
+                src={darkUrl}
+                alt={alt}
+                width={0}
+                height={0}
+                sizes="(max-width: 768px) 100vw, 800px"
+                className={`${imageClasses} hidden dark:block`}
+                onClick={() => zoomable && setIsZoomed(true)}
+              />
+            )}
+            {zoomable && (
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <div className="p-2 rounded-full bg-black/50 text-white backdrop-blur-sm">
+                  <ZoomIn className="h-5 w-5" />
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Caption */}
         {caption && (
@@ -95,7 +127,7 @@ export default function DocsImage({
       </div>
 
       {/* Lightbox overlay */}
-      {isZoomed && (
+      {isZoomed && !clip && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/80 backdrop-blur-sm cursor-zoom-out"
           onClick={() => setIsZoomed(false)}

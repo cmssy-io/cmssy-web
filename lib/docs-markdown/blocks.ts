@@ -182,9 +182,15 @@ const renderers: Record<string, Renderer> = {
   "docs-image": (content, base) => {
     const url = mediaUrl(content.src as MediaLike)?.trim();
     if (!url) return "";
+    const clip =
+      mediaUrl(content.videoMp4 as MediaLike)?.trim() ||
+      mediaUrl(content.videoWebm as MediaLike)?.trim();
+    const diagram = text(content.diagram).trim();
     return join(
       `![${text(content.alt)}](${markdownHref(url, base)})`,
       text(content.caption),
+      clip ? `[${text(content.alt) || "Clip"}](${markdownHref(clip, base)})` : "",
+      diagram ? fenced(diagram, "mermaid") : "",
     );
   },
 

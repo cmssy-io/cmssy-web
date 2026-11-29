@@ -181,6 +181,18 @@ describe("pageToMarkdown", () => {
     );
   });
 
+  it("gives an image its clip link and diagram source", () => {
+    const out = page("docs-image", {
+      src: { url: "/poster.png" },
+      videoMp4: { url: "/clip.mp4" },
+      alt: "The editor publishing a page",
+      diagram: "graph LR\n  A --> B",
+    });
+    expect(out).toContain("![The editor publishing a page](https://www.cmssy.com/poster.png)");
+    expect(out).toContain("[The editor publishing a page](https://www.cmssy.com/clip.mp4)");
+    expect(out).toContain("```mermaid\ngraph LR\n  A --> B\n```");
+  });
+
   it("lists MCP tools by name", () => {
     expect(
       page("docs-tool-catalogue", {
