@@ -86,17 +86,26 @@ const warnings = [];
 
 for (const page of pages) {
   const where = page.url.replace(/^https?:\/\/[^/]+/, "") || "/";
-  let inFence = false;
+  let fenceMarker = "";
   let h1 = 0;
   const h2 = new Map();
   for (const line of page.body.split("\n")) {
-    const fence = line.match(/^(\s*)(`{3,}|~{3,})(.*)$/);
-    if (fence) {
-      if (!inFence && !fence[3].trim()) errors.push(`${where}: fence without a language`);
-      inFence = !inFence;
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (fenceMarker) {
+      if (
+        fence &&
+        fence[1][0] === fenceMarker[0] &&
+        fence[1].length >= fenceMarker.length &&
+        !fence[2].trim()
+      )
+        fenceMarker = "";
       continue;
     }
-    if (inFence) continue;
+    if (fence) {
+      if (!fence[2].trim()) errors.push(`${where}: fence without a language`);
+      fenceMarker = fence[1];
+      continue;
+    }
     if (/^# \S/.test(line)) h1++;
     const second = line.match(/^## (.+)$/);
     if (second) h2.set(second[1].trim(), (h2.get(second[1].trim()) ?? 0) + 1);
