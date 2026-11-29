@@ -3,6 +3,13 @@ import { DocsAreaTabs } from "./docs-area-tabs";
 import { DocsShell } from "./docs-shell";
 import type { DocsSection } from "@/lib/docs-section";
 
+function codeBlockLabels(section: DocsSection | null): React.CSSProperties {
+  const vars: Record<string, string> = {};
+  if (section?.ui.copyCode) vars["--cb-copy"] = JSON.stringify(section.ui.copyCode);
+  if (section?.ui.copied) vars["--cb-copied"] = JSON.stringify(section.ui.copied);
+  return vars as React.CSSProperties;
+}
+
 export function DocsFrame({
   section,
   sidebar,
@@ -22,6 +29,7 @@ export function DocsFrame({
             ? "docs-frame [--docs-area-tabs:3rem] max-md:has-[[data-hidden]]:[--docs-area-tabs:0px]"
             : "docs-frame"
         }
+        style={codeBlockLabels(section)}
       >
         {section ? (
           <DocsAreaTabs
@@ -42,6 +50,7 @@ export function DocsFrame({
         <CodeBlockCopy
           label={section?.ui.copyCode}
           copiedLabel={section?.ui.copied}
+          manualLabel={section?.ui.copyManual}
         />
       </div>
     </DocsShell>

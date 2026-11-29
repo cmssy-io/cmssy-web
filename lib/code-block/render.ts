@@ -1,5 +1,4 @@
 import type { HighlighterGeneric } from "shiki";
-import { CODE_BLOCK_COPY_LABEL_ID } from "./ids";
 import { filenameFromFirstLine, normalizeLang } from "./lang";
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
@@ -60,7 +59,7 @@ const COPY_ICON =
 const CHECK_ICON =
   '<svg class="cb-icon-check" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
-const COPY_BUTTON = `<button type="button" class="cb-copy" data-cb-copy aria-labelledby="${CODE_BLOCK_COPY_LABEL_ID}">${COPY_ICON}${CHECK_ICON}</button>`;
+const COPY_BUTTON = `<button type="button" class="cb-copy" data-cb-copy>${COPY_ICON}${CHECK_ICON}</button>`;
 
 export type CodeBlockInput = {
   code: string;
