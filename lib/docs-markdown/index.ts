@@ -1,7 +1,7 @@
 // Docs pages as Markdown, for AI agents and for "Copy page". Built from the
 // published blocks on every read, so there is no second copy of the docs.
 
-import { selectPageTitle } from "@/lib/page-title";
+import { localizeContent, selectPageTitle } from "@/lib/page-title";
 import { blockToMarkdown } from "./blocks";
 export { htmlToMarkdown, isDocsPath, markdownHref } from "./html";
 
@@ -24,6 +24,8 @@ export type MarkdownOptions = {
   fallback?: (type: string, content: unknown) => string;
 };
 
+const LOCALE_KEY = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+
 export function pageToMarkdown(
   page: MarkdownPage,
   options: MarkdownOptions,
@@ -41,8 +43,15 @@ export function pageToMarkdown(
   ].join("\n");
 
   const localized = page.blocks.map(({ type, content }) => {
-    const buckets = (content ?? {}) as Record<string, Record<string, unknown>>;
-    return { type, content: buckets[locale] ?? buckets[fallbackLocale] ?? {} };
+    const keys = Object.keys((content ?? {}) as Record<string, unknown>).filter(
+      (key) => LOCALE_KEY.test(key),
+    );
+    return {
+      type,
+      content: localizeContent(content, locale, fallbackLocale, [
+        ...new Set([locale, fallbackLocale, ...keys]),
+      ]),
+    };
   });
   const titles = localized.map(
     (block) =>

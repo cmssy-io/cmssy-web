@@ -56,6 +56,20 @@ describe("pageToMarkdown", () => {
     expect(out).not.toContain("## 快速开始");
   });
 
+  it("folds the default locale under a partial reader locale", () => {
+    const out = pageToMarkdown(
+      {
+        title: "Page",
+        url: "https://www.cmssy.com/pl/docs/page",
+        blocks: [{ type: "docs-steps", content: { en: { heading: "Quickstart" }, pl: { description: "Opis" } } }],
+      },
+      { base: "https://www.cmssy.com", locale: "pl", fallbackLocale: "en" },
+    );
+    expect(out).toContain("\n# Quickstart\n");
+    expect(out).not.toContain("## Quickstart");
+    expect(out).toContain("Opis");
+  });
+
   it("keeps a later docs-article title as h2", () => {
     const out = pageToMarkdown(
       {
