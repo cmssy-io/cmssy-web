@@ -20,9 +20,9 @@
     "types": "cmssy types --out graphql/models.ts"
   },
   "dependencies": {
-    "@cmssy/core": "19.36.1",
-    "@cmssy/next": "19.36.1",
-    "@cmssy/react": "19.36.1",
+    "@cmssy/core": "19.39.0",
+    "@cmssy/next": "19.39.0",
+    "@cmssy/react": "19.39.0",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@next/third-parties": "^16.4.6",
     "@radix-ui/react-accordion": "^1.2.12",
@@ -57,8 +57,8 @@
     "unist-util-visit": "^5.1.0"
   },
   "devDependencies": {
-    "@cmssy/cli": "19.36.1",
-    "@cmssy/eslint-plugin": "19.36.1",
+    "@cmssy/cli": "19.39.0",
+    "@cmssy/eslint-plugin": "19.39.0",
     "@cmssy/types": "0.77.0",
     "@eslint/js": "^9.39.3",
     "@graphql-codegen/cli": "^7.2.0",
