@@ -1,0 +1,69 @@
+name: docs-drift
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: docs-drift
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - id: check
+        shell: bash {0}
+        run: |
+          set -uo pipefail
+          node scripts/check-docs-drift.mjs 2>&1 | tee /tmp/drift.txt
+          status="${PIPESTATUS[0]}"
+          {
+            echo "report<<DRIFT_EOF"
+            cat /tmp/drift.txt
+            echo "DRIFT_EOF"
+          } >> "$GITHUB_OUTPUT"
+          case "$status" in
+            0) echo "drifted=false" >> "$GITHUB_OUTPUT" ;;
+            1)
+              if grep -q "the public docs drifted from the code" /tmp/drift.txt; then
+                echo "drifted=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "::error::exit 1 without a drift report - the check crashed, reporting nothing about drift"; exit 2
+              fi ;;
+            *) echo "::error::the check itself failed - reporting nothing about drift"; exit "$status" ;;
+          esac
+
+      - if: steps.check.outputs.drifted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.check.outputs.report }}
+          TITLE: "Public docs drifted from code"
+        run: |
+          set -euo pipefail
+          limit=60000
+          if [ "${#REPORT}" -gt "$limit" ]; then
+            REPORT="$(printf '%s\n... truncated: the full report is in the log of run %s' "${REPORT:0:$limit}" "$GITHUB_RUN_ID")"
+          fi
+          body=$(printf '%s\n\n```\n%s\n```\n\n%s\n\n%s\n' \
+            "The live docs at www.cmssy.com name something the code no longer has, or miss something it does." \
+            "$REPORT" \
+            "Fix the docs page in the cmssy workspace (drafts, all five locales, then publish) following \`.claude/skills/cmssy-docs/SKILL.md\`, then run \`pnpm check:docs\`. **mcp-tools**, **webhooks**, **env**, **cli** and **imports** compare the docs with cmssy-mcp, @cmssy/types, cmssy-sdk and the published @cmssy packages. **parity** compares heading ids, heading count and code blocks of every page across en, pl, de, fr and es." \
+            "Raised by \`.github/workflows/docs-drift.yml\` (run $GITHUB_RUN_ID). Closing this without fixing the docs only means next Monday's run opens a new issue.")
+          existing=$(gh issue list --state open --limit 500 --json number,title | TITLE="$TITLE" jq -r 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi

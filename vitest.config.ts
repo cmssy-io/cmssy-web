@@ -19,6 +19,7 @@ export default defineConfig({
       "lib/**/*.test.ts",
       "services/**/*.test.ts",
       "cmssy/**/*.test.ts",
+      "scripts/**/*.test.mjs",
     ],
   },
 });
