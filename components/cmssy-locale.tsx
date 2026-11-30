@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, type ComponentProps } from "react";
-import { localizeHref } from "@cmssy/core";
+import { localizeContentHref } from "@/lib/localize-html-links";
 
 export interface LocaleContextValue {
   current: string;
@@ -55,6 +55,6 @@ export interface CmssyLinkProps extends Omit<
 export function CmssyLink({ href, locale, ...rest }: CmssyLinkProps) {
   const fromContext = useCmssyLocale();
   const active = locale ?? fromContext;
-  const resolved = active ? localizeHref(href, active) : href;
+  const resolved = localizeContentHref(href, active);
   return <Link href={resolved} {...rest} />;
 }
