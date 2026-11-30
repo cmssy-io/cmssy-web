@@ -188,7 +188,7 @@ async function checkWebhooks(pages) {
   const code = eventValuesFromTypes(js);
   if (code.size === 0) throw new Error(`@cmssy/types@${types.version} exports no *WebhookEventValues`);
 
-  const page = pageOf(pages, "/docs/api/webhooks");
+  const page = pageOf(pages, "/docs/api/webhook-events");
   const props = declaredProperties(types.files.get("dist/integrations.d.ts") ?? "");
   const mentions = eventMentions(page.body, eventGroups(code)).filter(
     (m) => code.has(m.name) || !props.has(m.name.split(".")[1]),
@@ -201,7 +201,7 @@ async function checkWebhooks(pages) {
     problems.push(`${at(page, m.line)} names \`${m.name}\`, which @cmssy/types@${types.version} does not emit`);
   }
   for (const name of difference(code, documented).sort()) {
-    problems.push(`/docs/api/webhooks never names \`${name}\` (@cmssy/types@${types.version})`);
+    problems.push(`/docs/api/webhook-events never names \`${name}\` (@cmssy/types@${types.version})`);
   }
   return { problems, summary: `${code.size} webhook events (@cmssy/types@${types.version})` };
 }

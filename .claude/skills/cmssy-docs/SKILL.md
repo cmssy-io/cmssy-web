@@ -55,7 +55,7 @@ Read all three before the first edit of a session.
 |---|---|
 | cmssy-mcp `src/server.ts`, `@cmssy/ai-tools` tools (new, renamed, removed, permission, description) | `/docs/api/mcp-tools` (regenerate with `pnpm catalogue` in cmssy-mcp), `/docs/api/mcp`, any page naming the tool |
 | cmssy-mcp `src/cli-flags.ts`, `src/hosted-server.ts`, `src/site-setup.ts` | `/docs/api/mcp`, `/docs/start/installation` |
-| backend `apps/backend/src/models/webhook.ts`, `services/webhook*.ts`, `@cmssy/types` webhook values | `/docs/api/webhooks` (event list, permissions, retries) |
+| backend `apps/backend/src/models/webhook.ts`, `services/webhook*.ts`, `@cmssy/types` webhook values | `/docs/api/webhook-events` (event list, permissions), `/docs/api/webhooks` (retries, delivery) |
 | cmssy-sdk `packages/core/src/verify-webhook.ts`, `packages/next/src/create-revalidate-route.ts` | `/docs/api/webhooks`, `/docs/start/first-block` |
 | cmssy-sdk `packages/cli/src/*` (commands, flags, checks) | `/docs/api/cli`, `/docs/start/quickstart` |
 | cmssy-sdk `packages/cli/assets/init/**` (files written, `env.example`) | `/docs/start/installation`, `/docs/start/env`, `/docs/api/cli#init`, `/docs/start/quickstart` |
@@ -70,7 +70,7 @@ Read all three before the first edit of a session.
 | cmssy-sdk public exports, renamed or removed (any package) | every page importing it (`pnpm check:docs` names them), `/docs/api/versioning` |
 | backend `lib/rate-limiter.ts`, `models/delivery-server-limits.ts` | `/docs/api/rate-limits` (its one home) |
 | backend `models/plan-limits.ts`, `models/limits.ts` | `/docs/editor/limits` |
-| backend `graphql/workspace-permission.ts`, frontend `src/lib/permissions.ts` | `/docs/auth/roles`, permission notes on `/docs/api/webhooks` and `/docs/api/mcp-tools` |
+| backend `graphql/workspace-permission.ts`, frontend `src/lib/permissions.ts` | `/docs/auth/roles`, permission notes on `/docs/api/webhook-events` and `/docs/api/mcp-tools` |
 | backend `models/api-token.ts`, `resolvers/api-token.ts` | `/docs/auth/api-tokens` |
 | backend SSO (`resolvers/organization-sso.ts`, `lib/sso-domain-rules.ts`) | `/docs/auth/sso` |
 | backend audit log models and resolvers | `/docs/auth/audit-log` |
