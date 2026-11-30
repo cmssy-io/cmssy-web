@@ -441,7 +441,7 @@ export function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
     if (name[0] === "#") {
       const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
     }
     return ENTITIES[name.toLowerCase()] ?? whole;
   });
@@ -531,6 +531,13 @@ export const KEEP_ENGLISH = [
   "JSON",
   "CSV",
   "XLSX",
+  "page types",
+  "page type",
+  "block manifest",
+  "Claude Code",
+  "React Router",
+  "Astro",
+  "deploy",
 ];
 
 const KEEP_PATTERN = new RegExp(
@@ -672,7 +679,7 @@ function sameWord(written, expected) {
   return wa.length === wb.length && wa.every((word, i) => sameStem(word, wb[i]));
 }
 
-export function labelProblems({ path, locale, enBolds, localeBolds, en, messages, ignore = new Set(), literals = new Set(), leadIns = [] }) {
+export function labelProblems({ path, locale, enBolds, localeBolds, en, messages, ignore = new Set(), literals = new Set(), leadIns = [], pathsOnly = false }) {
   const problems = [];
   const enIndex = keysByValue(en);
   const localeValues = new Set([...messages.values()].map((v) => v.trim()));
@@ -690,7 +697,7 @@ export function labelProblems({ path, locale, enBolds, localeBolds, en, messages
       problems.push({ enBold: enBold ?? (locale === "en" ? bold : undefined), message: `[${locale}] quotes **${bold}**, but "${segment}" is no label in messages/${locale}.json` });
     }
   });
-  if (locale === "en" || !aligned) return problems;
+  if (locale === "en" || !aligned || pathsOnly) return problems;
 
   enBolds.forEach((enBold, index) => {
     if (ignore.has(enBold) || leadIns[index] || reported.has(localeBolds[index])) return;
@@ -705,7 +712,11 @@ export function labelProblems({ path, locale, enBolds, localeBolds, en, messages
       const written = enSegments.length === localeSegments.length ? localeSegments[position] : localeBolds[index];
       if (!/^\p{Lu}/u.test(written) && written !== segment) return;
       if (expected.some((value) => sameWord(written, value))) return;
-      if (localeValues.has(written)) return;
+      const nearby = [-2, -1, 1, 2]
+        .map((offset) => enBolds[index + offset])
+        .filter(Boolean)
+        .flatMap((other) => (enIndex.get(other) ?? []).map((k) => messages.get(k)?.trim()).filter(Boolean));
+      if (nearby.some((value) => sameWord(written, value))) return;
       const key = `${segment} ${written}`;
       if (reported.has(key)) return;
       reported.add(key);
@@ -744,6 +755,9 @@ export function resolveSource(sources, ref) {
     else node = node?.[segment];
     if (node === undefined) throw new Error(`${source} has no ${path} (docs-facts.json ${ref})`);
   }
+  if (node !== null && typeof node !== "number" && typeof node !== "boolean") {
+    throw new Error(`${source} ${path} is no number, boolean or null (docs-facts.json ${ref})`);
+  }
   if (divisor && typeof node === "number") return Math.round((node / Number(divisor)) * 100) / 100;
   return node;
 }
@@ -771,4 +785,32 @@ export function factProblems(fact, page, sources, at) {
     }
   });
   return problems;
+}
+
+export function numberSequence(text) {
+  const out = [];
+  for (const m of text.matchAll(/(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?![\d])|(?<![\d.,])\d+(?![\d])/g)) {
+    out.push(Number(m[0].replace(/[^\d]/g, "")));
+  }
+  return out;
+}
+
+export function statesInOrder(units, expected) {
+  if (expected.length === 0) return true;
+  const found = numberSequence(units.join("\n"));
+  for (let i = 0; i + expected.length <= found.length; i++) {
+    if (expected.every((value, j) => found[i + j] === value)) return true;
+  }
+  return false;
+}
+
+export function localeFactProblems(fact, page, sources, locale, units) {
+  const found = new RegExp(fact.match, "m").exec(page.body);
+  if (!found) return [];
+  const raws = found.slice(1);
+  if (raws.some((raw) => !/^\$?[\d,]+$/.test((raw ?? "").trim()))) return [];
+  const expected = fact.values.map((ref) => resolveSource(sources, ref));
+  if (expected.some((value) => typeof value !== "number" || !Number.isInteger(value))) return [];
+  if (statesInOrder(units, expected)) return [];
+  return [`${page.path} [${locale}] does not state ${expected.join(", ")} in that order for ${fact.id}, as the API publishes (${fact.values.join(", ")})`];
 }

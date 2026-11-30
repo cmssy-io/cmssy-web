@@ -16,6 +16,7 @@ import {
   fallbackUnits,
   flattenMessages,
   labelProblems,
+  localeFactProblems,
   lineOf,
   textUnits,
   HttpError,
@@ -386,9 +387,22 @@ async function checkFacts(pages) {
   for (const [name, path] of Object.entries(config.sources)) sources[name] = await get(`${API}${path}`, "json");
   const problems = [];
   for (const fact of config.facts) problems.push(...factProblems(fact, pageOf(pages, fact.page), sources, at));
+  let locales = "en only";
+  if (!skipParity) {
+    const byPath = await localePages(pages);
+    for (const fact of config.facts) {
+      const byLocale = byPath.get(fact.page) ?? {};
+      for (const locale of LOCALES) {
+        const other = byLocale[locale];
+        if (locale === "en" || !other || other.status) continue;
+        problems.push(...localeFactProblems(fact, pageOf(pages, fact.page), sources, locale, other.units));
+      }
+    }
+    locales = `${LOCALES.length} locales`;
+  }
   return {
     problems,
-    summary: `${config.facts.length} stated numbers on ${new Set(config.facts.map((f) => f.page)).size} pages vs ${Object.values(config.sources).map((p) => `${API}${p}`).join(", ")}`,
+    summary: `${config.facts.length} stated facts (${locales}) on ${new Set(config.facts.map((f) => f.page)).size} pages vs ${Object.values(config.sources).map((p) => `${API}${p}`).join(", ")}`,
   };
 }
 
@@ -405,31 +419,39 @@ async function adminMessages(locale) {
 }
 
 async function checkLabels(pages) {
-  if (!CMSSY_REPO_TOKEN) return { problems: [], summary: "CMSSY_REPO_TOKEN is not set, so the private cmssy admin messages cannot be read", skipped: true };
+  if (!CMSSY_REPO_TOKEN) {
+    if (process.env.GITHUB_ACTIONS) console.log("::warning::CMSSY_REPO_TOKEN is not set: the labels check is skipped");
+    return { problems: [], summary: "CMSSY_REPO_TOKEN is not set, so the private cmssy admin messages cannot be read", skipped: true };
+  }
   const messages = Object.fromEntries(await Promise.all(LOCALES.map(async (l) => [l, await adminMessages(l)])));
   const { notAdminLabels } = await readFacts();
   const byPath = await localePages(pages);
   const problems = [];
   let bolds = 0;
+  let unaligned = 0;
   for (const [path, byLocale] of byPath) {
     const en = byLocale.en;
     if (!en || en.status) continue;
     const page = pageOf(pages, path);
     const scoped = notAdminLabels.filter((entry) => !entry.page || entry.page === path);
-    if (scoped.some((entry) => !entry.bold)) continue;
-    const ignore = new Set(scoped.map((entry) => entry.bold));
+    const pathsOnly = scoped.some((entry) => !entry.bold);
+    const ignore = new Set(scoped.filter((entry) => entry.bold).map((entry) => entry.bold));
     const literals = codeLiterals(page.body);
     for (const locale of LOCALES) {
       const other = byLocale[locale];
       if (!other || other.status) continue;
       bolds += other.bolds.length;
-      for (const p of labelProblems({ path, locale, enBolds: en.bolds, localeBolds: other.bolds, en: messages.en, messages: messages[locale], ignore, literals, leadIns: en.leadIns })) {
+      if (locale !== "en" && other.bolds.length !== en.bolds.length) unaligned += 1;
+      for (const p of labelProblems({ path, locale, enBolds: en.bolds, localeBolds: other.bolds, en: messages.en, messages: messages[locale], ignore, literals, leadIns: en.leadIns, pathsOnly })) {
         const line = p.enBold ? lineOf(page.body, p.enBold, { bold: true }) : null;
         problems.push(`${line ? at(page, line) : path} ${p.message}`);
       }
     }
   }
-  return { problems, summary: `${bolds} bold strings vs cmssy apps/frontend/messages/*.json@${CMSSY_REPO_REF}` };
+  return {
+    problems,
+    summary: `${bolds} bold strings vs cmssy apps/frontend/messages/*.json@${CMSSY_REPO_REF}; ${unaligned} page/locale pairs with a different bold count than en only had menu paths checked`,
+  };
 }
 
 async function run() {
@@ -457,8 +479,12 @@ async function run() {
 
   const report = [];
   for (const [name, check] of checks) {
-    const { problems, summary, skipped } = await check();
-    report.push({ check: name, summary, problems, ...(skipped ? { skipped } : {}) });
+    try {
+      const { problems, summary, skipped } = await check();
+      report.push({ check: name, summary, problems, ...(skipped ? { skipped } : {}) });
+    } catch (error) {
+      report.push({ check: name, summary: error.message, problems: [], error: true });
+    }
   }
   return { pages: pages.length, report };
 }
@@ -477,10 +503,16 @@ if (asJson) {
 } else {
   console.log(`Checked ${result.pages} docs pages on ${SITE} against cmssy-sdk, cmssy-mcp, npm, ${API} and the cmssy admin labels.\n`);
   for (const r of result.report) {
-    console.log(`${r.skipped ? "skip " : r.problems.length === 0 ? "ok   " : "DRIFT"} ${r.check}: ${r.summary}`);
+    console.log(`${r.error ? "ERROR" : r.skipped ? "skip " : r.problems.length === 0 ? "ok   " : "DRIFT"} ${r.check}: ${r.summary}`);
     for (const p of r.problems) console.log(`      ${p}`);
   }
   console.log(total === 0 ? "\nThe public docs match the code." : `\n${total} problem(s): ${DRIFT_MARKER}.`);
 }
 
-process.exitCode = total === 0 ? EXIT_CURRENT : EXIT_PROBLEM_FOUND;
+const failed = result.report.filter((r) => r.error).map((r) => r.check);
+if (failed.length) {
+  console.error(`Docs drift check failed: ${failed.join(", ")} could not run; the other checks are reported above`);
+  process.exitCode = EXIT_CHECK_ITSELF_FAILED;
+} else {
+  process.exitCode = total === 0 ? EXIT_CURRENT : EXIT_PROBLEM_FOUND;
+}

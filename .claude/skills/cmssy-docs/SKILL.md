@@ -84,6 +84,10 @@ Read all three before the first edit of a session.
 
 If a change fits no row, search `https://www.cmssy.com/llms-full.txt` for the identifier, label or number you changed.
 
+## The `Public docs:` line on code PRs
+
+Every PR in cmssy, cmssy-sdk and cmssy-mcp carries exactly one line `Public docs: /docs/<page>; /docs/<page>` or `Public docs: none - <reason>`, checked in CI (cmssy#3718, cmssy-sdk#407, cmssy-mcp#291). When the code change hits a row of the map above, update those pages per this skill and name them in that line. `none` needs a reason that holds up: no documented behaviour, label, number or name changed.
+
 ## After publishing
 
 Run in cmssy-web:
@@ -95,8 +99,8 @@ pnpm check:docs
 It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Three more checks:
 
 - **fallback**: a paragraph, list item, table cell or heading in pl/de/fr/es that is identical to en (25+ chars of real words, after code, URLs and the keep-English terms are removed) is a locale falling back to EN.
-- **numbers**: limits and plan numbers stated in prose (`/docs/api/rate-limits`, `/docs/editor/limits`, media, forms, assistant) against `api.cmssy.io/public/limits` and `/public/plans`, the sources `/pricing` and the rate-limits tables render from. The facts live in `scripts/docs-facts.json`: when you add a sentence quoting a published number, add a fact (`page`, a `match` regex with one group per number, `values` as `source:path[/divisor]`).
-- **labels**: bold admin labels per locale against cmssy `apps/frontend/messages/<locale>.json` (`CMSSY_REPO_REF`, default `main`). A menu path (`**A → B**`) must use labels that exist; an en bold that is an en.json value must appear in each locale as that key's value, at the same position. Needs `CMSSY_REPO_TOKEN` (read access to the private cmssy repo); without it the check prints a skip notice. A bold that looks like a label but is data or another product's UI goes into `notAdminLabels` in `scripts/docs-facts.json` with a `why`.
+- **numbers**: limits and plan numbers stated in prose (`/docs/api/rate-limits`, `/docs/editor/limits`, media, forms, assistant) against `api.cmssy.io/public/limits` and `/public/plans` (`DOCS_API` overrides the host), the sources `/pricing` and the rate-limits tables render from. The en sentence is matched exactly; each locale must state the same numbers in the same order (numbers written as words are checked in en only). The facts live in `scripts/docs-facts.json`: when you add a sentence quoting a published number, add a fact (`page`, a `match` regex with one group per number, `values` as `source:path[/divisor]`).
+- **labels**: bold admin labels per locale against cmssy `apps/frontend/messages/<locale>.json` (`CMSSY_REPO_REF`, default `main`). A menu path (`**A → B**`) must use labels that exist; an en bold that is an en.json value must appear in each locale as that key's value, at the same position. Needs `CMSSY_REPO_TOKEN` (read access to the private cmssy repo); without it the check prints a skip notice. A bold that looks like a label but is data or another product's UI goes into `notAdminLabels` in `scripts/docs-facts.json` with a `why` (optionally scoped with `page`; an entry with `page` and no `bold` checks only menu paths on that page). Bolds that open a list item with a colon (`**Term**: ...`) are terms, not labels. A locale whose bold count differs from en gets only its menu paths checked; the summary counts those pages. A label renamed in cmssy drops out silently (the en bold no longer matches en.json): when you rename a label, search `llms-full.txt` for the old one.
 
 Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, a source moved) and says nothing about the docs. `--skip-parity` skips the per-locale fetch and with it parity, fallback and labels. The same check runs every Monday (`.github/workflows/docs-drift.yml`) and opens or comments on one issue titled "Public docs drifted from code".
 

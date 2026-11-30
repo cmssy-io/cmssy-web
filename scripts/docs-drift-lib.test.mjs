@@ -14,6 +14,8 @@ import {
   labelProblems,
   labelSegments,
   lineOf,
+  localeFactProblems,
+  numberSequence,
   looksTranslatable,
   parseStated,
   resolveSource,
@@ -432,10 +434,33 @@ describe("UI labels", () => {
 
   it("skips lowercase prose, code-defined labels, ignored labels and unaligned pages", () => {
     const base = { path: "/docs/x", locale: "de", en, messages: de };
-    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["den papierkorb"] })).toEqual([]);
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["die einstellungen"] })).toEqual([]);
     expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Trash"], literals: codeLiterals('```ts\nfields.text({ label: "Trash" })\n```') })).toEqual([]);
     expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Trash"], ignore: new Set(["Trash"]) })).toEqual([]);
     expect(labelProblems({ ...base, enBolds: ["Trash", "Dev host"], localeBolds: ["Trash"] })).toEqual([]);
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Trash"], pathsOnly: true })).toEqual([]);
+  });
+
+  it("flags another real label at the position, but accepts a neighbour swap", () => {
+    const base = { path: "/docs/x", locale: "de", en, messages: de };
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Einstellungen"] }).map((p) => p.message)).toEqual([
+      "[de] writes **Einstellungen** where messages/de.json labels en **Trash** as **Papierkorb** (pages.trash)",
+    ]);
+    expect(labelProblems({ ...base, enBolds: ["Trash", "Settings"], localeBolds: ["Einstellungen", "Papierkorb"] })).toEqual([]);
+  });
+
+  it("does not treat a short shared prefix as the same word", () => {
+    expect(labelProblems({ path: "/docs/x", locale: "de", en, messages: de, enBolds: ["Trash"], localeBolds: ["Papier"] })).toHaveLength(1);
+  });
+
+  it("reports each wrong bold once per page", () => {
+    const problems = labelProblems({ path: "/docs/x", locale: "de", en, messages: de, enBolds: ["Trash", "Trash"], localeBolds: ["Abfall", "Abfall"] });
+    expect(problems).toHaveLength(1);
+  });
+
+  it("does not report a bold twice when its menu path is already wrong", () => {
+    const problems = labelProblems({ path: "/docs/x", locale: "de", en, messages: de, enBolds: ["Settings → AI provider"], localeBolds: ["Einstellungen → KI"] });
+    expect(problems).toHaveLength(1);
   });
 });
 
@@ -465,6 +490,8 @@ describe("stated numbers", () => {
     expect(resolveSource(sources, "plans:plans.pro.limits.maxPages")).toBeNull();
     expect(() => resolveSource(sources, "plans:plans.team.limits.maxPages")).toThrow(/plans has no plans.team.limits.maxPages/);
     expect(() => resolveSource(sources, "nope:a")).toThrow(/unknown source/);
+    expect(() => resolveSource({ limits: { a: { value: 1 } } }, "limits:a")).toThrow(/no number, boolean or null/);
+    expect(resolveSource({ limits: { a: 1000 } }, "limits:a/3")).toBe(333.33);
   });
 
   it("reports a number that differs from the source, with its line", () => {
@@ -481,6 +508,27 @@ describe("stated numbers", () => {
       { id: "pages", match: "^\\| Pages \\| ([^|]+) \\| ([^|]+) \\|", values: ["plans:plans.free.limits.maxPages", "plans:plans.pro.limits.maxPages"] },
     ];
     for (const fact of facts) expect(factProblems(fact, page, sources, at)).toEqual([]);
+  });
+
+  it("reports a stated value it cannot read", () => {
+    const body = { path: "/docs/y", body: "A workspace runs at most several at once." };
+    expect(factProblems({ id: "heavy", match: "at most (\\w+) at once", values: ["limits:protection.heavy.value"] }, body, sources, at)).toEqual([
+      '/docs/y (llms-full.txt:1) states "several" for limits:protection.heavy.value, which this check cannot read as a number',
+    ]);
+  });
+
+  it("reads numbers with locale thousands separators", () => {
+    expect(numberSequence("1 200 żądań, 3.000 na Pro i 6\u00a0000; 1,5 GB\n25\n30")).toEqual([1200, 3000, 6000, 1, 25, 30]);
+  });
+
+  it("checks a localized page states the published numbers in order", () => {
+    const fact = { id: "server budget", match: "sized by plan: ([\\d,]+) requests a minute on Free, ([\\d,]+) on Pro", values: ["limits:delivery.serverPerWorkspacePerMinute.free", "limits:delivery.serverPerWorkspacePerMinute.pro"] };
+    expect(localeFactProblems(fact, page, sources, "pl", ["Budżet: 1 200 żądań na minutę na Free, 3000 na Pro."])).toEqual([]);
+    expect(localeFactProblems(fact, page, sources, "pl", ["Budżet: 1 200 żądań na minutę na Free, 2000 na Pro."])).toEqual([
+      "/docs/x [pl] does not state 1200, 3000 in that order for server budget, as the API publishes (limits:delivery.serverPerWorkspacePerMinute.free, limits:delivery.serverPerWorkspacePerMinute.pro)",
+    ]);
+    const words = { id: "heavy", match: "at most (\\w+) at once", values: ["limits:protection.heavy.value"] };
+    expect(localeFactProblems(words, page, sources, "pl", ["nic"])).toEqual([]);
   });
 
   it("reports a fact whose sentence is gone and throws on a miscounted fact", () => {
