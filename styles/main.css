@@ -394,7 +394,7 @@ h2.docs-title {
   max-width: var(--docs-measure);
 }
 .docs-prose :where(.cb, .docs-table, figure, img) {
-  max-width: 47.5rem;
+  max-width: min(47.5rem, 100%);
 }
 .docs-prose :where(h2) {
   font-size: 1.5rem;
