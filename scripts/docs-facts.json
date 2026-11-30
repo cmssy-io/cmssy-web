@@ -1,0 +1,126 @@
+{
+  "sources": {
+    "limits": "/public/limits",
+    "plans": "/public/plans"
+  },
+  "facts": [
+    {
+      "id": "server budget per plan",
+      "page": "/docs/api/rate-limits",
+      "match": "sized by plan: ([\\d,]+) requests a minute on Free, ([\\d,]+) on Pro and ([\\d,]+) on Enterprise",
+      "values": [
+        "limits:delivery.serverPerWorkspacePerMinute.free",
+        "limits:delivery.serverPerWorkspacePerMinute.pro",
+        "limits:delivery.serverPerWorkspacePerMinute.enterprise"
+      ]
+    },
+    {
+      "id": "heavy operations at once",
+      "page": "/docs/api/rate-limits",
+      "match": "A workspace runs at most (\\w+) of them at once",
+      "values": ["limits:protection.expensiveOperationsPerWorkspace.value"]
+    },
+    {
+      "id": "plan price",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Price \\| \\$0 \\| \\$([\\d,]+) / month or \\$([\\d,]+) / year \\| \\$([\\d,]+) / month or \\$([\\d,]+) / year \\|",
+      "values": [
+        "plans:plans.pro.price.monthly.amount/100",
+        "plans:plans.pro.price.annual.amount/100",
+        "plans:plans.enterprise.price.monthly.amount/100",
+        "plans:plans.enterprise.price.annual.amount/100"
+      ]
+    },
+    {
+      "id": "plan workspaces",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Workspaces \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.maxWorkspaces", "plans:plans.pro.limits.maxWorkspaces", "plans:plans.enterprise.limits.maxWorkspaces"]
+    },
+    {
+      "id": "plan members",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Members \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.maxMembers", "plans:plans.pro.limits.maxMembers", "plans:plans.enterprise.limits.maxMembers"]
+    },
+    {
+      "id": "plan pages",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Pages \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.maxPages", "plans:plans.pro.limits.maxPages", "plans:plans.enterprise.limits.maxPages"]
+    },
+    {
+      "id": "plan storage",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Storage \\| ([\\d,]+) GB \\| ([\\d,]+) GB \\| ([\\d,]+) GB \\|",
+      "values": ["plans:plans.free.limits.maxStorageMb/1024", "plans:plans.pro.limits.maxStorageMb/1024", "plans:plans.enterprise.limits.maxStorageMb/1024"]
+    },
+    {
+      "id": "pro storage pooled",
+      "page": "/docs/editor/limits",
+      "match": "Five workspaces on one Pro plan share one ([\\d,]+) GB of storage",
+      "values": ["plans:plans.pro.limits.maxStorageMb/1024"]
+    },
+    {
+      "id": "plan upload size",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Per file \\| ([\\d,]+) MB \\| ([\\d,]+) MB \\| ([\\d,]+) MB \\|",
+      "values": ["plans:plans.free.limits.maxUploadMb", "plans:plans.pro.limits.maxUploadMb", "plans:plans.enterprise.limits.maxUploadMb"]
+    },
+    {
+      "id": "plan API requests",
+      "page": "/docs/editor/limits",
+      "match": "^\\| API requests / month \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.maxApiRequestsMonth", "plans:plans.pro.limits.maxApiRequestsMonth", "plans:plans.enterprise.limits.maxApiRequestsMonth"]
+    },
+    {
+      "id": "plan bandwidth",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Bandwidth / month \\| ([\\d,]+) GB \\| ([\\d,]+) GB \\| ([\\d,]+) TB \\|",
+      "values": ["plans:plans.free.limits.maxBandwidthGbMonth", "plans:plans.pro.limits.maxBandwidthGbMonth", "plans:plans.enterprise.limits.maxBandwidthGbMonth/1000"]
+    },
+    {
+      "id": "plan orders",
+      "page": "/docs/editor/limits",
+      "match": "^\\| Store orders / month \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.maxOrdersMonth", "plans:plans.pro.limits.maxOrdersMonth", "plans:plans.enterprise.limits.maxOrdersMonth"]
+    },
+    {
+      "id": "plan SSO",
+      "page": "/docs/editor/limits",
+      "match": "^\\| SSO \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "values": ["plans:plans.free.limits.canUseSso", "plans:plans.pro.limits.canUseSso", "plans:plans.enterprise.limits.canUseSso"]
+    },
+    {
+      "id": "upload size per plan",
+      "page": "/docs/content/media",
+      "match": "That is ([\\d,]+) MB on Free, ([\\d,]+) MB on Pro, ([\\d,]+) MB on Enterprise",
+      "values": ["plans:plans.free.limits.maxUploadMb", "plans:plans.pro.limits.maxUploadMb", "plans:plans.enterprise.limits.maxUploadMb"]
+    },
+    {
+      "id": "media signings",
+      "page": "/docs/content/private-media",
+      "match": "over ([\\d,]+) signings a minute per token, or ([\\d,]+) a minute per calling address",
+      "values": ["limits:protection.mediaSigningsPerToken.value", "limits:protection.mediaSigningsPerIp.value"]
+    },
+    {
+      "id": "form submissions",
+      "page": "/docs/content/forms",
+      "match": "\\*\\*Rate limit:\\*\\* ([\\d,]+) submissions a minute",
+      "values": ["limits:protection.formSubmitPerIp.value"]
+    },
+    {
+      "id": "assistant messages",
+      "page": "/docs/editor/assistant",
+      "match": "^- (\\w+) messages per minute, per person",
+      "values": ["limits:protection.spotlightChatPerUser.value"]
+    }
+  ],
+  "notAdminLabels": [
+    { "bold": "Settings → Connectors", "why": "the claude.ai menu path, not the cmssy admin" },
+    { "bold": "Owner", "page": "/docs/auth/roles", "why": "a workspace system role name, stored as data and shown as is" },
+    { "bold": "Editor", "page": "/docs/auth/roles", "why": "a workspace system role name, stored as data and shown as is" },
+    { "bold": "Page", "page": "/docs/editor/pages", "why": "the built-in page type name, stored as data" },
+    { "page": "/docs/start/glossary", "why": "bold marks the concept term being defined, which stays English per terms.md" }
+  ]
+}

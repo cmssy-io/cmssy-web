@@ -434,3 +434,383 @@ export function isNotOnNpm(error, pkg) {
 }
 
 export const DRIFT_MARKER = "the public docs drifted from the code";
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+export function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
+    if (name[0] === "#") {
+      const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITIES[name.toLowerCase()] ?? whole;
+  });
+}
+
+export function articleHtml(html) {
+  const start = html.indexOf("<article");
+  const end = html.indexOf("</article>", start);
+  if (start < 0 || end < 0) return "";
+  return html.slice(start, end);
+}
+
+function inlineText(fragment) {
+  return decodeEntities(fragment.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+}
+
+const BLOCK_TAG = /<\/?(?:p|li|td|th|h[1-6]|ul|ol|tr|thead|tbody|table|div|header|blockquote|figure|figcaption|br|hr|details|summary|dt|dd)\b[^>]*>/gi;
+
+export function textUnits(html) {
+  const body = articleHtml(html)
+    .replace(/<figure class="cb[\s"][\s\S]*?<\/figure>/g, "\n")
+    .replace(/<pre\b[\s\S]*?<\/pre>/g, "\n")
+    .replace(/<code\b[^>]*>[\s\S]*?<\/code>/g, " ")
+    .replace(BLOCK_TAG, "\n");
+  return body
+    .split("\n")
+    .map(inlineText)
+    .filter(Boolean);
+}
+
+export const KEEP_ENGLISH = [
+  "cmssy",
+  "block instances",
+  "block instance",
+  "block registry",
+  "layout regions",
+  "layout region",
+  "Delivery API",
+  "API tokens",
+  "API token",
+  "workspaces",
+  "workspace",
+  "webhooks",
+  "webhook",
+  "records",
+  "record",
+  "models",
+  "model",
+  "drafts",
+  "draft",
+  "blocks",
+  "block",
+  "registry",
+  "proxy",
+  "cache",
+  "locales",
+  "locale",
+  "loaders",
+  "loader",
+  "SDK",
+  "MCP",
+  "CLI",
+  "GraphQL",
+  "Next.js",
+  "React",
+  "TypeScript",
+  "JavaScript",
+  "Node.js",
+  "Vercel",
+  "GitHub",
+  "Stripe",
+  "Anthropic",
+  "OpenAI",
+  "Google",
+  "Groq",
+  "Mistral",
+  "Claude",
+  "Cursor",
+  "SSO",
+  "SAML",
+  "OIDC",
+  "CDN",
+  "URL",
+  "URLs",
+  "HTTP",
+  "HTTPS",
+  "JSON",
+  "CSV",
+  "XLSX",
+  "page types",
+  "page type",
+  "block manifest",
+  "Claude Code",
+  "React Router",
+  "Astro",
+  "deploy",
+];
+
+const KEEP_PATTERN = new RegExp(
+  `\\b(?:${[...KEEP_ENGLISH].sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  "gi",
+);
+
+export const FALLBACK_MIN_CHARS = 25;
+
+export function translatableRest(text) {
+  return text
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\b[\w.-]+\.(?:com|io|dev|net|org|json|ts|tsx|js|mjs|md)\b/g, " ")
+    .replace(/@?[\w-]+\/[\w./-]+/g, " ")
+    .replace(KEEP_PATTERN, " ")
+    .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+    .replace(/\b\w+(?:[_.]\w+)+\b/g, " ")
+    .replace(/\b[a-z]+[A-Z]\w*\b/g, " ")
+    .replace(/[^\p{L}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function looksTranslatable(text) {
+  if (text.length < FALLBACK_MIN_CHARS) return false;
+  const rest = translatableRest(text);
+  if (rest.length < FALLBACK_MIN_CHARS) return false;
+  return rest.split(" ").filter((word) => word.length >= 3).length >= 4;
+}
+
+export function fallbackUnits(enUnits, localeUnits) {
+  const en = new Set(enUnits.filter(looksTranslatable));
+  const seen = new Set();
+  const out = [];
+  for (const unit of localeUnits) {
+    if (!en.has(unit) || seen.has(unit)) continue;
+    seen.add(unit);
+    out.push(unit);
+  }
+  return out;
+}
+
+function plainMarkdown(line) {
+  return line
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`]+/g, "")
+    .replace(/^\s*(?:[-*+]|\d+\.|#{1,6}|>)\s+/, "")
+    .replace(/\s+/g, " ");
+}
+
+export function lineOf(markdown, text, { bold = false } = {}) {
+  const probe = text.replace(/\s+/g, " ").slice(0, 40);
+  const lines = markdown.split("\n");
+  if (bold) {
+    const index = lines.findIndex((line) => line.includes(`**${text}**`));
+    if (index >= 0) return index + 1;
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (plainMarkdown(lines[i]).includes(probe)) return i + 1;
+  }
+  return null;
+}
+
+export function excerpt(text, max = 80) {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
+
+export function boldTexts(html) {
+  return boldEntries(html).map((entry) => entry.text);
+}
+
+export function boldEntries(html) {
+  const article = articleHtml(html);
+  const out = [];
+  for (const m of article.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)) {
+    const text = inlineText(m[1]);
+    if (!text) continue;
+    const before = article.slice(Math.max(0, m.index - 12), m.index);
+    const after = article.slice(m.index + m[0].length, m.index + m[0].length + 1);
+    out.push({ text, leadIn: /<(?:li|p|td)>$/.test(before) && after === ":" });
+  }
+  return out;
+}
+
+export const LABEL_PATH = /\s+(?:→|->|>)\s+/;
+
+export function labelSegments(bold) {
+  return bold.split(LABEL_PATH).map((s) => s.trim()).filter(Boolean);
+}
+
+export function flattenMessages(json, prefix = "", out = new Map()) {
+  for (const [key, value] of Object.entries(json ?? {})) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === "object") flattenMessages(value, path, out);
+    else if (typeof value === "string") out.set(path, value);
+  }
+  return out;
+}
+
+export function keysByValue(messages) {
+  const index = new Map();
+  for (const [key, value] of messages) {
+    const trimmed = value.trim();
+    if (!index.has(trimmed)) index.set(trimmed, []);
+    index.get(trimmed).push(key);
+  }
+  return index;
+}
+
+function looksLikeLabel(text) {
+  return /^\p{Lu}/u.test(text) && text.length <= 60 && !/[.:;!?]$/.test(text);
+}
+
+function keptEnglish(text) {
+  return translatableRest(text).length === 0;
+}
+
+export function codeLiterals(markdown) {
+  const out = new Set();
+  for (const fence of codeOf(markdown).fences) {
+    for (const m of fence.text.matchAll(/(["'`])([^"'`\n]+)\1/g)) out.add(m[2]);
+  }
+  return out;
+}
+
+function sameStem(a, b) {
+  if (a === b) return true;
+  let common = 0;
+  while (common < a.length && common < b.length && a[common] === b[common]) common += 1;
+  return common >= 4 && common >= Math.max(a.length, b.length) - 3;
+}
+
+function sameWord(written, expected) {
+  const a = written.toLowerCase();
+  const b = expected.toLowerCase();
+  if (a.includes(b)) return true;
+  const wa = a.split(/\s+/);
+  const wb = b.split(/\s+/);
+  return wa.length === wb.length && wa.every((word, i) => sameStem(word, wb[i]));
+}
+
+export function labelProblems({ path, locale, enBolds, localeBolds, en, messages, ignore = new Set(), literals = new Set(), leadIns = [], pathsOnly = false }) {
+  const problems = [];
+  const enIndex = keysByValue(en);
+  const localeValues = new Set([...messages.values()].map((v) => v.trim()));
+  const aligned = enBolds.length === localeBolds.length;
+  const reported = new Set();
+
+  localeBolds.forEach((bold, index) => {
+    const segments = labelSegments(bold);
+    if (segments.length < 2 || ignore.has(bold)) return;
+    const enBold = aligned ? enBolds[index] : undefined;
+    if (locale !== "en" && (enBold === bold || ignore.has(enBold))) return;
+    for (const segment of segments) {
+      if (localeValues.has(segment) || reported.has(bold)) continue;
+      reported.add(bold);
+      problems.push({ enBold: enBold ?? (locale === "en" ? bold : undefined), message: `[${locale}] quotes **${bold}**, but "${segment}" is no label in messages/${locale}.json` });
+    }
+  });
+  if (locale === "en" || !aligned || pathsOnly) return problems;
+
+  enBolds.forEach((enBold, index) => {
+    if (ignore.has(enBold) || leadIns[index] || reported.has(localeBolds[index])) return;
+    const enSegments = labelSegments(enBold);
+    const localeSegments = labelSegments(localeBolds[index]);
+    enSegments.forEach((segment, position) => {
+      if (!looksLikeLabel(segment) || keptEnglish(segment) || literals.has(segment) || ignore.has(segment)) return;
+      const keys = enIndex.get(segment);
+      if (!keys) return;
+      const expected = [...new Set(keys.map((k) => messages.get(k)?.trim()).filter(Boolean))];
+      if (expected.length === 0) return;
+      const written = enSegments.length === localeSegments.length ? localeSegments[position] : localeBolds[index];
+      if (!/^\p{Lu}/u.test(written) && written !== segment) return;
+      if (expected.some((value) => sameWord(written, value))) return;
+      const nearby = [-2, -1, 1, 2]
+        .map((offset) => enBolds[index + offset])
+        .filter(Boolean)
+        .flatMap((other) => (enIndex.get(other) ?? []).map((k) => messages.get(k)?.trim()).filter(Boolean));
+      if (nearby.some((value) => sameWord(written, value))) return;
+      const key = `${segment} ${written}`;
+      if (reported.has(key)) return;
+      reported.add(key);
+      problems.push({
+        enBold,
+        message: `[${locale}] writes **${written}** where messages/${locale}.json labels en **${segment}** as ${expected.map((v) => `**${v}**`).join(" or ")} (${keys.slice(0, 2).join(", ")}${keys.length > 2 ? ", …" : ""})`,
+      });
+    });
+  });
+  return problems;
+}
+
+const NUMBER_WORDS = new Map(
+  ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"].map((w, i) => [w, i]),
+);
+
+export function parseStated(raw) {
+  const text = raw.trim().toLowerCase();
+  if (text === "unlimited") return null;
+  if (text === "yes") return true;
+  if (text === "no") return false;
+  if (NUMBER_WORDS.has(text)) return NUMBER_WORDS.get(text);
+  const digits = text.replace(/^\$/, "").replace(/[,\s]/g, "");
+  if (/^\d+(?:\.\d+)?$/.test(digits)) return Number(digits);
+  return undefined;
+}
+
+export function resolveSource(sources, ref) {
+  const m = ref.match(/^([a-z]+):([^/]+?)(?:\/(\d+(?:\.\d+)?))?$/);
+  if (!m) throw new Error(`docs-facts.json has an unreadable value reference: ${ref}`);
+  const [, source, path, divisor] = m;
+  if (!(source in sources)) throw new Error(`docs-facts.json names unknown source "${source}" in ${ref}`);
+  let node = sources[source];
+  for (const segment of path.split(".")) {
+    if (Array.isArray(node)) node = node.find((item) => item?.id === segment || item?.name === segment);
+    else node = node?.[segment];
+    if (node === undefined) throw new Error(`${source} has no ${path} (docs-facts.json ${ref})`);
+  }
+  if (node !== null && typeof node !== "number" && typeof node !== "boolean") {
+    throw new Error(`${source} ${path} is no number, boolean or null (docs-facts.json ${ref})`);
+  }
+  if (divisor && typeof node === "number") return Math.round((node / Number(divisor)) * 100) / 100;
+  return node;
+}
+
+export function factProblems(fact, page, sources, at) {
+  const pattern = new RegExp(fact.match, "m");
+  const found = pattern.exec(page.body);
+  if (!found) {
+    return [`${page.path} no longer says what docs-facts.json fact "${fact.id}" looks for: reword the fact or check the page`];
+  }
+  const line = page.body.slice(0, found.index).split("\n").length;
+  const groups = found.slice(1);
+  if (groups.length !== fact.values.length) {
+    throw new Error(`docs-facts.json fact "${fact.id}" captures ${groups.length} values but names ${fact.values.length}`);
+  }
+  const problems = [];
+  groups.forEach((raw, index) => {
+    const ref = fact.values[index];
+    const truth = resolveSource(sources, ref);
+    const stated = parseStated(raw ?? "");
+    if (stated === undefined) {
+      problems.push(`${at(page, line)} states "${raw}" for ${ref}, which this check cannot read as a number`);
+    } else if (stated !== truth) {
+      problems.push(`${at(page, line)} states ${raw.trim()} for ${fact.id}, the API publishes ${truth === null ? "unlimited" : truth} (${ref})`);
+    }
+  });
+  return problems;
+}
+
+export function numberSequence(text) {
+  const out = [];
+  for (const m of text.matchAll(/(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?![\d])|(?<![\d.,])\d+(?![\d])/g)) {
+    out.push(Number(m[0].replace(/[^\d]/g, "")));
+  }
+  return out;
+}
+
+export function statesInOrder(units, expected) {
+  if (expected.length === 0) return true;
+  const found = numberSequence(units.join("\n"));
+  for (let i = 0; i + expected.length <= found.length; i++) {
+    if (expected.every((value, j) => found[i + j] === value)) return true;
+  }
+  return false;
+}
+
+export function localeFactProblems(fact, page, sources, locale, units) {
+  const found = new RegExp(fact.match, "m").exec(page.body);
+  if (!found) return [];
+  const raws = found.slice(1);
+  if (raws.some((raw) => !/^\$?[\d,]+$/.test((raw ?? "").trim()))) return [];
+  const expected = fact.values.map((ref) => resolveSource(sources, ref));
+  if (expected.some((value) => typeof value !== "number" || !Number.isInteger(value))) return [];
+  if (statesInOrder(units, expected)) return [];
+  return [`${page.path} [${locale}] does not state ${expected.join(", ")} in that order for ${fact.id}, as the API publishes (${fact.values.join(", ")})`];
+}
