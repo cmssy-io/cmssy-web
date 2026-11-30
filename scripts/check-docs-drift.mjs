@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import {
   LOCALES,
   articleHeadings,
@@ -7,6 +8,16 @@ import {
   declaredProperties,
   enumValues,
   DRIFT_MARKER,
+  FALLBACK_MIN_CHARS,
+  boldEntries,
+  codeLiterals,
+  excerpt,
+  factProblems,
+  fallbackUnits,
+  flattenMessages,
+  labelProblems,
+  lineOf,
+  textUnits,
   HttpError,
   isNotOnNpm,
   npmMetadataUrl,
@@ -40,18 +51,22 @@ const EXIT_PROBLEM_FOUND = 1;
 const EXIT_CHECK_ITSELF_FAILED = 2;
 
 const SITE = process.env.DOCS_SITE ?? "https://www.cmssy.com";
+const API = (process.env.DOCS_API ?? "https://api.cmssy.io").replace(/\/$/, "");
+const CMSSY_REPO_TOKEN = process.env.CMSSY_REPO_TOKEN?.trim();
+const CMSSY_REPO_REF = process.env.CMSSY_REPO_REF?.trim() || "main";
+const FACTS = new URL("./docs-facts.json", import.meta.url);
 const TIMEOUT_MS = 30_000;
 const CONCURRENCY = 6;
 const asJson = process.argv.includes("--json");
 const skipParity = process.argv.includes("--skip-parity");
 
-async function fetchOnce(url, as) {
+async function fetchOnce(url, as, headers = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { "user-agent": "cmssy-docs-drift-check" },
+      headers: { "user-agent": "cmssy-docs-drift-check", ...headers },
     });
     if (!res.ok) throw new HttpError(url, res.status);
     if (as === "buffer") return Buffer.from(await res.arrayBuffer());
@@ -62,13 +77,13 @@ async function fetchOnce(url, as) {
   }
 }
 
-async function get(url, as = "text") {
+async function get(url, as = "text", headers = {}) {
   try {
-    return await fetchOnce(url, as);
+    return await fetchOnce(url, as, headers);
   } catch (first) {
     if (first instanceof HttpError && first.status === 404) throw first;
     try {
-      return await fetchOnce(url, as);
+      return await fetchOnce(url, as, headers);
     } catch (second) {
       if (second instanceof HttpError) throw second;
       const why = second.name === "AbortError" ? `timed out after ${TIMEOUT_MS / 1000}s` : second.message;
@@ -286,26 +301,135 @@ async function checkImports(pages) {
   return { problems: unique, summary: `${mentions.length} imported names from ${specifiers.length} entry points` };
 }
 
-async function checkParity(pages) {
-  const jobs = pages.flatMap((p) => LOCALES.map((locale) => ({ path: p.path, locale })));
-  const results = await inPool(jobs, async ({ path, locale }) => {
-    let html;
-    try {
-      html = await get(`${SITE}${locale === "en" ? "" : `/${locale}`}${path}`);
-    } catch (error) {
-      if (error instanceof HttpError && error.status === 404) return { path, locale, status: 404 };
-      throw error;
+function splitBolds(html) {
+  const entries = boldEntries(html);
+  return { bolds: entries.map((e) => e.text), leadIns: entries.map((e) => e.leadIn) };
+}
+
+let localeCache;
+function localePages(pages) {
+  localeCache ??= inPool(
+    pages.flatMap((p) => LOCALES.map((locale) => ({ path: p.path, locale }))),
+    async ({ path, locale }) => {
+      let html;
+      try {
+        html = await get(`${SITE}${locale === "en" ? "" : `/${locale}`}${path}`);
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 404) return { path, locale, status: 404 };
+        throw error;
+      }
+      return {
+        path,
+        locale,
+        headings: articleHeadings(html),
+        headingCount: headingCount(html),
+        fences: codeBlockCount(html),
+        units: textUnits(html),
+        ...splitBolds(html),
+      };
+    },
+  ).then((results) => {
+    const byPath = new Map();
+    for (const r of results) {
+      if (!byPath.has(r.path)) byPath.set(r.path, {});
+      byPath.get(r.path)[r.locale] = r;
     }
-    return { path, locale, headings: articleHeadings(html), headingCount: headingCount(html), fences: codeBlockCount(html) };
+    return byPath;
   });
-  const byPath = new Map();
-  for (const r of results) {
-    if (!byPath.has(r.path)) byPath.set(r.path, {});
-    byPath.get(r.path)[r.locale] = r;
-  }
+  return localeCache;
+}
+
+async function checkParity(pages) {
+  const byPath = await localePages(pages);
   const problems = [];
   for (const [path, byLocale] of byPath) problems.push(...parityProblems(path, byLocale));
   return { problems, summary: `${byPath.size} pages x ${LOCALES.length} locales` };
+}
+
+async function checkFallback(pages) {
+  const byPath = await localePages(pages);
+  const problems = [];
+  let compared = 0;
+  for (const [path, byLocale] of byPath) {
+    const en = byLocale.en;
+    if (!en || en.status) continue;
+    const page = pageOf(pages, path);
+    for (const locale of LOCALES) {
+      const other = byLocale[locale];
+      if (locale === "en" || !other || other.status) continue;
+      compared += 1;
+      for (const unit of fallbackUnits(en.units, other.units)) {
+        const line = lineOf(page.body, unit);
+        const where = line ? at(page, line) : path;
+        problems.push(`${where} [${locale}] is still English: "${excerpt(unit)}"`);
+      }
+    }
+  }
+  return { problems, summary: `${compared} localized pages compared with en, text of ${FALLBACK_MIN_CHARS}+ chars` };
+}
+
+let factsCache;
+function readFacts() {
+  factsCache ??= readFile(FACTS, "utf8").then((text) => {
+    const config = JSON.parse(text);
+    if (!config.sources || !Array.isArray(config.facts) || !Array.isArray(config.notAdminLabels)) {
+      throw new Error("scripts/docs-facts.json needs sources, facts and notAdminLabels");
+    }
+    return config;
+  });
+  return factsCache;
+}
+
+async function checkFacts(pages) {
+  const config = await readFacts();
+  const sources = {};
+  for (const [name, path] of Object.entries(config.sources)) sources[name] = await get(`${API}${path}`, "json");
+  const problems = [];
+  for (const fact of config.facts) problems.push(...factProblems(fact, pageOf(pages, fact.page), sources, at));
+  return {
+    problems,
+    summary: `${config.facts.length} stated numbers on ${new Set(config.facts.map((f) => f.page)).size} pages vs ${Object.values(config.sources).map((p) => `${API}${p}`).join(", ")}`,
+  };
+}
+
+async function adminMessages(locale) {
+  const url = `https://api.github.com/repos/cmssy-io/cmssy/contents/apps/frontend/messages/${locale}.json?ref=${encodeURIComponent(CMSSY_REPO_REF)}`;
+  const json = await get(url, "json", {
+    accept: "application/vnd.github.raw+json",
+    authorization: `Bearer ${CMSSY_REPO_TOKEN}`,
+    "x-github-api-version": "2022-11-28",
+  });
+  const messages = flattenMessages(json);
+  if (messages.size === 0) throw new Error(`cmssy messages/${locale}.json@${CMSSY_REPO_REF} holds no labels`);
+  return messages;
+}
+
+async function checkLabels(pages) {
+  if (!CMSSY_REPO_TOKEN) return { problems: [], summary: "CMSSY_REPO_TOKEN is not set, so the private cmssy admin messages cannot be read", skipped: true };
+  const messages = Object.fromEntries(await Promise.all(LOCALES.map(async (l) => [l, await adminMessages(l)])));
+  const { notAdminLabels } = await readFacts();
+  const byPath = await localePages(pages);
+  const problems = [];
+  let bolds = 0;
+  for (const [path, byLocale] of byPath) {
+    const en = byLocale.en;
+    if (!en || en.status) continue;
+    const page = pageOf(pages, path);
+    const scoped = notAdminLabels.filter((entry) => !entry.page || entry.page === path);
+    if (scoped.some((entry) => !entry.bold)) continue;
+    const ignore = new Set(scoped.map((entry) => entry.bold));
+    const literals = codeLiterals(page.body);
+    for (const locale of LOCALES) {
+      const other = byLocale[locale];
+      if (!other || other.status) continue;
+      bolds += other.bolds.length;
+      for (const p of labelProblems({ path, locale, enBolds: en.bolds, localeBolds: other.bolds, en: messages.en, messages: messages[locale], ignore, literals, leadIns: en.leadIns })) {
+        const line = p.enBold ? lineOf(page.body, p.enBold, { bold: true }) : null;
+        problems.push(`${line ? at(page, line) : path} ${p.message}`);
+      }
+    }
+  }
+  return { problems, summary: `${bolds} bold strings vs cmssy apps/frontend/messages/*.json@${CMSSY_REPO_REF}` };
 }
 
 async function run() {
@@ -323,13 +447,18 @@ async function run() {
     ["env", () => checkEnv(pages, sdk, mcp)],
     ["cli", () => checkCli(pages, sdk)],
     ["imports", () => checkImports(pages)],
+    ["numbers", () => checkFacts(pages)],
   ];
-  if (!skipParity) checks.push(["parity", () => checkParity(pages)]);
+  if (!skipParity) {
+    checks.push(["parity", () => checkParity(pages)]);
+    checks.push(["fallback", () => checkFallback(pages)]);
+    checks.push(["labels", () => checkLabels(pages)]);
+  }
 
   const report = [];
   for (const [name, check] of checks) {
-    const { problems, summary } = await check();
-    report.push({ check: name, summary, problems });
+    const { problems, summary, skipped } = await check();
+    report.push({ check: name, summary, problems, ...(skipped ? { skipped } : {}) });
   }
   return { pages: pages.length, report };
 }
@@ -346,9 +475,9 @@ const total = result.report.reduce((n, r) => n + r.problems.length, 0);
 if (asJson) {
   console.log(JSON.stringify(result, null, 2));
 } else {
-  console.log(`Checked ${result.pages} docs pages on ${SITE} against cmssy-sdk, cmssy-mcp and npm.\n`);
+  console.log(`Checked ${result.pages} docs pages on ${SITE} against cmssy-sdk, cmssy-mcp, npm, ${API} and the cmssy admin labels.\n`);
   for (const r of result.report) {
-    console.log(`${r.problems.length === 0 ? "ok  " : "DRIFT"} ${r.check}: ${r.summary}`);
+    console.log(`${r.skipped ? "skip " : r.problems.length === 0 ? "ok   " : "DRIFT"} ${r.check}: ${r.summary}`);
     for (const p of r.problems) console.log(`      ${p}`);
   }
   console.log(total === 0 ? "\nThe public docs match the code." : `\n${total} problem(s): ${DRIFT_MARKER}.`);

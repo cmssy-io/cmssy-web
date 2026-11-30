@@ -1,8 +1,23 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   articleHeadings,
+  boldEntries,
+  boldTexts,
+  codeLiterals,
+  decodeEntities,
+  factProblems,
+  fallbackUnits,
+  flattenMessages,
+  labelProblems,
+  labelSegments,
+  lineOf,
+  looksTranslatable,
+  parseStated,
+  resolveSource,
+  textUnits,
   catalogueArgs,
   codeOf,
   declaredProperties,
@@ -353,6 +368,137 @@ describe("locale parity", () => {
     expect(parityProblems("/docs/x", { en, fr: { headings: ["h2#b", "h2#a"], headingCount: 2, fences: 0 } })).toEqual([
       "/docs/x [fr] headings differ from en: same ids in a different order",
     ]);
+  });
+});
+
+describe("locale fallback", () => {
+  const page = (body) => `<nav><p>Navigation text that is long enough to count</p></nav><article><header><h1>Title</h1></header>${body}</article><footer>x</footer>`;
+
+  it("reads article text units and skips code", () => {
+    const html = page('<p>Read the header, wait that long, then retry &amp; go.</p><ul><li><p>One item</p></li></ul><figure class="cb not-prose"><pre>const a = "not prose";</pre></figure><p>Call <code>get_page</code> first.</p>');
+    expect(textUnits(html)).toEqual(["Title", "Read the header, wait that long, then retry & go.", "One item", "Call first."]);
+    expect(decodeEntities("a&nbsp;&#x27;b&#39;&quot;")).toBe("a 'b'\"");
+  });
+
+  it("treats only long prose with real words as translatable", () => {
+    expect(looksTranslatable("Read the header, wait that long, then retry the request.")).toBe(true);
+    expect(looksTranslatable("Short sentence here.")).toBe(false);
+    expect(looksTranslatable("Delivery API, block registry, workspace, webhook, SDK, Next.js")).toBe(false);
+    expect(looksTranslatable("https://www.cmssy.com/docs/api/rate-limits CMSSY_API_TOKEN @cmssy/core")).toBe(false);
+  });
+
+  it("flags a localized unit identical to en once", () => {
+    const en = ["Read the header, wait that long, then retry the request.", "Delivery API, block registry, workspace and SDK", "Free"];
+    const pl = ["Przeczytaj nagłówek i odczekaj tyle sekund.", "Read the header, wait that long, then retry the request.", "Read the header, wait that long, then retry the request.", "Delivery API, block registry, workspace and SDK", "Free"];
+    expect(fallbackUnits(en, pl)).toEqual(["Read the header, wait that long, then retry the request."]);
+  });
+
+  it("finds the markdown line of a rendered unit", () => {
+    const md = "# T\n\nSome **bold** and [a link](https://x.y) text that goes on.\n- **Dev host** toggle";
+    expect(lineOf(md, "Some bold and a link text that goes on.")).toBe(3);
+    expect(lineOf(md, "Dev host", { bold: true })).toBe(4);
+    expect(lineOf(md, "nothing like this")).toBeNull();
+  });
+});
+
+describe("UI labels", () => {
+  const en = flattenMessages({ settings: { title: "Settings", ai: "AI provider" }, pages: { devHost: { button: "Dev host" }, trash: "Trash" }, perm: { approve: "Approve pages" } });
+  const pl = flattenMessages({ settings: { title: "Ustawienia", ai: "Dostawca AI" }, pages: { devHost: { button: "Dev host" }, trash: "Kosz" }, perm: { approve: "Zatwierdzanie stron" } });
+  const de = flattenMessages({ settings: { title: "Einstellungen", ai: "KI-Anbieter" }, pages: { devHost: { button: "Dev-Host" }, trash: "Papierkorb" }, perm: { approve: "Seiten freigeben" } });
+
+  it("reads bold text, menu paths and flattened messages", () => {
+    expect(boldTexts("<p><strong>x</strong></p><article><p><strong>Settings → <em>AI</em> provider</strong> and <strong>Trash</strong></p></article>")).toEqual(["Settings → AI provider", "Trash"]);
+    expect(labelSegments("Settings → AI provider")).toEqual(["Settings", "AI provider"]);
+    expect(en.get("pages.devHost.button")).toBe("Dev host");
+  });
+
+  it("flags a menu path segment the locale's messages do not have", () => {
+    const problems = labelProblems({ path: "/docs/x", locale: "pl", enBolds: ["Settings → AI provider"], localeBolds: ["Ustawienia → Dostawcy AI"], en, messages: pl });
+    expect(problems.map((p) => p.message)).toEqual(['[pl] quotes **Ustawienia → Dostawcy AI**, but "Dostawcy AI" is no label in messages/pl.json']);
+    expect(labelProblems({ path: "/docs/x", locale: "en", enBolds: ["Settings → Connectors"], localeBolds: ["Settings → Connectors"], en, messages: en, ignore: new Set(["Settings → Connectors"]) })).toEqual([]);
+  });
+
+  it("flags the locale bold at the same position when it is not the panel label", () => {
+    const problems = labelProblems({ path: "/docs/x", locale: "de", enBolds: ["Dev host", "Approve pages", "Trash"], localeBolds: ["Dev host", "Seiten freigeben", "Papierkorbs"], en, messages: de });
+    expect(problems.map((p) => p.message)).toEqual(["[de] writes **Dev host** where messages/de.json labels en **Dev host** as **Dev-Host** (pages.devHost.button)"]);
+    expect(problems[0].enBold).toBe("Dev host");
+  });
+
+  it("marks a bold that opens a list item with a colon as a lead-in term", () => {
+    const html = "<article><ul><li><strong>Trash</strong>: deleted pages.</li></ul><p>Open <strong>Trash</strong>: now.</p></article>";
+    expect(boldEntries(html)).toEqual([{ text: "Trash", leadIn: true }, { text: "Trash", leadIn: false }]);
+    expect(labelProblems({ path: "/docs/x", locale: "de", enBolds: ["Trash"], localeBolds: ["Trash"], en, messages: de, leadIns: [true] })).toEqual([]);
+  });
+
+  it("skips lowercase prose, code-defined labels, ignored labels and unaligned pages", () => {
+    const base = { path: "/docs/x", locale: "de", en, messages: de };
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["den papierkorb"] })).toEqual([]);
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Trash"], literals: codeLiterals('```ts\nfields.text({ label: "Trash" })\n```') })).toEqual([]);
+    expect(labelProblems({ ...base, enBolds: ["Trash"], localeBolds: ["Trash"], ignore: new Set(["Trash"]) })).toEqual([]);
+    expect(labelProblems({ ...base, enBolds: ["Trash", "Dev host"], localeBolds: ["Trash"] })).toEqual([]);
+  });
+});
+
+describe("stated numbers", () => {
+  const sources = {
+    limits: { delivery: { serverPerWorkspacePerMinute: { free: 1200, pro: 3000 } }, protection: [{ name: "heavy", value: 2 }] },
+    plans: { plans: [{ id: "free", limits: { maxStorageMb: 1024, maxPages: 25 } }, { id: "pro", limits: { maxStorageMb: 30720, maxPages: null } }] },
+  };
+  const at = (page, line) => `${page.path} (llms-full.txt:${line})`;
+  const page = {
+    path: "/docs/x",
+    body: "intro\nsized by plan: 1,200 requests a minute on Free, 2,000 on Pro.\nA workspace runs at most two at once.\n| Storage | 1 GB | 30 GB |\n| Pages | 25 | unlimited |",
+  };
+
+  it("parses stated numbers, words, unlimited and yes/no", () => {
+    expect(parseStated("20,000,000")).toBe(20000000);
+    expect(parseStated("$3,000")).toBe(3000);
+    expect(parseStated("Twenty")).toBe(20);
+    expect(parseStated("unlimited")).toBeNull();
+    expect(parseStated("yes")).toBe(true);
+    expect(parseStated("lots")).toBeUndefined();
+  });
+
+  it("resolves source paths through arrays by id or name, with a divisor", () => {
+    expect(resolveSource(sources, "plans:plans.pro.limits.maxStorageMb/1024")).toBe(30);
+    expect(resolveSource(sources, "limits:protection.heavy.value")).toBe(2);
+    expect(resolveSource(sources, "plans:plans.pro.limits.maxPages")).toBeNull();
+    expect(() => resolveSource(sources, "plans:plans.team.limits.maxPages")).toThrow(/plans has no plans.team.limits.maxPages/);
+    expect(() => resolveSource(sources, "nope:a")).toThrow(/unknown source/);
+  });
+
+  it("reports a number that differs from the source, with its line", () => {
+    const fact = { id: "server budget", match: "sized by plan: ([\\d,]+) requests a minute on Free, ([\\d,]+) on Pro", values: ["limits:delivery.serverPerWorkspacePerMinute.free", "limits:delivery.serverPerWorkspacePerMinute.pro"] };
+    expect(factProblems(fact, page, sources, at)).toEqual([
+      "/docs/x (llms-full.txt:2) states 2,000 for server budget, the API publishes 3000 (limits:delivery.serverPerWorkspacePerMinute.pro)",
+    ]);
+  });
+
+  it("accepts matching words, units and unlimited", () => {
+    const facts = [
+      { id: "heavy", match: "at most (\\w+) at once", values: ["limits:protection.heavy.value"] },
+      { id: "storage", match: "^\\| Storage \\| ([\\d,]+) GB \\| ([\\d,]+) GB \\|", values: ["plans:plans.free.limits.maxStorageMb/1024", "plans:plans.pro.limits.maxStorageMb/1024"] },
+      { id: "pages", match: "^\\| Pages \\| ([^|]+) \\| ([^|]+) \\|", values: ["plans:plans.free.limits.maxPages", "plans:plans.pro.limits.maxPages"] },
+    ];
+    for (const fact of facts) expect(factProblems(fact, page, sources, at)).toEqual([]);
+  });
+
+  it("reports a fact whose sentence is gone and throws on a miscounted fact", () => {
+    expect(factProblems({ id: "gone", match: "no such sentence (\\d+)", values: ["limits:protection.heavy.value"] }, page, sources, at)).toEqual([
+      '/docs/x no longer says what docs-facts.json fact "gone" looks for: reword the fact or check the page',
+    ]);
+    expect(() => factProblems({ id: "bad", match: "at most (\\w+) at once", values: [] }, page, sources, at)).toThrow(/captures 1 values but names 0/);
+  });
+
+  it("keeps docs-facts.json readable", () => {
+    const config = JSON.parse(readFileSync(new URL("./docs-facts.json", import.meta.url), "utf8"));
+    expect(Object.keys(config.sources).sort()).toEqual(["limits", "plans"]);
+    for (const fact of config.facts) {
+      const groups = new RegExp(`${fact.match}|`).exec("").length - 1;
+      expect(groups, fact.id).toBe(fact.values.length);
+      expect(fact.page, fact.id).toMatch(/^\/docs\//);
+    }
+    for (const entry of config.notAdminLabels) expect(entry.why).toBeTruthy();
   });
 });
 

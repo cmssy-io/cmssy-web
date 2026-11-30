@@ -92,7 +92,13 @@ Run in cmssy-web:
 pnpm check:docs
 ```
 
-It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, a source moved) and says nothing about the docs. Parity cannot see a locale that silently falls back to EN: a fallback page has the same ids and blocks as en, so it passes. Check every locale field with `get_page`. The same check runs every Monday (`.github/workflows/docs-drift.yml`) and opens or comments on one issue titled "Public docs drifted from code".
+It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Three more checks:
+
+- **fallback**: a paragraph, list item, table cell or heading in pl/de/fr/es that is identical to en (25+ chars of real words, after code, URLs and the keep-English terms are removed) is a locale falling back to EN.
+- **numbers**: limits and plan numbers stated in prose (`/docs/api/rate-limits`, `/docs/editor/limits`, media, forms, assistant) against `api.cmssy.io/public/limits` and `/public/plans`, the sources `/pricing` and the rate-limits tables render from. The facts live in `scripts/docs-facts.json`: when you add a sentence quoting a published number, add a fact (`page`, a `match` regex with one group per number, `values` as `source:path[/divisor]`).
+- **labels**: bold admin labels per locale against cmssy `apps/frontend/messages/<locale>.json` (`CMSSY_REPO_REF`, default `main`). A menu path (`**A → B**`) must use labels that exist; an en bold that is an en.json value must appear in each locale as that key's value, at the same position. Needs `CMSSY_REPO_TOKEN` (read access to the private cmssy repo); without it the check prints a skip notice. A bold that looks like a label but is data or another product's UI goes into `notAdminLabels` in `scripts/docs-facts.json` with a `why`.
+
+Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, a source moved) and says nothing about the docs. `--skip-parity` skips the per-locale fetch and with it parity, fallback and labels. The same check runs every Monday (`.github/workflows/docs-drift.yml`) and opens or comments on one issue titled "Public docs drifted from code".
 
 ## Report
 
