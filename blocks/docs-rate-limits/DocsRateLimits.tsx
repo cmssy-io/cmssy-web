@@ -43,7 +43,12 @@ export default function DocsRateLimits({
       <div className="space-y-6">
         {families.map((family) => (
           <div key={family.key}>
-            <h4 className="text-sm font-semibold mb-1">{family.label}</h4>
+            <h4
+              id={`${family.key}-limits`}
+              className="text-sm font-semibold mb-1"
+            >
+              {family.label}
+            </h4>
             {family.description && (
               <p className="text-sm text-muted-foreground mb-2">
                 {family.description}
