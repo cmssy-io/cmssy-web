@@ -48,7 +48,7 @@ For each page, compare every locale with `en`. Fail on any difference:
 - every image has alt text in the locale
 - no forbidden term for that locale ([terms.md](terms.md))
 
-`pnpm check:docs` checks heading ids, heading count and code block count on the live site for every page and locale.
+`pnpm check:docs` checks heading ids, heading count and code block count on the live site for every page and locale. It cannot detect a field that falls back to EN, because the fallback has the same structure as en; check every locale field in `get_page` yourself.
 
 ### Staleness
 

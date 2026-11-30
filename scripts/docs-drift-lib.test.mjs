@@ -1,7 +1,18 @@
+import { spawnSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   articleHeadings,
+  catalogueArgs,
+  codeOf,
+  declaredProperties,
+  enumValues,
+  eventGroups,
+  HttpError,
+  isNotOnNpm,
+  npmMetadataUrl,
+  registeredConstants,
+  snippetsOf,
   catalogueEntries,
   catalogueRows,
   cliCommands,
@@ -76,6 +87,64 @@ describe("splitLlmsFull", () => {
     expect(pages[1].body).toContain("content.changed");
     expect(pages[1].startLine).toBe(13);
   });
+
+  it("does not let an odd horizontal rule in a page swallow the next page", () => {
+    const text = [
+      "---",
+      'title: "A"',
+      "url: https://www.cmssy.com/docs/a",
+      "---",
+      "",
+      "# A",
+      "",
+      "---",
+      "",
+      "Text after a rule.",
+      "",
+      "---",
+      'title: "B"',
+      "url: https://www.cmssy.com/docs/b",
+      "---",
+      "",
+      "# B",
+      "",
+      "---",
+      'title: "C"',
+      "url: https://www.cmssy.com/docs/c",
+      "---",
+      "",
+      "# C",
+    ].join("\n");
+    const pages = splitLlmsFull(text);
+    expect(pages.map((p) => p.path)).toEqual(["/docs/a", "/docs/b", "/docs/c"]);
+    expect(pages[0].body).toContain("Text after a rule.");
+    expect(pages[0].body).not.toContain("# B");
+  });
+
+  it("fails when a page frontmatter cannot be read", () => {
+    expect(() => splitLlmsFull("---\nurl: https://www.cmssy.com/docs/a\nnot a key line\n---\n")).toThrow(/1 url: lines but 0/);
+  });
+});
+
+describe("codeOf", () => {
+  it("separates fences, inline code and prose with line numbers", () => {
+    const md = ["Use `get_page` here.", "", "```ts", "const a = `x`;", "```", "", "~~~bash", "cmssy link", "~~~", "After `b`."].join("\n");
+    const { fences, inline, prose } = codeOf(md);
+    expect(fences.map((f) => [f.lang, f.line, f.text])).toEqual([
+      ["ts", 3, "const a = `x`;"],
+      ["bash", 7, "cmssy link"],
+    ]);
+    expect(inline).toEqual([
+      { text: "get_page", line: 1 },
+      { text: "b", line: 10 },
+    ]);
+    expect(prose.map((p) => p.line)).toEqual([1, 2, 6, 10]);
+    expect(snippetsOf(md).map((s) => s.text)).toEqual(["get_page", "b", "const a = `x`;", "cmssy link"]);
+  });
+
+  it("keeps an unclosed fence as code", () => {
+    expect(codeOf("```bash\ncmssy init").fences[0].text).toBe("cmssy init");
+  });
 });
 
 describe("tool mentions", () => {
@@ -112,6 +181,24 @@ describe("tool mentions", () => {
     });
   });
 
+  it("finds each toolCatalogue call with its file and upload argument", () => {
+    const files = new Map([
+      ["src/server.ts", "for (const tool of toolCatalogue(client, uploadMediaTool)) {}"],
+      ["src/hosted-server.ts", "for (const t of toolCatalogue(\n    unresolvedClient,\n    uploadMediaFromUrlTool as AiTool,\n  )) {}"],
+      ["src/__tests__/x.test.ts", "toolCatalogue(client, fakeTool)"],
+    ]);
+    expect(catalogueArgs(files)).toEqual([
+      { file: "src/server.ts", id: "uploadMediaTool" },
+      { file: "src/hosted-server.ts", id: "uploadMediaFromUrlTool" },
+    ]);
+  });
+
+  it("finds tools registered directly on the server", () => {
+    const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
+    expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);
+    expect(resolveTools(registeredConstants(files), new Map(), new Map([["LIST_WORKSPACES_TOOL", "list_workspaces"]])).names).toEqual(["list_workspaces", "ping_tool"]);
+  });
+
   it("reports an entry it cannot name instead of dropping it", () => {
     expect(resolveTools(["mysteryTool"], new Map(), new Map()).unresolved).toEqual(["mysteryTool"]);
   });
@@ -119,14 +206,27 @@ describe("tool mentions", () => {
 
 describe("webhook events", () => {
   it("expands a|b|c shorthand and ignores wildcards", () => {
-    const names = eventMentions(llms).map((m) => m.name);
+    const groups = new Set(["content", "form", "order"]);
+    const names = eventMentions(llms, groups).map((m) => m.name);
     expect(names).toEqual(["content.changed", "form.created", "form.updated", "form.deleted"]);
-    expect(eventMentions("`order.*` and `subject.ids`")).toEqual([]);
+    expect(eventMentions("`order.*` and `subject.ids`", groups)).toEqual([]);
+  });
+
+  it("derives event groups from the code's event names", () => {
+    expect([...eventGroups(["order.paid", "order.created", "price_list.updated"])]).toEqual(["order", "price_list"]);
+    expect(eventMentions("`price_list.updated` and `unknown.thing`", eventGroups(["price_list.updated"])).map((m) => m.name)).toEqual(["price_list.updated"]);
   });
 
   it("reads every *WebhookEventValues array", () => {
     const js = 'export const orderWebhookEventValues = [\n    "order.paid",\n    "order.created",\n];\nexport const jobWebhookEventValues = ["job.ended"];\nexport const returnStatusValues = ["requested"];';
     expect([...eventValuesFromTypes(js)].sort()).toEqual(["job.ended", "order.created", "order.paid"]);
+  });
+});
+
+describe("@cmssy/types vocabulary", () => {
+  it("reads declared property names and *Values strings", () => {
+    expect([...declaredProperties("export type J = {\n    kind: Kind;\n    readonly status?: S;\n};")]).toEqual(["kind", "status"]);
+    expect([...enumValues('export const jobKindValues = [\n    "record_import",\n];\nexport const x = ["no"];')]).toEqual(["record_import"]);
   });
 });
 
@@ -136,6 +236,10 @@ describe("env mentions", () => {
       { name: "CMSSY_API_TOKEN", line: 2 },
       { name: "CMSSY_ORG_SLUG", line: 2 },
     ]);
+  });
+
+  it("keeps a framework prefix as part of the name", () => {
+    expect(envMentions("`NEXT_PUBLIC_CMSSY_ORG` and PUBLIC_CMSSY_X1").map((m) => m.name)).toEqual(["NEXT_PUBLIC_CMSSY_ORG", "PUBLIC_CMSSY_X1"]);
   });
 });
 
@@ -202,7 +306,22 @@ describe("imports", () => {
       ["dist/index.d.ts", "export { a as CMSSY_TAG, b as Helper } from './chunk.js';\nexport declare function defineBlock(): void;\nexport * from './more.js';\nexport type { BlockProps };"],
       ["dist/more.d.ts", "export interface CmssyConfig {}\nexport declare const fields: {};"],
     ]);
-    expect([...dtsExports(files, "dist/index.d.ts")].sort()).toEqual(["BlockProps", "CMSSY_TAG", "CmssyConfig", "Helper", "defineBlock", "fields"]);
+    const { names, reexports } = dtsExports(files, "dist/index.d.ts");
+    expect([...names].sort()).toEqual(["BlockProps", "CMSSY_TAG", "CmssyConfig", "Helper", "defineBlock", "fields"]);
+    expect(reexports).toEqual([]);
+  });
+
+  it("returns package re-exports for the caller to resolve", () => {
+    const files = new Map([["dist/index.d.ts", "export * from '@cmssy/types';\nexport declare const a: 1;"]]);
+    expect(dtsExports(files, "dist/index.d.ts").reexports).toEqual(["@cmssy/types"]);
+  });
+
+  it("maps only a 404 on the requested package's metadata to not on npm", () => {
+    expect(isNotOnNpm(new HttpError(npmMetadataUrl("@cmssy/gone"), 404), "@cmssy/gone")).toBe(true);
+    expect(isNotOnNpm(new HttpError(npmMetadataUrl("@cmssy/other"), 404), "@cmssy/gone")).toBe(false);
+    expect(isNotOnNpm(new HttpError("https://registry.npmjs.org/@cmssy/gone/-/gone-1.0.0.tgz", 404), "@cmssy/gone")).toBe(false);
+    expect(isNotOnNpm(new HttpError(npmMetadataUrl("@cmssy/gone"), 500), "@cmssy/gone")).toBe(false);
+    expect(isNotOnNpm(new Error(`${npmMetadataUrl("@cmssy/gone")} answered 404`), "@cmssy/gone")).toBe(false);
   });
 });
 
@@ -224,10 +343,27 @@ describe("locale parity", () => {
     ]);
   });
 
+  it("reports a locale that answers 404 and skips comparing it", () => {
+    const en = { headings: ["h2#a"], headingCount: 1, fences: 0 };
+    expect(parityProblems("/docs/x", { en, es: { status: 404 } })).toEqual(["/docs/x [es] answers 404"]);
+  });
+
   it("reports the same ids in a different order", () => {
-    const en = { headings: ["h2#a", "h2#b"], fences: 0 };
-    expect(parityProblems("/docs/x", { en, fr: { headings: ["h2#b", "h2#a"], fences: 0 } })).toEqual([
+    const en = { headings: ["h2#a", "h2#b"], headingCount: 2, fences: 0 };
+    expect(parityProblems("/docs/x", { en, fr: { headings: ["h2#b", "h2#a"], headingCount: 2, fences: 0 } })).toEqual([
       "/docs/x [fr] headings differ from en: same ids in a different order",
     ]);
   });
+});
+
+describe("exit codes", () => {
+  it("exits 2, not 1, when a source cannot be fetched", () => {
+    const run = spawnSync(process.execPath, ["scripts/check-docs-drift.mjs", "--skip-parity"], {
+      env: { ...process.env, DOCS_SITE: "http://127.0.0.1:9" },
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/^Docs drift check failed: /);
+  }, 70_000);
 });

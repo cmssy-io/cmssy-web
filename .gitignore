@@ -6,10 +6,10 @@ public/
 *.log
 .cmssy/
 .next/
-.claude/*
-!.claude/skills/
-.claude/skills/*
-!.claude/skills/cmssy-docs/
+**/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/cmssy-docs/
 .mcp.json
 package-lock.json
 

@@ -92,7 +92,7 @@ Run in cmssy-web:
 pnpm check:docs
 ```
 
-It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, a source moved) and says nothing about the docs. The same check runs every Monday (`.github/workflows/docs-drift.yml`) and opens or comments on one issue titled "Public docs drifted from code".
+It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, a source moved) and says nothing about the docs. Parity cannot see a locale that silently falls back to EN: a fallback page has the same ids and blocks as en, so it passes. Check every locale field with `get_page`. The same check runs every Monday (`.github/workflows/docs-drift.yml`) and opens or comments on one issue titled "Public docs drifted from code".
 
 ## Report
 

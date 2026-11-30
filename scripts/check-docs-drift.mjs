@@ -4,6 +4,13 @@ import {
   catalogueArgs,
   catalogueEntries,
   catalogueRows,
+  declaredProperties,
+  enumValues,
+  DRIFT_MARKER,
+  HttpError,
+  isNotOnNpm,
+  npmMetadataUrl,
+  eventGroups,
   cliCommands,
   cliMentions,
   codeBlockCount,
@@ -46,7 +53,7 @@ async function fetchOnce(url, as) {
       signal: controller.signal,
       headers: { "user-agent": "cmssy-docs-drift-check" },
     });
-    if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+    if (!res.ok) throw new HttpError(url, res.status);
     if (as === "buffer") return Buffer.from(await res.arrayBuffer());
     if (as === "json") return await res.json();
     return await res.text();
@@ -59,9 +66,11 @@ async function get(url, as = "text") {
   try {
     return await fetchOnce(url, as);
   } catch (first) {
+    if (first instanceof HttpError && first.status === 404) throw first;
     try {
       return await fetchOnce(url, as);
     } catch (second) {
+      if (second instanceof HttpError) throw second;
       const why = second.name === "AbortError" ? `timed out after ${TIMEOUT_MS / 1000}s` : second.message;
       throw new Error(`${why.includes(url) ? why : `${url}: ${why}`} (after one retry; first: ${first.message})`);
     }
@@ -82,7 +91,7 @@ function npmPackage(name, version = "latest") {
     npmCache.set(
       key,
       (async () => {
-        const meta = await get(`https://registry.npmjs.org/${name}/${version}`, "json");
+        const meta = await get(npmMetadataUrl(name, version), "json");
         if (!meta?.dist?.tarball) throw new Error(`npm returned no tarball for ${key}`);
         const files = stripRoot(untar(await get(meta.dist.tarball, "buffer")));
         return { version: meta.version, files, manifest: JSON.parse(files.get("package.json")) };
@@ -136,13 +145,17 @@ async function checkMcpTools(pages, mcp) {
   const serverTs = mcp.get("src/server.ts");
   if (!serverTs) throw new Error("cmssy-mcp has no src/server.ts");
 
-  const uploadArgs = catalogueArgs(mcp);
-  const stdio = resolveTools(catalogueEntries(serverTs), aiTools, local, uploadArgs.slice(0, 1));
-  const extras = resolveTools([...uploadArgs, ...registeredConstants(mcp)], aiTools, local);
-  if (stdio.unresolved.length || extras.unresolved.length) {
-    throw new Error(`cannot name these cmssy-mcp tools: ${[...stdio.unresolved, ...extras.unresolved].join(", ")}`);
+  const args = catalogueArgs(mcp);
+  const stdioUpload = args.filter((a) => a.file === "src/server.ts").map((a) => a.id);
+  if (stdioUpload.length !== 1) throw new Error(`cmssy-mcp src/server.ts calls toolCatalogue ${stdioUpload.length} times, expected 1`);
+  const stdio = resolveTools(catalogueEntries(serverTs), aiTools, local, stdioUpload);
+  const hostedIds = [...args.filter((a) => a.file !== "src/server.ts").map((a) => a.id), ...registeredConstants(mcp)];
+  const hosted = resolveTools(hostedIds, aiTools, local);
+  if (stdio.unresolved.length || hosted.unresolved.length) {
+    throw new Error(`cannot name these cmssy-mcp tools: ${[...stdio.unresolved, ...hosted.unresolved].join(", ")}`);
   }
-  const registered = new Set([...stdio.names, ...extras.names]);
+  const hostedOnly = hosted.names.filter((n) => !stdio.names.includes(n));
+  const registered = new Set([...stdio.names, ...hostedOnly]);
 
   const page = pageOf(pages, "/docs/api/mcp-tools");
   const listed = new Set(catalogueRows(page.body).map((r) => r.name));
@@ -156,13 +169,15 @@ async function checkMcpTools(pages, mcp) {
     if (!registered.has(row.name)) problems.push(`${at(page, row.line)} lists \`${row.name}\`, which cmssy-mcp does not register`);
   }
 
+  const types = await npmPackage("@cmssy/types");
+  const values = enumValues(types.files.get("dist/integrations.js") ?? "");
   const verbs = new Set([...registered].map((n) => n.split("_")[0]));
   for (const p of pages) {
     for (const m of toolMentions(p.body, verbs)) {
-      if (!registered.has(m.name)) problems.push(`${at(p, m.line)} mentions \`${m.name}\`, which is no cmssy-mcp tool`);
+      if (!registered.has(m.name) && !values.has(m.name)) problems.push(`${at(p, m.line)} mentions \`${m.name}\`, which is no cmssy-mcp tool`);
     }
   }
-  return { problems, summary: `${registered.size} MCP tools (stdio ${stdio.names.length}, hosted adds ${extras.names.length})` };
+  return { problems, summary: `${registered.size} MCP tools (stdio ${stdio.names.length}, hosted adds ${hostedOnly.join(", ")})` };
 }
 
 async function checkWebhooks(pages) {
@@ -174,7 +189,10 @@ async function checkWebhooks(pages) {
   if (code.size === 0) throw new Error(`@cmssy/types@${types.version} exports no *WebhookEventValues`);
 
   const page = pageOf(pages, "/docs/api/webhooks");
-  const mentions = eventMentions(page.body);
+  const props = declaredProperties(types.files.get("dist/integrations.d.ts") ?? "");
+  const mentions = eventMentions(page.body, eventGroups(code)).filter(
+    (m) => code.has(m.name) || !props.has(m.name.split(".")[1]),
+  );
   const documented = new Set(mentions.map((m) => m.name));
   const reported = new Set();
   for (const m of mentions) {
@@ -233,10 +251,10 @@ async function exportsOf(specifier) {
   const { version, files, manifest } = await npmPackage(pkg);
   const entry = typesEntry(manifest, subpath);
   if (!entry) return { version, names: null };
-  const external = () => new Set();
-  const names = dtsExports(files, entry, external);
-  for (const m of (files.get(entry) ?? "").matchAll(/export\s+\*\s+from\s+["'](@cmssy\/[^"']+)["']/g)) {
-    for (const n of (await exportsOf(m[1])).names ?? []) names.add(n);
+  const { names, reexports } = dtsExports(files, entry);
+  for (const spec of reexports) {
+    if (!spec.startsWith("@cmssy/")) continue;
+    for (const n of (await exportsOf(spec)).names ?? []) names.add(n);
   }
   return { version, names };
 }
@@ -250,7 +268,7 @@ async function checkImports(pages) {
     try {
       resolved.set(specifier, await exportsOf(specifier));
     } catch (error) {
-      if (/answered 404/.test(error.message)) resolved.set(specifier, { version: null, names: null, missing: true });
+      if (isNotOnNpm(error, splitSpecifier(specifier).pkg)) resolved.set(specifier, { version: null, names: null, missing: true });
       else throw error;
     }
   }
@@ -271,7 +289,13 @@ async function checkImports(pages) {
 async function checkParity(pages) {
   const jobs = pages.flatMap((p) => LOCALES.map((locale) => ({ path: p.path, locale })));
   const results = await inPool(jobs, async ({ path, locale }) => {
-    const html = await get(`${SITE}${locale === "en" ? "" : `/${locale}`}${path}`);
+    let html;
+    try {
+      html = await get(`${SITE}${locale === "en" ? "" : `/${locale}`}${path}`);
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) return { path, locale, status: 404 };
+      throw error;
+    }
     return { path, locale, headings: articleHeadings(html), headingCount: headingCount(html), fences: codeBlockCount(html) };
   });
   const byPath = new Map();
@@ -327,7 +351,7 @@ if (asJson) {
     console.log(`${r.problems.length === 0 ? "ok  " : "DRIFT"} ${r.check}: ${r.summary}`);
     for (const p of r.problems) console.log(`      ${p}`);
   }
-  console.log(total === 0 ? "\nThe public docs match the code." : `\n${total} problem(s): the public docs drifted from the code.`);
+  console.log(total === 0 ? "\nThe public docs match the code." : `\n${total} problem(s): ${DRIFT_MARKER}.`);
 }
 
-process.exit(total === 0 ? EXIT_CURRENT : EXIT_PROBLEM_FOUND);
+process.exitCode = total === 0 ? EXIT_CURRENT : EXIT_PROBLEM_FOUND;

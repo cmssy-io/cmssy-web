@@ -46,10 +46,12 @@ export function stripRoot(files) {
 
 export function splitLlmsFull(text) {
   const pages = [];
-  const pattern = /^---\n([\s\S]*?)\n---\n/gm;
-  const heads = [...text.matchAll(pattern)].filter((m) =>
-    /^url: /m.test(m[1]),
-  );
+  const pattern = /^---\n((?:[A-Za-z_]+: [^\n]*\n)+)---\n/gm;
+  const heads = [...text.matchAll(pattern)].filter((m) => /^url: /m.test(m[1]));
+  const urls = (text.match(/^url: https?:\/\/\S+$/gm) ?? []).length;
+  if (heads.length !== urls) {
+    throw new Error(`llms-full.txt has ${urls} url: lines but ${heads.length} readable page frontmatters`);
+  }
   heads.forEach((head, index) => {
     const url = head[1].match(/^url: (\S+)/m)[1];
     const lang = head[1].match(/^lang: (\S+)/m)?.[1] ?? "en";
@@ -175,7 +177,7 @@ export function catalogueArgs(files) {
   const args = [];
   for (const [name, text] of files) {
     if (!/^src\/[^/]+\.ts$/.test(name)) continue;
-    for (const m of text.matchAll(/toolCatalogue\(\s*\w+\s*,\s*(\w+)/g)) args.push(m[1]);
+    for (const m of text.matchAll(/toolCatalogue\(\s*\w+\s*,\s*(\w+)/g)) args.push({ file: name, id: m[1] });
   }
   return args;
 }
@@ -216,26 +218,24 @@ export function catalogueRows(markdown) {
   return rows;
 }
 
-const EVENT_GROUPS = [
-  "content",
-  "page",
-  "record",
-  "model",
-  "form",
-  "media",
-  "member",
-  "settings",
-  "order",
-  "shipment",
-  "return",
-  "account",
-  "price_list",
-  "sales_channel",
-  "job",
-];
-const EVENT = new RegExp(`^(${EVENT_GROUPS.join("|")})\\.([a-z_]+(?:\\|[a-z_]+)*)$`);
+export function declaredProperties(dts) {
+  return new Set([...dts.matchAll(/^\s+(?:readonly\s+)?([A-Za-z_$][\w$]*)\??:/gm)].map((m) => m[1]));
+}
 
-export function eventMentions(markdown) {
+export function enumValues(js) {
+  const values = new Set();
+  for (const m of js.matchAll(/export const \w+Values = \[([^\]]*)\]/g)) {
+    for (const v of m[1].matchAll(/"([^"]+)"/g)) values.add(v[1]);
+  }
+  return values;
+}
+
+export function eventGroups(events) {
+  return new Set([...events].map((name) => name.split(".")[0]));
+}
+
+export function eventMentions(markdown, groups) {
+  const EVENT = new RegExp(`^(${[...groups].join("|")})\\.([a-z_]+(?:\\|[a-z_]+)*)$`);
   const found = [];
   for (const { text, line } of codeOf(markdown).inline) {
     const m = text.match(EVENT);
@@ -253,7 +253,7 @@ export function eventValuesFromTypes(js) {
   return names;
 }
 
-const ENV = /\bCMSSY_[A-Z][A-Z0-9_]*[A-Z0-9]\b/g;
+const ENV = /\b(?:[A-Z][A-Z0-9]*_)*?CMSSY_[A-Z][A-Z0-9_]*[A-Z0-9]\b/g;
 
 export function envMentions(text) {
   const found = [];
@@ -333,9 +333,8 @@ function resolveRelative(from, spec, files) {
   return undefined;
 }
 
-export function dtsExports(files, entry, external = () => new Set(), seen = new Set()) {
-  const names = new Set();
-  if (seen.has(entry)) return names;
+export function dtsExports(files, entry, seen = new Set(), names = new Set(), reexports = []) {
+  if (seen.has(entry)) return { names, reexports };
   seen.add(entry);
   const text = files.get(entry);
   if (text === undefined) throw new Error(`missing declaration file ${entry}`);
@@ -354,11 +353,15 @@ export function dtsExports(files, entry, external = () => new Set(), seen = new 
   for (const m of text.matchAll(/export\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g)) names.add(m[1]);
   for (const m of text.matchAll(/export\s+\*\s+from\s+["']([^"']+)["']/g)) {
     const spec = m[1];
-    const inner = spec.startsWith(".") ? resolveRelative(entry, spec, files) : undefined;
-    const more = inner ? dtsExports(files, inner, external, seen) : external(spec);
-    for (const n of more) names.add(n);
+    if (!spec.startsWith(".")) {
+      reexports.push(spec);
+      continue;
+    }
+    const inner = resolveRelative(entry, spec, files);
+    if (!inner) throw new Error(`${entry} re-exports ${spec}, which the package does not ship`);
+    dtsExports(files, inner, seen, names, reexports);
   }
-  return names;
+  return { names, reexports };
 }
 
 export function articleHeadings(html) {
@@ -377,12 +380,15 @@ export function codeBlockCount(html) {
 
 export function parityProblems(path, byLocale) {
   const problems = [];
+  for (const locale of LOCALES) {
+    if (byLocale[locale]?.status) problems.push(`${path} [${locale}] answers ${byLocale[locale].status}`);
+  }
   const en = byLocale.en;
-  if (!en) return problems;
+  if (!en || en.status) return problems;
   for (const locale of LOCALES) {
     if (locale === "en") continue;
     const other = byLocale[locale];
-    if (!other) continue;
+    if (!other || other.status) continue;
     const a = en.headings.join(" ");
     const b = other.headings.join(" ");
     if (a !== b) {
@@ -397,7 +403,7 @@ export function parityProblems(path, byLocale) {
         .join("; ");
       problems.push(`${path} [${locale}] headings differ from en: ${detail}`);
     }
-    if (en.headingCount !== undefined && en.headingCount !== other.headingCount) {
+    if (en.headingCount !== other.headingCount) {
       problems.push(`${path} [${locale}] has ${other.headingCount} h2/h3 headings, en has ${en.headingCount}`);
     }
     if (en.fences !== other.fences) {
@@ -410,3 +416,21 @@ export function parityProblems(path, byLocale) {
 export function difference(a, b) {
   return [...a].filter((x) => !b.has(x));
 }
+
+export class HttpError extends Error {
+  constructor(url, status) {
+    super(`${url} answered ${status}`);
+    this.url = url;
+    this.status = status;
+  }
+}
+
+export function npmMetadataUrl(pkg, version = "latest") {
+  return `https://registry.npmjs.org/${pkg}/${version}`;
+}
+
+export function isNotOnNpm(error, pkg) {
+  return error instanceof HttpError && error.status === 404 && error.url === npmMetadataUrl(pkg);
+}
+
+export const DRIFT_MARKER = "the public docs drifted from the code";
