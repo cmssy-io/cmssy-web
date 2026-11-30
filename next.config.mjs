@@ -6,7 +6,7 @@ const RENDER_HEADROOM_S = 30;
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    remotePatterns: [{ protocol: "https", hostname: "assets.cmssy.io" }],
   },
   staticPageGenerationTimeout: DELIVERY_BUDGET_S + RENDER_HEADROOM_S,
   experimental: {

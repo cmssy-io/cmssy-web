@@ -536,6 +536,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                       {customer.profile?.avatarUrl ? (
                         <Image
                           src={customer.profile.avatarUrl}
+                          unoptimized
                           alt={getUserDisplayName()}
                           className="w-8 h-8 rounded-full object-cover"
                           width={32}
@@ -725,6 +726,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                       {customer.profile?.avatarUrl ? (
                         <Image
                           src={customer.profile.avatarUrl}
+                          unoptimized
                           alt={getUserDisplayName()}
                           width={32}
                           height={32}
