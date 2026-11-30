@@ -1,6 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { graphqlRequest } from "@cmssy/core";
+import { print } from "graphql";
+import { CLIENT_IP_HEADER_NAME, graphqlRequest } from "@cmssy/core";
 import { cmssy } from "@/cmssy/config";
+import { PublicPagesByTypeDocument } from "@/graphql/generated/graphql";
+
+const BROWSER_OPERATIONS = new Set([print(PublicPagesByTypeDocument)]);
+
+function visitorIp(request: NextRequest): string | null {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || request.headers.get("x-real-ip")?.trim() || null;
+}
 
 interface GraphqlBody {
   query?: unknown;
@@ -40,13 +49,24 @@ export async function proxyGraphql(request: NextRequest) {
       { status: 400 },
     );
   }
+  if (!BROWSER_OPERATIONS.has(body.query)) {
+    return NextResponse.json(
+      { errors: [{ message: "This operation is not served here" }] },
+      { status: 400 },
+    );
+  }
+  const ip = visitorIp(request);
 
   try {
     const data = await graphqlRequest<Record<string, unknown>>(
       cmssy,
       body.query,
       body.variables,
-      { public: true, retry: "interactive" },
+      {
+        public: true,
+        retry: "interactive",
+        headers: ip ? { [CLIENT_IP_HEADER_NAME]: ip } : undefined,
+      },
       "browser-proxy",
     );
     return NextResponse.json({ data });
