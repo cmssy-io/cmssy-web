@@ -82,7 +82,7 @@
     {
       "id": "plan orders",
       "page": "/docs/editor/limits",
-      "match": "^\\| Store orders / month \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
+      "match": "^\\| Paid store orders / month \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|",
       "values": ["plans:plans.free.limits.maxOrdersMonth", "plans:plans.pro.limits.maxOrdersMonth", "plans:plans.enterprise.limits.maxOrdersMonth"]
     },
     {
