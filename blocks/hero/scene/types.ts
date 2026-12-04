@@ -4,7 +4,8 @@ export type SceneTarget =
   | "accent"
   | "layout"
   | "variant"
-  | "model";
+  | "model"
+  | "order";
 
 export const SCENE_TARGETS: SceneTarget[] = [
   "headline",
@@ -13,6 +14,7 @@ export const SCENE_TARGETS: SceneTarget[] = [
   "layout",
   "variant",
   "model",
+  "order",
 ];
 
 export interface SceneStep {
@@ -24,6 +26,17 @@ export interface SceneStep {
   query: string;
   tools: string[];
   reply: string;
+  order: OrderStep | null;
+}
+
+/** An "order" step: the agent refunds an order and creates a discount in the panel, then puts the code on the page. */
+export interface OrderStep {
+  title: string;
+  line: string;
+  before: string;
+  after: string;
+  discountCode: string;
+  discountValue: string;
 }
 
 export interface ModelField {
@@ -94,6 +107,12 @@ export interface SceneInput {
     modelQuery?: string;
     tool?: string;
     reply?: string;
+    orderTitle?: string;
+    orderLine?: string;
+    orderBefore?: string;
+    orderAfter?: string;
+    discountCode?: string;
+    discountValue?: string;
   }[];
 }
 
@@ -133,6 +152,17 @@ function toStep(input: NonNullable<SceneInput["steps"]>[number]): SceneStep {
       .map((t) => t.trim())
       .filter(Boolean),
     reply: input.reply?.trim() ?? "",
+    order:
+      target === "order"
+        ? {
+            title: input.orderTitle?.trim() ?? "",
+            line: input.orderLine?.trim() ?? "",
+            before: input.orderBefore?.trim() ?? "",
+            after: input.orderAfter?.trim() ?? "",
+            discountCode: input.discountCode?.trim() ?? "",
+            discountValue: input.discountValue?.trim() ?? "",
+          }
+        : null,
   };
 }
 
@@ -147,6 +177,13 @@ function isPlayable(step: SceneStep): boolean {
       return Boolean(step.text) && COLOR.test(step.color);
     case "model":
       return Boolean(step.text && step.detail);
+    case "order":
+      return Boolean(
+        step.text &&
+          step.order?.title &&
+          step.order.after &&
+          step.order.discountCode,
+      );
     default:
       return Boolean(step.text);
   }

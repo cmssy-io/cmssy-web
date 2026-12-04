@@ -1157,6 +1157,19 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   color: rgba(250, 250, 248, 0.5);
 }
 
+.hero-scene__status {
+  padding: 0.25em 0.6em;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 250, 248, 0.18);
+}
+
+.hero-scene__status[data-new] {
+  border-color: color-mix(in srgb, var(--mint) 45%, transparent);
+  background: color-mix(in srgb, var(--mint) 10%, transparent);
+  color: var(--mint);
+  animation: hero-scene-in 0.3s ease-out;
+}
+
 .hero-scene__fields {
   display: grid;
   gap: 0.4em;
