@@ -1157,19 +1157,6 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   color: rgba(250, 250, 248, 0.5);
 }
 
-.hero-scene__status {
-  padding: 0.25em 0.6em;
-  border-radius: 999px;
-  border: 1px solid rgba(250, 250, 248, 0.18);
-}
-
-.hero-scene__status[data-new] {
-  border-color: color-mix(in srgb, var(--mint) 45%, transparent);
-  background: color-mix(in srgb, var(--mint) 10%, transparent);
-  color: var(--mint);
-  animation: hero-scene-in 0.3s ease-out;
-}
-
 .hero-scene__fields {
   display: grid;
   gap: 0.4em;
@@ -1426,6 +1413,37 @@ html[data-theme="dark"] .cb-copy[data-copied] {
     linear-gradient(160deg, #1d2a3d, var(--ink-deep));
   box-shadow: inset 0 0 0 1px rgba(250, 250, 248, 0.08);
   overflow: hidden;
+}
+
+.hero-scene__badge {
+  position: absolute;
+  left: 0.9em;
+  top: 0.9em;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: calc(100% - 1.8em);
+  padding: 0.4em 0.75em;
+  border-radius: 2em;
+  background: var(--mint);
+  color: var(--ink);
+  font-size: 0.74em;
+  font-weight: 700;
+  animation: hero-scene-pop 0.4s ease-out;
+}
+
+.hero-scene__badge > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.hero-scene__badge > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-scene__halo {
@@ -1802,8 +1820,9 @@ html[data-theme="dark"] .cb-copy[data-copied] {
 }
 
 .hero-scene__composer {
+  flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.5em;
   padding: 0.45em 0.45em 0.45em 1em;
   border-radius: 1.4em;
@@ -1815,10 +1834,9 @@ html[data-theme="dark"] .cb-copy[data-copied] {
 .hero-scene__input {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
-  direction: ltr;
+  padding-block: 0.25em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .hero-scene__placeholder {
@@ -1880,6 +1898,18 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   }
 
   .hero-scene__meta {
+    display: none;
+  }
+
+  .hero-scene__badge {
+    inset: auto 0.5em 0.5em;
+    justify-content: center;
+    max-width: none;
+    padding: 0.35em 0.5em;
+    font-size: 0.56em;
+  }
+
+  .hero-scene__badge > svg {
     display: none;
   }
 

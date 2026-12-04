@@ -1,15 +1,9 @@
 "use client";
 
-import { ArrowUp, Check, ChevronLeft, Zap } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, Tag, Zap } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type {
-  OrderStep,
-  SceneLabels,
-  SceneStep,
-  SceneTarget,
-  Variant,
-} from "./types";
+import type { SceneLabels, SceneStep, SceneTarget, Variant } from "./types";
 
 type Spot =
   | "headline"
@@ -20,7 +14,14 @@ type Spot =
   | "previewTab"
   | "addRow";
 type CursorSpot = "off" | "rest" | Spot;
-type PanelMode = "variant" | "model" | "order";
+type PanelMode = "variant" | "model" | "discount";
+
+/** Sidebar entry (index in `adminNav`) each panel belongs to. */
+const PANEL_NAV: Record<PanelMode, number> = {
+  variant: 1,
+  model: 2,
+  discount: 3,
+};
 
 type Message =
   | { id: number; kind: "user"; text: string }
@@ -38,12 +39,6 @@ interface Box {
 interface NewField {
   name: string;
   value: string;
-}
-
-interface OrderView {
-  order: OrderStep;
-  refunded: boolean;
-  discount: boolean;
 }
 
 interface QueryView {
@@ -75,7 +70,7 @@ const CLICK_SPOT: Partial<Record<SceneTarget, Spot>> = {
   layout: "visual",
   variant: "adminTab",
   model: "adminTab",
-  order: "adminTab",
+  discount: "adminTab",
 };
 
 function boxIn(el: HTMLElement, root: HTMLElement): Box {
@@ -105,7 +100,7 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
   const [draftColor, setDraftColor] = useState("");
   const [field, setField] = useState<NewField | null>(null);
   const [extraVariant, setExtraVariant] = useState<Variant | null>(null);
-  const [orderView, setOrderView] = useState<OrderView | null>(null);
+  const [badge, setBadge] = useState<string | null>(null);
   const [query, setQuery] = useState<QueryView | null>(null);
   const [composer, setComposer] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -204,7 +199,7 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
       clearPanel();
       setField(null);
       setExtraVariant(null);
-      setOrderView(null);
+      setBadge(null);
       setQuery(null);
       setMessages([]);
       setComposer("");
@@ -217,6 +212,7 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
         setExtraVariant({ name: step.text, color: step.color });
       if (step.target === "model")
         setField({ name: step.text, value: step.detail });
+      if (step.target === "discount") setBadge(step.text);
     };
 
     resetScene();
@@ -227,8 +223,7 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
       let id = 0;
       const thread: Message[] = [];
       for (const step of steps) {
-        if (step.target === "headline" || step.target === "order")
-          setHeadline(step.text);
+        if (step.target === "headline") setHeadline(step.text);
         if (step.target === "button") setButton(step.text);
         if (step.target === "accent") setAccent(step.text);
         if (step.target === "layout") finalSwapped = !finalSwapped;
@@ -329,7 +324,7 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
           const isPanel =
             step.target === "variant" ||
             step.target === "model" ||
-            step.target === "order";
+            step.target === "discount";
           if (isPanel) {
             flushSync(() => {
               clearPanel();
@@ -367,37 +362,15 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
             await sleep(SWAP_MS + 50);
             setSelected("visual");
             await sleep(300);
-          } else if (step.target === "order" && step.order) {
-            const order = step.order;
-            setOrderView({ order, refunded: false, discount: false });
-            setAdminView(true);
-            await sleep(1200);
-            setOrderView({ order, refunded: true, discount: false });
-            await sleep(900);
-            if (tools[1]) await nextTool(tools[1]);
-            await sleep(450);
-            setOrderView({ order, refunded: true, discount: true });
-            await sleep(900);
-            setSaved(true);
-            await sleep(1200);
-            await click("previewTab");
-            setAdminView(false);
-            await sleep(450);
-            for (const label of tools.slice(2)) await nextTool(label);
-            await click("headline");
-            setSelected("headline");
-            await rewrite(setHeadline, text.headline, step.text);
-            text = { ...text, headline: step.text };
-            await sleep(600);
           } else {
             setAdminView(true);
             await sleep(900);
             await click("addRow");
             if (step.target === "variant") setDraftColor(step.color);
-            await typeInto(setDraft, step.text);
-            if (step.target === "variant") {
+            await typeInto(setDraft, step.discount?.code ?? step.text);
+            if (step.target !== "model") {
               await sleep(250);
-              setDraftDetail(step.detail);
+              setDraftDetail(step.discount?.value ?? step.detail);
             }
             await sleep(500);
             for (const label of tools.slice(1)) await nextTool(label);
@@ -483,22 +456,41 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
     ...(productColor ? { "--product-color": productColor } : {}),
   } as React.CSSProperties;
 
-  const isVariantPanel = panel === "variant";
-  const isOrderPanel = panel === "order";
-  const activeNav = isVariantPanel ? 1 : panel === "model" ? 2 : -1;
-  const panelRows = isVariantPanel
-    ? labels.variants.map((v) => ({
+  const navLabel = labels.adminNav[PANEL_NAV[panel]] ?? "";
+  const panelView = {
+    variant: {
+      crumb: `${navLabel} / Variants`,
+      title: labels.productName,
+      count: `${labels.variants.length + (saved ? 1 : 0)} variants`,
+      add: labels.addVariantLabel,
+      rows: labels.variants.map((v) => ({
         key: v.name,
         name: v.name,
         color: v.color,
         side: labels.productPrice,
-      }))
-    : labels.modelFields.map((f) => ({
+      })),
+    },
+    model: {
+      crumb: navLabel,
+      title: labels.modelName,
+      count: labels.recordCount,
+      add: labels.addFieldLabel,
+      rows: labels.modelFields.map((f) => ({
         key: f.name,
         name: f.name,
         color: "",
         side: f.type,
-      }));
+      })),
+    },
+    discount: {
+      crumb: labels.adminLabel,
+      title: navLabel,
+      count: "",
+      add: labels.addDiscountLabel,
+      rows: [],
+    },
+  }[panel];
+  const panelRows = panelView.rows;
 
   const queryVariants = query
     ? [...labels.variants.map((v) => v.name), query.key]
@@ -582,6 +574,12 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
                 }}
                 className="hero-scene__visual"
               >
+                {badge ? (
+                  <span className="hero-scene__badge">
+                    <Tag size={12} strokeWidth={2.5} />
+                    <span>{badge}</span>
+                  </span>
+                ) : null}
                 <span className="hero-scene__halo">
                   <span className="hero-scene__ripple" />
                   <span className="hero-scene__ripple" />
@@ -637,57 +635,20 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
               {labels.adminNav.map((item, i) => (
                 <span
                   key={`${i}-${item}`}
-                  data-active={i === activeNav ? "" : undefined}
+                  data-active={i === PANEL_NAV[panel] ? "" : undefined}
                 >
                   {item}
                 </span>
               ))}
             </aside>
             <div className="hero-scene__admin-main">
-              {isOrderPanel ? (
-                <>
-                  <div className="hero-scene__admin-head">
-                    <span>
-                      <small>{orderView?.order.line ?? ""}</small>
-                      <b>{orderView?.order.title ?? ""}</b>
-                    </span>
-                    <span
-                      className="hero-scene__admin-count hero-scene__status"
-                      data-new={orderView?.refunded ? "" : undefined}
-                    >
-                      {orderView?.refunded
-                        ? orderView.order.after
-                        : orderView?.order.before ?? ""}
-                    </span>
-                  </div>
-                  <div className="hero-scene__fields">
-                    <div className="hero-scene__field">
-                      <span>{labels.productName}</span>
-                      <small>{labels.productPrice}</small>
-                    </div>
-                    {orderView?.discount ? (
-                      <div className="hero-scene__field" data-new="">
-                        <span>{orderView.order.discountCode}</span>
-                        <small>{orderView.order.discountValue}</small>
-                      </div>
-                    ) : null}
-                  </div>
-                </>
-              ) : (
-                <>
               <div className="hero-scene__admin-head">
                 <span>
-                  <small>
-                    {isVariantPanel
-                      ? `${labels.adminNav[1] ?? ""} / Variants`
-                      : labels.adminNav[2] ?? ""}
-                  </small>
-                  <b>{isVariantPanel ? labels.productName : labels.modelName}</b>
+                  <small>{panelView.crumb}</small>
+                  <b>{panelView.title}</b>
                 </span>
                 <span className="hero-scene__admin-count">
-                  {isVariantPanel
-                    ? `${labels.variants.length + (saved ? 1 : 0)} variants`
-                    : labels.recordCount}
+                  {panelView.count}
                 </span>
               </div>
               <div className="hero-scene__fields">
@@ -712,17 +673,15 @@ export function HeroScene({ labels }: { labels: SceneLabels }) {
                       {saved ? null : <i className="hero-scene__caret" />}
                     </span>
                     <small>
-                      {isVariantPanel ? draftDetail || " " : "Text"}
+                      {panel === "model" ? "Text" : draftDetail || " "}
                     </small>
                   </div>
                 ) : null}
                 <span ref={spotRef("addRow")} className="hero-scene__add">
                   +{" "}
-                  {isVariantPanel ? labels.addVariantLabel : labels.addFieldLabel}
+                  {panelView.add}
                 </span>
               </div>
-                </>
-              )}
               <div
                 className="hero-scene__toast"
                 data-open={saved ? "" : undefined}

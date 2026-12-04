@@ -5,7 +5,7 @@ export type SceneTarget =
   | "layout"
   | "variant"
   | "model"
-  | "order";
+  | "discount";
 
 export const SCENE_TARGETS: SceneTarget[] = [
   "headline",
@@ -14,7 +14,7 @@ export const SCENE_TARGETS: SceneTarget[] = [
   "layout",
   "variant",
   "model",
-  "order",
+  "discount",
 ];
 
 export interface SceneStep {
@@ -26,17 +26,13 @@ export interface SceneStep {
   query: string;
   tools: string[];
   reply: string;
-  order: OrderStep | null;
+  discount: DiscountStep | null;
 }
 
-/** An "order" step: the agent refunds an order and creates a discount in the panel, then puts the code on the page. */
-export interface OrderStep {
-  title: string;
-  line: string;
-  before: string;
-  after: string;
-  discountCode: string;
-  discountValue: string;
+/** A "discount" step: the agent creates a discount code in the panel; `text` is the label it then shows on the product. */
+export interface DiscountStep {
+  code: string;
+  value: string;
 }
 
 export interface ModelField {
@@ -65,6 +61,7 @@ export interface SceneLabels {
   recordCount: string;
   addFieldLabel: string;
   addVariantLabel: string;
+  addDiscountLabel: string;
   savedLabel: string;
   queryStatus: string;
   agentName: string;
@@ -90,6 +87,7 @@ export interface SceneInput {
   recordCount?: string;
   addFieldLabel?: string;
   addVariantLabel?: string;
+  addDiscountLabel?: string;
   savedLabel?: string;
   queryStatus?: string;
   agentName?: string;
@@ -107,10 +105,6 @@ export interface SceneInput {
     modelQuery?: string;
     tool?: string;
     reply?: string;
-    orderTitle?: string;
-    orderLine?: string;
-    orderBefore?: string;
-    orderAfter?: string;
     discountCode?: string;
     discountValue?: string;
   }[];
@@ -152,15 +146,11 @@ function toStep(input: NonNullable<SceneInput["steps"]>[number]): SceneStep {
       .map((t) => t.trim())
       .filter(Boolean),
     reply: input.reply?.trim() ?? "",
-    order:
-      target === "order"
+    discount:
+      target === "discount"
         ? {
-            title: input.orderTitle?.trim() ?? "",
-            line: input.orderLine?.trim() ?? "",
-            before: input.orderBefore?.trim() ?? "",
-            after: input.orderAfter?.trim() ?? "",
-            discountCode: input.discountCode?.trim() ?? "",
-            discountValue: input.discountValue?.trim() ?? "",
+            code: input.discountCode?.trim() ?? "",
+            value: input.discountValue?.trim() ?? "",
           }
         : null,
   };
@@ -177,12 +167,8 @@ function isPlayable(step: SceneStep): boolean {
       return Boolean(step.text) && COLOR.test(step.color);
     case "model":
       return Boolean(step.text && step.detail);
-    case "order":
-      return Boolean(
-        step.text &&
-          step.order &&
-          Object.values(step.order).every(Boolean),
-      );
+    case "discount":
+      return Boolean(step.text && step.discount?.code && step.discount.value);
     default:
       return Boolean(step.text);
   }
@@ -215,6 +201,7 @@ export function buildSceneLabels(input: SceneInput): SceneLabels {
     recordCount: input.recordCount ?? "",
     addFieldLabel: input.addFieldLabel ?? "",
     addVariantLabel: input.addVariantLabel ?? "",
+    addDiscountLabel: input.addDiscountLabel ?? "",
     savedLabel: input.savedLabel ?? "",
     queryStatus: input.queryStatus ?? "",
     agentName: input.agentName ?? "",
