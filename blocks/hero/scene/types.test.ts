@@ -61,11 +61,16 @@ describe("order steps", () => {
     ]);
   });
 
-  it("drops an order step without a discount code or a new headline", () => {
+  it("drops an order step missing the headline or any order field", () => {
     const labels = buildSceneLabels({
       steps: [
-        { ...order, discountCode: "" },
         { ...order, text: "" },
+        { ...order, orderTitle: "" },
+        { ...order, orderLine: "" },
+        { ...order, orderBefore: "" },
+        { ...order, orderAfter: "" },
+        { ...order, discountCode: "" },
+        { ...order, discountValue: "" },
       ],
     });
 

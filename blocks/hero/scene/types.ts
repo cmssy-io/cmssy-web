@@ -180,9 +180,8 @@ function isPlayable(step: SceneStep): boolean {
     case "order":
       return Boolean(
         step.text &&
-          step.order?.title &&
-          step.order.after &&
-          step.order.discountCode,
+          step.order &&
+          Object.values(step.order).every(Boolean),
       );
     default:
       return Boolean(step.text);
