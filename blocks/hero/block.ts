@@ -187,7 +187,6 @@ options: SCENE_TARGETS,
       }),
       discountCode: fields.text({
         label: "Order: Discount Code Created",
-        localized: false,
         showWhen: { field: "target", equals: "order" },
       }),
       discountValue: fields.text({
