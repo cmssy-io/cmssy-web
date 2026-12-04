@@ -28,61 +28,43 @@ describe("buildSceneLabels", () => {
   });
 });
 
-describe("order steps", () => {
-  const order = {
-    prompt: "Refund #1042",
-    target: "order",
-    text: "10% off with ORBIT10",
-    orderTitle: "Order #1042",
-    orderLine: "1 item",
-    orderBefore: "Paid",
-    orderAfter: "Refunded",
+describe("discount steps", () => {
+  const discount = {
+    prompt: "Add a 10% launch code",
+    target: "discount",
+    text: "10% off · ORBIT10",
     discountCode: "ORBIT10",
-    discountValue: "-10%",
-    tool: "refund_order + create_discount + update_block_content",
+    discountValue: "10% off",
+    tool: "create_discount + update_block_content",
   };
 
-  it("keeps the order and discount a stored order step names", () => {
-    const [step] = buildSceneLabels({ steps: [order] }).steps;
+  it("keeps the code and value a stored discount step names", () => {
+    const [step] = buildSceneLabels({ steps: [discount] }).steps;
 
-    expect(step.target).toBe("order");
-    expect(step.order).toEqual({
-      title: "Order #1042",
-      line: "1 item",
-      before: "Paid",
-      after: "Refunded",
-      discountCode: "ORBIT10",
-      discountValue: "-10%",
-    });
-    expect(step.tools).toEqual([
-      "refund_order",
-      "create_discount",
-      "update_block_content",
-    ]);
+    expect(step.target).toBe("discount");
+    expect(step.text).toBe("10% off · ORBIT10");
+    expect(step.discount).toEqual({ code: "ORBIT10", value: "10% off" });
+    expect(step.tools).toEqual(["create_discount", "update_block_content"]);
   });
 
-  it("drops an order step missing the headline or any order field", () => {
+  it("drops a discount step missing the product label, the code or the value", () => {
     const labels = buildSceneLabels({
       steps: [
-        { ...order, text: "" },
-        { ...order, orderTitle: "" },
-        { ...order, orderLine: "" },
-        { ...order, orderBefore: "" },
-        { ...order, orderAfter: "" },
-        { ...order, discountCode: "" },
-        { ...order, discountValue: "" },
+        { ...discount, text: "" },
+        { ...discount, discountCode: "" },
+        { ...discount, discountValue: "" },
       ],
     });
 
     expect(labels.steps).toEqual([]);
   });
 
-  it("gives other steps no order", () => {
+  it("gives other steps no discount", () => {
     const [step] = buildSceneLabels({
       steps: [{ prompt: "Bolder headline", target: "headline", text: "New" }],
     }).steps;
 
-    expect(step.order).toBeNull();
+    expect(step.discount).toBeNull();
   });
 });
 

@@ -105,6 +105,10 @@ localized: false,
     showWhen: SCENE_ON,
     label: "Scene: Add Variant Button",
   }),
+  addDiscountLabel: fields.text({
+    showWhen: SCENE_ON,
+    label: "Scene: Add Discount Button",
+  }),
   savedLabel: fields.text({
     showWhen: SCENE_ON,
     label: "Scene: Saved Toast",
@@ -143,7 +147,7 @@ options: SCENE_TARGETS,
       }),
       text: fields.text({
         label:
-          "New Value (text; #hex color for accent; variant name; new field name for model; new headline for order)",
+          "New Value (text; #hex color for accent; variant name; new field name for model; label on the product for discount)",
         showWhen: { field: "target", notEquals: "layout" },
       }),
       detail: fields.text({
@@ -169,29 +173,13 @@ options: SCENE_TARGETS,
         localized: false,
         showWhen: { field: "target", equals: "model" },
       }),
-      orderTitle: fields.text({
-        label: "Order: Title in Panel (e.g. Order #1042)",
-        showWhen: { field: "target", equals: "order" },
-      }),
-      orderLine: fields.text({
-        label: "Order: Line Item in Panel",
-        showWhen: { field: "target", equals: "order" },
-      }),
-      orderBefore: fields.text({
-        label: "Order: Status Before (e.g. Paid)",
-        showWhen: { field: "target", equals: "order" },
-      }),
-      orderAfter: fields.text({
-        label: "Order: Status After (e.g. Refunded)",
-        showWhen: { field: "target", equals: "order" },
-      }),
       discountCode: fields.text({
-        label: "Order: Discount Code Created",
-        showWhen: { field: "target", equals: "order" },
+        label: "Discount: Code Created in Panel",
+        showWhen: { field: "target", equals: "discount" },
       }),
       discountValue: fields.text({
-        label: "Order: Discount Value (e.g. -10%)",
-        showWhen: { field: "target", equals: "order" },
+        label: "Discount: Value in Panel (e.g. 10% off)",
+        showWhen: { field: "target", equals: "discount" },
       }),
       tool: fields.text({
         label: "Tool Chips (join several with +)",
@@ -207,7 +195,7 @@ export const heroBlock = defineBlock({
   category: "Marketing",
   label: "Hero",
   description:
-    "Homepage hero: short headline above a looping scene where an AI agent in a phone chat edits a demo store over MCP (copy, style, layout) and changes product data in the cmssy panel (a new variant, a new model field, a refunded order with a new discount code), then shows the API returning the update, over an animated flow field.",
+    "Homepage hero: short headline above a looping scene where an AI agent in a phone chat edits a demo store over MCP (copy, style, layout) and changes product data in the cmssy panel (a new variant, a new model field, a new discount code that lands as a label on the product), then shows the API returning the update, over an animated flow field.",
   component: Hero,
   props: heroProps,
 });
