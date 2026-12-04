@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.1.2",
   "scripts": {
-    "build": "next build && sh -c '[ \"$VERCEL_ENV\" != production ] || cmssy sync-manifest --allow-removals --config cmssy/config.ts'",
+    "build": "next build && sh -c '[ \"$VERCEL_ENV\" != production ] || cmssy sync-manifest --config cmssy/config.ts'",
     "check:blocks": "node scripts/check-block-graph.mjs",
     "check:docs": "node scripts/check-docs-drift.mjs",
     "check:h1": "node scripts/check-h1.mjs",
