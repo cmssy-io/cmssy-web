@@ -8,19 +8,10 @@ import { Reveal } from "@/components/motion/reveal";
 import type { changelogProps } from "./block";
 
 const typeConfig = {
-  feature: {
-    icon: Sparkles,
-    label: "New Feature",
-  },
-  improvement: {
-    icon: Zap,
-    label: "Improvement",
-  },
-  bugfix: {
-    icon: Bug,
-    label: "Bug Fix",
-  },
-};
+  feature: { icon: Sparkles, labelKey: "featureLabel" },
+  improvement: { icon: Zap, labelKey: "improvementLabel" },
+  bugfix: { icon: Bug, labelKey: "bugfixLabel" },
+} as const;
 
 export default function Changelog({
   content,
@@ -98,6 +89,7 @@ export default function Changelog({
                 typeConfig[entry.type as keyof typeof typeConfig] ||
                 typeConfig.feature;
               const Icon = config.icon;
+              const typeLabel = content[config.labelKey];
 
               return (
                 <li
@@ -112,7 +104,7 @@ export default function Changelog({
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 font-mono text-xs text-muted-foreground">
                       <Icon className="size-3" />
-                      {config.label}
+                      {typeLabel}
                     </span>
                     <span className="ml-auto font-mono text-xs text-muted-foreground">
                       {entry.date}
@@ -130,7 +122,16 @@ export default function Changelog({
                           className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground"
                         >
                           <span className="mt-2 inline-block size-1.5 shrink-0 rounded-[2px] bg-border" />
-                          {change.text}
+                          {change.link ? (
+                            <CmssyLink
+                              href={change.link}
+                              className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-elektryk"
+                            >
+                              {change.text}
+                            </CmssyLink>
+                          ) : (
+                            change.text
+                          )}
                         </li>
                       ))}
                     </ul>

@@ -12,9 +12,13 @@ export const changelogProps = {
       "title": fields.text({ label: "Title", required: true }),
       "type": fields.select({ label: "Type", options: ["feature","improvement","bugfix"] }),
       "changes": fields.repeater({ label: "Changes", itemSchema: {
-        "text": fields.text({ label: "Change Description", required: true })
+        "text": fields.text({ label: "Change Description", required: true }),
+        "link": fields.link({ label: "Docs Link" })
       } })
     } }),
+    "featureLabel": fields.text({ label: "New Feature Label" }),
+    "improvementLabel": fields.text({ label: "Improvement Label" }),
+    "bugfixLabel": fields.text({ label: "Bug Fix Label" }),
     "showSubscribe": fields.boolean({ label: "Show Subscribe CTA" }),
     "subscribeText": fields.text({ label: "Subscribe Text" }),
     "subscribeButtonText": fields.text({ label: "Subscribe Button Text" }),
