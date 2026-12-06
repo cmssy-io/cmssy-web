@@ -84,7 +84,9 @@ export default function Roadmap({
           )}
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div
+          className={`mt-12 grid gap-6 md:grid-cols-2 ${columns.length > 3 ? "xl:grid-cols-4" : columns.length === 3 ? "xl:grid-cols-3" : ""}`}
+        >
           {columns.map((column, colIndex) => {
             const config =
               statusConfig[column.status as keyof typeof statusConfig] ||
