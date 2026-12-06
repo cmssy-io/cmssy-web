@@ -14,7 +14,7 @@ export const revalidate = 3600;
 const INTRO = `> cmssy is a headless CMS with native commerce that an AI agent can run. You
 > model structured content and products, and edit them visually or through any
 > MCP client (Claude, Cursor, ...) via the cmssy MCP server; your own frontend
-> renders them with the cmssy SDK (Next.js, Astro, Remix, React). cmssy never
+> renders them with the cmssy SDK (Next.js, Astro, React Router, React). cmssy never
 > hosts your site.
 
 ## Key facts

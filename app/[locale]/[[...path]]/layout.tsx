@@ -18,7 +18,7 @@ import { JsonLd } from "@/components/json-ld";
 // What AI answers and search engines read as "who is cmssy". Keep it identical
 // to the fact sheet one-liner and to every public profile.
 const ORG_DESCRIPTION =
-  "Headless CMS with built-in commerce that an AI agent can run. Your own Next.js, Astro or Remix app renders the content; cmssy never hosts your site.";
+  "Headless CMS with built-in commerce that an AI agent can run. Your own Next.js, Astro or React Router app renders the content; cmssy never hosts your site.";
 // Public profiles of the same entity.
 const SAME_AS = [
   "https://x.com/cmssy_io",
