@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "types": "cmssy types --out graphql/models.ts"
+    "types": "cmssy types"
   },
   "dependencies": {
     "@cmssy/core": "19.46.1",

@@ -10,6 +10,10 @@ Use a delivery backend with `public.page.listPage`. The sitemap, page dates and
 static paths follow cursors with `fetchAllCmssyPageSummaries`. Deploy the
 paginated schema before upgrading this site.
 
+Run `pnpm types` to refresh `cmssy/operations.graphql` and `cmssy/models.ts`
+in the SDK's default directory. The unused model declarations moved from
+`graphql/models.ts`. Run `pnpm codegen` after changing operations.
+
 ```bash
 pnpm install
 pnpm dev            # next dev   -> http://localhost:3000
