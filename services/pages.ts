@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
-import { fetchAllCmssyPageSummaries } from "@cmssy/core";
+import { CmssyGraphqlError, CmssyRequestError, fetchAllCmssyPageSummaries } from "@cmssy/core";
 import { createCmssyClient } from "@cmssy/react";
 import type { CmssyPageData, CmssyPageSummary } from "@cmssy/react";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
@@ -11,6 +11,7 @@ import {
   PublicPageByIdDocument,
   PublicPageIdDocument,
   PublicPagesByTypeDocument,
+  PublicPagesDocument,
 } from "@/graphql/generated/graphql";
 import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
 import type { PageCustomField } from "@/lib/docs-ui";
@@ -112,16 +113,42 @@ async function fetchChildPages(
   return data?.public?.page?.byType?.items ?? [];
 }
 
-const readPublishedSummaries = cache(() =>
-  fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode() }),
-);
-
-export async function listPublicPages(): Promise<CmssyPageSummary[]> {
-  try {
-    return await readPublishedSummaries();
-  } catch (error) {
-    return degradeOutsideBuild<CmssyPageSummary[]>(error, [], "public pages");
+function lacksPageWindows(error: unknown): boolean {
+  const unknownField = 'Cannot query field "listPage" on type "PublicPageQueries"';
+  if (error instanceof CmssyGraphqlError) {
+    return error.errors.length === 1 && !!error.errors[0]?.message?.startsWith(unknownField);
   }
+  return error instanceof CmssyRequestError &&
+    error.status === 400 && error.message.includes(unknownField);
+}
+
+const readPublishedSummaries = cache(async (): Promise<CmssyPageSummary[]> => {
+  const read = () => fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode() });
+  let pages: CmssyPageSummary[];
+  try {
+    pages = await read();
+  } catch (error) {
+    if (!lacksPageWindows(error)) throw error;
+    const legacy = await publicRequest(
+      PublicPagesDocument,
+      { workspaceSlug: cmssy.workspaceSlug },
+      "legacy public pages",
+    );
+    const list = legacy?.public?.page?.list;
+    if (!Array.isArray(list)) throw new Error("Missing published page list");
+    return list;
+  }
+  // With 100 or more rows a cursor can span multiple publication states.
+  // Two matching reads detect churn without assuming a cross-request snapshot.
+  if (pages.length >= 100 && JSON.stringify(pages) !== JSON.stringify(await read())) {
+    throw new Error("Published pages changed during pagination. Retry the read.");
+  }
+  return pages;
+});
+
+// A failed continuation must never become a successful empty sitemap.
+export async function listPublicPages(): Promise<CmssyPageSummary[]> {
+  return readPublishedSummaries();
 }
 
 /**

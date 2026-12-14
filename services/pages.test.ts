@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CmssyGraphqlError, CmssyRequestError } from "@cmssy/core";
 import { NEXT_BUILD_PHASE } from "@cmssy/next";
 
 const queryScoped = vi.fn();
@@ -177,6 +178,51 @@ describe("paginated published summaries (CMS-2479)", () => {
     );
   });
 
+  it("never serves an empty sitemap when a continuation fails", async () => {
+    summaries.mockRejectedValue(throttled);
+    await expect(listPublicPages()).rejects.toBe(throttled);
+    expect(graphqlRequest).not.toHaveBeenCalled();
+  });
+
+  it("rejects a torn multi-window read even if the second list has the same size", async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => ({ id: String(i), slug: "/" + i }));
+    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce([
+      { id: "older-draft", slug: "/new" }, ...rows.slice(1),
+    ]);
+    await expect(publishedPaths()).rejects.toThrow(/changed/i);
+  });
+
+  it("skips the consistency read when all pages fit in a single short batch", async () => {
+    summaries.mockResolvedValue([]);
+    expect(await listPublicPages()).toEqual([]);
+    expect(summaries).toHaveBeenCalledTimes(1);
+  });
+
+  const unsupported = 'Cannot query field "listPage" on type "PublicPageQueries".';
+  it.each([
+    new CmssyGraphqlError(unsupported, [{ message: unsupported }]),
+    new CmssyRequestError("cmssy: request failed (400) - " + unsupported, 400),
+  ])("reads legacy summaries only on an explicit unknown field response", async (error) => {
+    const pages = [{ id: "p", slug: "/docs", publishedAt: "2026-12-01" }];
+    summaries.mockRejectedValue(error);
+    graphqlRequest.mockResolvedValue({ public: { page: { list: pages } } });
+    expect(await listPublicPages()).toEqual(pages);
+    expect(graphqlRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ org: "cmssy" }),
+      expect.stringContaining("query PublicPages("),
+      { workspaceSlug: "cmssy" },
+      expect.objectContaining({ public: true }),
+      expect.any(String),
+    );
+  });
+
+  it("does not fall back for unrelated schema or transport errors", async () => {
+    const error = new CmssyRequestError(unsupported, 503);
+    summaries.mockRejectedValue(error);
+    await expect(listPublicPages()).rejects.toBe(error);
+    expect(graphqlRequest).not.toHaveBeenCalled();
+  });
+
   it("propagates failed batches for prerendering even outside a build", async () => {
     summaries.mockRejectedValue(throttled);
     await expect(publishedPaths()).rejects.toBe(throttled);
@@ -199,7 +245,6 @@ describe("the other page reads during next build (CMS-2268)", () => {
 
   it.each([
     ["getPageById", () => getPageById("p1"), null],
-    ["listPublicPages", () => listPublicPages(), []],
     ["pageUpdatedAt", () => pageUpdatedAt("/"), undefined],
   ])("%s degrades at runtime", async (_name, read, fallback) => {
     graphqlRequest.mockRejectedValue(throttled);
