@@ -3,6 +3,7 @@ import { NEXT_BUILD_PHASE } from "@cmssy/next";
 
 const queryScoped = vi.fn();
 const graphqlRequest = vi.fn();
+const summaries = vi.fn();
 
 vi.mock("react", async (importActual) => ({
   ...(await importActual<typeof import("react")>()),
@@ -23,10 +24,11 @@ vi.mock("@cmssy/react", () => ({
 
 vi.mock("@cmssy/core", async (importActual) => ({
   ...(await importActual<typeof import("@cmssy/core")>()),
+  fetchAllCmssyPageSummaries: (...args: unknown[]) => summaries(...args),
   graphqlRequest: (...args: unknown[]) => graphqlRequest(...args),
 }));
 
-const { listChildPages, getPageId, getPageById, listPublicPages } = await import("./pages");
+const { listChildPages, getPageId, getPageById, listPublicPages, publishedPaths, pageUpdatedAt } = await import("./pages");
 
 const throttled = new Error("cmssy: request failed (429)");
 
@@ -39,6 +41,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   queryScoped.mockReset();
   graphqlRequest.mockReset();
+  summaries.mockReset();
 });
 
 describe("listChildPages during next build (CMS-2268)", () => {
@@ -154,13 +157,42 @@ describe("page reads during next build (CMS-2268)", () => {
   });
 });
 
+describe("paginated published summaries (CMS-2479)", () => {
+  it("uses the last batch for the sitemap, prerendering and dates", async () => {
+    const rows = Array.from({ length: 101 }, (_, index) => ({
+      id: String(index),
+      slug: "/docs/" + index,
+      updatedAt: "2026-12-10T00:00:00Z",
+      publishedAt: index === 1 ? null : "2026-11-30T00:00:00Z",
+    }));
+    summaries.mockResolvedValue(rows);
+    expect(await listPublicPages()).toEqual(rows);
+    const paths = await publishedPaths();
+    expect(paths).toHaveLength(100);
+    expect(paths.at(-1)).toEqual({ path: ["docs", "100"] });
+    expect(await pageUpdatedAt("/docs/100/")).toBe(rows[100].updatedAt);
+    expect(summaries).toHaveBeenCalledWith(
+      expect.objectContaining({ org: "cmssy", workspaceSlug: "cmssy" }),
+      expect.objectContaining({ retry: expect.anything() }),
+    );
+  });
+
+  it("propagates failed batches for prerendering even outside a build", async () => {
+    summaries.mockRejectedValue(throttled);
+    await expect(publishedPaths()).rejects.toBe(throttled);
+  });
+});
+
 describe("the other page reads during next build (CMS-2268)", () => {
   it.each([
     ["getPageById", () => getPageById("p1")],
     ["listPublicPages", () => listPublicPages()],
+    ["publishedPaths", () => publishedPaths()],
+    ["pageUpdatedAt", () => pageUpdatedAt("/")],
   ])("%s fails the build on a throttled read", async (_name, read) => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
     graphqlRequest.mockRejectedValue(throttled);
+    summaries.mockRejectedValue(throttled);
 
     await expect(read()).rejects.toBe(throttled);
   });
@@ -168,8 +200,10 @@ describe("the other page reads during next build (CMS-2268)", () => {
   it.each([
     ["getPageById", () => getPageById("p1"), null],
     ["listPublicPages", () => listPublicPages(), []],
+    ["pageUpdatedAt", () => pageUpdatedAt("/"), undefined],
   ])("%s degrades at runtime", async (_name, read, fallback) => {
     graphqlRequest.mockRejectedValue(throttled);
+    summaries.mockRejectedValue(throttled);
 
     await expect(read()).resolves.toEqual(fallback);
   });

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
+import { fetchAllCmssyPageSummaries } from "@cmssy/core";
 import { createCmssyClient } from "@cmssy/react";
 import type { CmssyPageData, CmssyPageSummary } from "@cmssy/react";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
@@ -10,7 +11,6 @@ import {
   PublicPageByIdDocument,
   PublicPageIdDocument,
   PublicPagesByTypeDocument,
-  PublicPagesDocument,
 } from "@/graphql/generated/graphql";
 import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
 import type { PageCustomField } from "@/lib/docs-ui";
@@ -112,14 +112,13 @@ async function fetchChildPages(
   return data?.public?.page?.byType?.items ?? [];
 }
 
+const readPublishedSummaries = cache(() =>
+  fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode() }),
+);
+
 export async function listPublicPages(): Promise<CmssyPageSummary[]> {
   try {
-    const data = await publicRequest(
-      PublicPagesDocument,
-      { workspaceSlug: cmssy.workspaceSlug },
-      "public pages",
-    );
-    return data.public.page.list;
+    return await readPublishedSummaries();
   } catch (error) {
     return degradeOutsideBuild<CmssyPageSummary[]>(error, [], "public pages");
   }
@@ -135,12 +134,8 @@ const readPageUpdatedAt = cache(async (): Promise<Map<string, string>> => {
   try {
     const pages = await unstable_cache(
       async () => {
-        const data = await publicRequest(
-          PublicPagesDocument,
-          { workspaceSlug: cmssy.workspaceSlug },
-          "page dates",
-        );
-        return data.public.page.list.map((page) => ({
+        const pages = await readPublishedSummaries();
+        return pages.map((page) => ({
           slug: page.slug,
           updatedAt: page.updatedAt,
         }));
@@ -148,11 +143,11 @@ const readPageUpdatedAt = cache(async (): Promise<Map<string, string>> => {
       ["cmssy-page-updated-at"],
       { tags: [CONTENT_TAG], revalidate: 3600 },
     )();
-    return new Map(
-      pages
-        .filter((page) => page.updatedAt)
-        .map((page) => [normalizeSlug(page.slug), page.updatedAt]),
-    );
+    const dates = new Map<string, string>();
+    for (const { slug, updatedAt } of pages) {
+      if (updatedAt) dates.set(normalizeSlug(slug), updatedAt);
+    }
+    return dates;
   } catch (error) {
     return degradeOutsideBuild(error, new Map<string, string>(), "page dates");
   }
@@ -179,13 +174,8 @@ export async function pageUpdatedAt(
  * ran uncached through all of v10. Let the build fail instead.
  */
 export async function publishedPaths(): Promise<{ path: string[] }[]> {
-  const data = await publicRequest(
-    PublicPagesDocument,
-    { workspaceSlug: cmssy.workspaceSlug },
-    "published paths",
-  );
-
-  return data.public.page.list
+  const pages = await readPublishedSummaries();
+  return pages
     .filter((page) => page.publishedAt)
     .map((page) => ({ path: (page.slug ?? "").split("/").filter(Boolean) }));
 }
