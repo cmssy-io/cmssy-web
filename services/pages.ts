@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
+import { CmssyGraphqlError, CmssyRequestError, fetchAllCmssyPageSummaries } from "@cmssy/core";
 import { createCmssyClient } from "@cmssy/react";
 import type { CmssyPageData, CmssyPageSummary } from "@cmssy/react";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
@@ -112,17 +113,51 @@ async function fetchChildPages(
   return data?.public?.page?.byType?.items ?? [];
 }
 
-export async function listPublicPages(): Promise<CmssyPageSummary[]> {
+function lacksPageWindows(error: unknown): boolean {
+  const unknownField = 'Cannot query field "listPage" on type "PublicPageQueries"';
+  if (error instanceof CmssyGraphqlError) {
+    return error.errors.length === 1 && !!error.errors[0]?.message?.startsWith(unknownField);
+  }
+  return error instanceof CmssyRequestError &&
+    error.status === 400 && error.message.includes(unknownField);
+}
+
+const readPublishedSummaries = cache(async (): Promise<CmssyPageSummary[]> => {
+  const read = () => fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode() });
+  let pages: CmssyPageSummary[];
   try {
-    const data = await publicRequest(
+    pages = await read();
+  } catch (error) {
+    if (!lacksPageWindows(error)) throw error;
+    const legacy = await publicRequest(
       PublicPagesDocument,
       { workspaceSlug: cmssy.workspaceSlug },
-      "public pages",
+      "legacy public pages",
     );
-    return data.public.page.list;
-  } catch (error) {
-    return degradeOutsideBuild<CmssyPageSummary[]>(error, [], "public pages");
+    const list = legacy?.public?.page?.list;
+    if (!Array.isArray(list)) throw new Error("Missing published page list");
+    return list;
   }
+  // Core 19.45.1 rejects empty continuations, so up to 100 results fit
+  // in one batch. For larger sets compare routes, ignoring dates and order.
+  if (pages.length <= 100) return pages;
+  const current = await read();
+  const byId = new Map(pages.map((page) => [page.id, page]));
+  if (
+    current.length !== pages.length ||
+    current.some(({ id, slug, publishedAt }) => {
+      const previous = byId.get(id);
+      return !previous || previous.slug !== slug || !!previous.publishedAt !== !!publishedAt;
+    })
+  ) {
+    throw new Error("Published pages changed during pagination. Retry the read.");
+  }
+  return current;
+});
+
+// A failed continuation must never become a successful empty sitemap.
+export async function listPublicPages(): Promise<CmssyPageSummary[]> {
+  return readPublishedSummaries();
 }
 
 /**
@@ -135,12 +170,8 @@ const readPageUpdatedAt = cache(async (): Promise<Map<string, string>> => {
   try {
     const pages = await unstable_cache(
       async () => {
-        const data = await publicRequest(
-          PublicPagesDocument,
-          { workspaceSlug: cmssy.workspaceSlug },
-          "page dates",
-        );
-        return data.public.page.list.map((page) => ({
+        const pages = await readPublishedSummaries();
+        return pages.map((page) => ({
           slug: page.slug,
           updatedAt: page.updatedAt,
         }));
@@ -148,11 +179,11 @@ const readPageUpdatedAt = cache(async (): Promise<Map<string, string>> => {
       ["cmssy-page-updated-at"],
       { tags: [CONTENT_TAG], revalidate: 3600 },
     )();
-    return new Map(
-      pages
-        .filter((page) => page.updatedAt)
-        .map((page) => [normalizeSlug(page.slug), page.updatedAt]),
-    );
+    const dates = new Map<string, string>();
+    for (const { slug, updatedAt } of pages) {
+      if (updatedAt) dates.set(normalizeSlug(slug), updatedAt);
+    }
+    return dates;
   } catch (error) {
     return degradeOutsideBuild(error, new Map<string, string>(), "page dates");
   }
@@ -169,23 +200,11 @@ export async function pageUpdatedAt(
   return (await readPageUpdatedAt()).get(normalizeSlug(slug));
 }
 
-/**
- * The paths to prerender.
- *
- * Deliberately not `listPublicPages`: at runtime that one degrades to an empty list, which
- * a sitemap survives and this does not. Zero params means the catch-all is
- * served on demand and cached by nothing - with a green build, a blank
- * Revalidate column, and no other warning. That is how every route on this site
- * ran uncached through all of v10. Let the build fail instead.
- */
+// A failed read must abort the build. Returning no paths would silently
+// disable prerendering for every route in the catch-all.
 export async function publishedPaths(): Promise<{ path: string[] }[]> {
-  const data = await publicRequest(
-    PublicPagesDocument,
-    { workspaceSlug: cmssy.workspaceSlug },
-    "published paths",
-  );
-
-  return data.public.page.list
+  const pages = await readPublishedSummaries();
+  return pages
     .filter((page) => page.publishedAt)
     .map((page) => ({ path: (page.slug ?? "").split("/").filter(Boolean) }));
 }
