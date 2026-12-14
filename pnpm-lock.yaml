@@ -4,13 +4,18 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@cmssy/cli@19.45.0>@cmssy/core': 19.45.1
+  '@cmssy/next@19.45.0>@cmssy/core': 19.45.1
+  '@cmssy/react@19.45.0>@cmssy/core': 19.45.1
+
 importers:
 
   .:
     dependencies:
       '@cmssy/core':
-        specifier: 19.45.0
-        version: 19.45.0
+        specifier: 19.45.1
+        version: 19.45.1
       '@cmssy/next':
         specifier: 19.45.0
         version: 19.45.0(@cmssy/react@19.45.0(react@19.2.7))(next@16.4.6(@babel/core@7.29.7)(@types/node@25.9.5)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -277,8 +282,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@cmssy/core@19.45.0':
-    resolution: {integrity: sha512-7A9/WHfEYJAYIlonr/Xc1AvcR47k8yN4zMEt41w3CNaafLAMi4WijSkqK+bZfP2W+PWaYhhbb7DiB/ON90xFjg==}
+  '@cmssy/core@19.45.1':
+    resolution: {integrity: sha512-Evc5ajy5F6BxpjN4zLt+oJB6zI3nAKylzFcgpk2WQv7ljDo9G0sNxt5/Czs+j+1xs1acDpq6vzI6Yh4+9w8OWg==}
     engines: {node: '>=20'}
 
   '@cmssy/eslint-plugin@19.45.0':
@@ -4111,10 +4116,10 @@ snapshots:
 
   '@cmssy/cli@19.45.0':
     dependencies:
-      '@cmssy/core': 19.45.0
+      '@cmssy/core': 19.45.1
       esbuild: 0.27.7
 
-  '@cmssy/core@19.45.0':
+  '@cmssy/core@19.45.1':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.4
@@ -4129,7 +4134,7 @@ snapshots:
 
   '@cmssy/next@19.45.0(@cmssy/react@19.45.0(react@19.2.7))(next@16.4.6(@babel/core@7.29.7)(@types/node@25.9.5)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
-      '@cmssy/core': 19.45.0
+      '@cmssy/core': 19.45.1
       '@cmssy/react': 19.45.0(react@19.2.7)
       '@cmssy/types': 0.78.0
       next: 16.4.6(@babel/core@7.29.7)(@types/node@25.9.5)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -4139,7 +4144,7 @@ snapshots:
 
   '@cmssy/react@19.45.0(react@19.2.7)':
     dependencies:
-      '@cmssy/core': 19.45.0
+      '@cmssy/core': 19.45.1
       '@cmssy/types': 0.78.0
       react: 19.2.7
 

@@ -192,6 +192,25 @@ describe("paginated published summaries (CMS-2479)", () => {
     await expect(publishedPaths()).rejects.toThrow(/changed/i);
   });
 
+  it("never prerenders the first 100 pages when a promised continuation disappears", async () => {
+    const core = await vi.importActual<typeof import("@cmssy/core")>("@cmssy/core");
+    const rows = Array.from({ length: 100 }, (_, i) => ({
+      id: String(i), slug: "/" + i, publishedAt: "2026-12-01", order: i,
+    }));
+    const response = (items: typeof rows, nextCursor: string | null) =>
+      Response.json({ data: { public: { page: {
+        listPage: { items, hasMore: !!nextCursor, nextCursor },
+      } } } });
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response(rows, "next"))
+      .mockResolvedValueOnce(response([], null));
+    summaries.mockImplementationOnce((config, options) =>
+      core.fetchAllCmssyPageSummaries(config, { ...options, fetch }),
+    );
+    await expect(publishedPaths()).rejects.toThrow(/empty continuation/i);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("does not risk a second request for exactly one full batch", async () => {
     const rows = Array.from({ length: 100 }, (_, i) => ({ id: String(i), slug: "/" + i }));
     summaries.mockResolvedValueOnce(rows).mockRejectedValueOnce(throttled);

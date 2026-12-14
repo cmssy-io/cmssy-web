@@ -4,3 +4,8 @@ allowBuilds:
   sharp: true
 autoInstallPeers: true
 strictDepBuilds: false
+# Keep the adapters on one Core while 19.45.1 rolls out.
+overrides:
+  "@cmssy/cli@19.45.0>@cmssy/core": "19.45.1"
+  "@cmssy/next@19.45.0>@cmssy/core": "19.45.1"
+  "@cmssy/react@19.45.0>@cmssy/core": "19.45.1"

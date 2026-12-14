@@ -138,8 +138,8 @@ const readPublishedSummaries = cache(async (): Promise<CmssyPageSummary[]> => {
     if (!Array.isArray(list)) throw new Error("Missing published page list");
     return list;
   }
-  // Core reads up to 100 rows per request. For larger sets, check route
-  // membership across scans. Neither edit dates nor display order define a route.
+  // Core 19.45.1 rejects empty continuations, so up to 100 results fit
+  // in one batch. For larger sets compare routes, ignoring dates and order.
   if (pages.length <= 100) return pages;
   const current = await read();
   const byId = new Map(pages.map((page) => [page.id, page]));

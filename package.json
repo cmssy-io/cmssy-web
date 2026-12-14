@@ -21,7 +21,7 @@
     "types": "cmssy types --out graphql/models.ts"
   },
   "dependencies": {
-    "@cmssy/core": "19.45.0",
+    "@cmssy/core": "19.45.1",
     "@cmssy/next": "19.45.0",
     "@cmssy/react": "19.45.0",
     "@graphql-typed-document-node/core": "^3.2.0",
