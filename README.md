@@ -2,12 +2,18 @@
 
 cmssy's own website (cmssy.com) - a headless Next.js (App Router) site that
 fetches **published** content from the cmssy public delivery API and renders it
-with local block components. Dogfoods the cmssy SDK; no `cmssy build`/publish
-step and no CLI.
+with local block components.
 
 ## Headless frontend
 
-Built on the `@cmssy/next` + `@cmssy/react` SDK (vendored in `vendor/`).
+Use a delivery backend with `public.page.listPage`. The sitemap, page dates and
+static paths follow cursors with `fetchAllCmssyPageSummaries`. Deploy the
+paginated schema before upgrading this site.
+
+Run `pnpm types` to refresh `cmssy/operations.graphql` and `cmssy/models.ts`
+in the SDK's default directory. The unused model declarations moved from
+`graphql/models.ts` and remain outside the TypeScript entry points. Run
+`pnpm codegen` after changing operations.
 
 ```bash
 pnpm install

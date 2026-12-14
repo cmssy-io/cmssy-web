@@ -174,7 +174,7 @@ describe("paginated published summaries (CMS-2479)", () => {
     expect(await pageUpdatedAt("/docs/100/")).toBe(rows[100].updatedAt);
     expect(summaries).toHaveBeenCalledWith(
       expect.objectContaining({ org: "cmssy", workspaceSlug: "cmssy" }),
-      expect.objectContaining({ retry: expect.anything() }),
+      expect.objectContaining({ retry: expect.anything(), verifyRoutes: true }),
     );
   });
 
@@ -184,9 +184,27 @@ describe("paginated published summaries (CMS-2479)", () => {
     expect(graphqlRequest).not.toHaveBeenCalled();
   });
 
+  async function mockScans(...scans: { id: string; slug: string; publishedAt?: string }[][]) {
+    const core = await vi.importActual<typeof import("@cmssy/core")>("@cmssy/core");
+    const fetch = vi.fn();
+    for (const scan of scans) {
+      for (let offset = 0; offset < scan.length; offset += 100) {
+        const items = scan.slice(offset, offset + 100).map((page, order) => ({
+          ...page, order: order + offset, updatedAt: null, publishedAt: page.publishedAt ?? null,
+        }));
+        const hasMore = offset + 100 < scan.length;
+        const listPage = { items, hasMore, nextCursor: hasMore ? "next" : null };
+        fetch.mockResolvedValueOnce(Response.json({ data: { public: { page: { listPage } } } }));
+      }
+    }
+    summaries.mockImplementationOnce((config, options) =>
+      core.fetchAllCmssyPageSummaries(config, { ...options, fetch }),
+    );
+  }
+
   it("rejects a torn multi-window read even if the second list has the same size", async () => {
     const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i), slug: "/" + i, publishedAt: "2026-12-01" }));
-    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce([
+    await mockScans(rows, [
       { id: "older-draft", slug: "/new" }, ...rows.slice(1),
     ]);
     await expect(publishedPaths()).rejects.toThrow(/changed/i);
@@ -203,12 +221,14 @@ describe("paginated published summaries (CMS-2479)", () => {
       } } } });
     const fetch = vi.fn()
       .mockResolvedValueOnce(response(rows, "next"))
+      .mockResolvedValueOnce(response([], null))
+      .mockResolvedValueOnce(response(rows, "next"))
       .mockResolvedValueOnce(response([], null));
     summaries.mockImplementationOnce((config, options) =>
       core.fetchAllCmssyPageSummaries(config, { ...options, fetch }),
     );
     await expect(publishedPaths()).rejects.toThrow(/empty continuation/i);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it("does not risk a second request for exactly one full batch", async () => {
@@ -223,7 +243,7 @@ describe("paginated published summaries (CMS-2479)", () => {
       id: String(i), slug: "/" + i, publishedAt: "2026-12-01",
     }));
     const current = [{ ...rows[100], publishedAt: "2026-12-14" }, ...rows.slice(0, 100)];
-    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce(current);
+    await mockScans(rows, current);
     const paths = await publishedPaths();
     expect(paths).toHaveLength(101);
     expect(paths[0]).toEqual({ path: ["100"] });
@@ -231,7 +251,7 @@ describe("paginated published summaries (CMS-2479)", () => {
 
   it("rejects a renamed route even if no IDs change", async () => {
     const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i), slug: "/" + i }));
-    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce([
+    await mockScans(rows, [
       { ...rows[0], slug: "/renamed" }, ...rows.slice(1),
     ]);
     await expect(listPublicPages()).rejects.toThrow(/changed/i);
@@ -247,18 +267,11 @@ describe("paginated published summaries (CMS-2479)", () => {
   it.each([
     new CmssyGraphqlError(unsupported, [{ message: unsupported }]),
     new CmssyRequestError("cmssy: request failed (400) - " + unsupported, 400),
-  ])("reads legacy summaries only on an explicit unknown field response", async (error) => {
-    const pages = [{ id: "p", slug: "/docs", publishedAt: "2026-12-01" }];
+  ])("requires the paginated schema even when the legacy field exists", async (error) => {
     summaries.mockRejectedValue(error);
-    graphqlRequest.mockResolvedValue({ public: { page: { list: pages } } });
-    expect(await listPublicPages()).toEqual(pages);
-    expect(graphqlRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ org: "cmssy" }),
-      expect.stringContaining("query PublicPages("),
-      { workspaceSlug: "cmssy" },
-      expect.objectContaining({ public: true }),
-      expect.any(String),
-    );
+    await expect(listPublicPages()).rejects.toBe(error);
+    await expect(publishedPaths()).rejects.toBe(error);
+    expect(graphqlRequest).not.toHaveBeenCalled();
   });
 
   it("does not fall back for unrelated schema or transport errors", async () => {
