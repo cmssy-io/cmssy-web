@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
-import { CmssyGraphqlError, CmssyRequestError, fetchAllCmssyPageSummaries } from "@cmssy/core";
+import { fetchAllCmssyPageSummaries } from "@cmssy/core";
 import { createCmssyClient } from "@cmssy/react";
 import type { CmssyPageData, CmssyPageSummary } from "@cmssy/react";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
@@ -11,7 +11,6 @@ import {
   PublicPageByIdDocument,
   PublicPageIdDocument,
   PublicPagesByTypeDocument,
-  PublicPagesDocument,
 } from "@/graphql/generated/graphql";
 import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
 import type { PageCustomField } from "@/lib/docs-ui";
@@ -113,47 +112,9 @@ async function fetchChildPages(
   return data?.public?.page?.byType?.items ?? [];
 }
 
-function lacksPageWindows(error: unknown): boolean {
-  const unknownField = 'Cannot query field "listPage" on type "PublicPageQueries"';
-  if (error instanceof CmssyGraphqlError) {
-    return error.errors.length === 1 && !!error.errors[0]?.message?.startsWith(unknownField);
-  }
-  return error instanceof CmssyRequestError &&
-    error.status === 400 && error.message.includes(unknownField);
-}
-
-const readPublishedSummaries = cache(async (): Promise<CmssyPageSummary[]> => {
-  const read = () => fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode() });
-  let pages: CmssyPageSummary[];
-  try {
-    pages = await read();
-  } catch (error) {
-    if (!lacksPageWindows(error)) throw error;
-    const legacy = await publicRequest(
-      PublicPagesDocument,
-      { workspaceSlug: cmssy.workspaceSlug },
-      "legacy public pages",
-    );
-    const list = legacy?.public?.page?.list;
-    if (!Array.isArray(list)) throw new Error("Missing published page list");
-    return list;
-  }
-  // Core 19.45.1 rejects empty continuations, so up to 100 results fit
-  // in one batch. For larger sets compare routes, ignoring dates and order.
-  if (pages.length <= 100) return pages;
-  const current = await read();
-  const byId = new Map(pages.map((page) => [page.id, page]));
-  if (
-    current.length !== pages.length ||
-    current.some(({ id, slug, publishedAt }) => {
-      const previous = byId.get(id);
-      return !previous || previous.slug !== slug || !!previous.publishedAt !== !!publishedAt;
-    })
-  ) {
-    throw new Error("Published pages changed during pagination. Retry the read.");
-  }
-  return current;
-});
+const readPublishedSummaries = cache(() =>
+  fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode(), verifyRoutes: true }),
+);
 
 // A failed continuation must never become a successful empty sitemap.
 export async function listPublicPages(): Promise<CmssyPageSummary[]> {
