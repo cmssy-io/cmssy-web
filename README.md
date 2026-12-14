@@ -12,7 +12,8 @@ paginated schema before upgrading this site.
 
 Run `pnpm types` to refresh `cmssy/operations.graphql` and `cmssy/models.ts`
 in the SDK's default directory. The unused model declarations moved from
-`graphql/models.ts`. Run `pnpm codegen` after changing operations.
+`graphql/models.ts` and remain outside the TypeScript entry points. Run
+`pnpm codegen` after changing operations.
 
 ```bash
 pnpm install
