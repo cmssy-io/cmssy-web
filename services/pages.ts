@@ -138,12 +138,21 @@ const readPublishedSummaries = cache(async (): Promise<CmssyPageSummary[]> => {
     if (!Array.isArray(list)) throw new Error("Missing published page list");
     return list;
   }
-  // With 100 or more rows a cursor can span multiple publication states.
-  // Two matching reads detect churn without assuming a cross-request snapshot.
-  if (pages.length >= 100 && JSON.stringify(pages) !== JSON.stringify(await read())) {
+  // Core reads up to 100 rows per request. For larger sets, check route
+  // membership across scans. Neither edit dates nor display order define a route.
+  if (pages.length <= 100) return pages;
+  const current = await read();
+  const byId = new Map(pages.map((page) => [page.id, page]));
+  if (
+    current.length !== pages.length ||
+    current.some(({ id, slug, publishedAt }) => {
+      const previous = byId.get(id);
+      return !previous || previous.slug !== slug || !!previous.publishedAt !== !!publishedAt;
+    })
+  ) {
     throw new Error("Published pages changed during pagination. Retry the read.");
   }
-  return pages;
+  return current;
 });
 
 // A failed continuation must never become a successful empty sitemap.
@@ -191,15 +200,8 @@ export async function pageUpdatedAt(
   return (await readPageUpdatedAt()).get(normalizeSlug(slug));
 }
 
-/**
- * The paths to prerender.
- *
- * Deliberately not `listPublicPages`: at runtime that one degrades to an empty list, which
- * a sitemap survives and this does not. Zero params means the catch-all is
- * served on demand and cached by nothing - with a green build, a blank
- * Revalidate column, and no other warning. That is how every route on this site
- * ran uncached through all of v10. Let the build fail instead.
- */
+// A failed read must abort the build. Returning no paths would silently
+// disable prerendering for every route in the catch-all.
 export async function publishedPaths(): Promise<{ path: string[] }[]> {
   const pages = await readPublishedSummaries();
   return pages

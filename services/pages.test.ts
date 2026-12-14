@@ -185,11 +185,37 @@ describe("paginated published summaries (CMS-2479)", () => {
   });
 
   it("rejects a torn multi-window read even if the second list has the same size", async () => {
-    const rows = Array.from({ length: 100 }, (_, i) => ({ id: String(i), slug: "/" + i }));
+    const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i), slug: "/" + i, publishedAt: "2026-12-01" }));
     summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce([
       { id: "older-draft", slug: "/new" }, ...rows.slice(1),
     ]);
     await expect(publishedPaths()).rejects.toThrow(/changed/i);
+  });
+
+  it("does not risk a second request for exactly one full batch", async () => {
+    const rows = Array.from({ length: 100 }, (_, i) => ({ id: String(i), slug: "/" + i }));
+    summaries.mockResolvedValueOnce(rows).mockRejectedValueOnce(throttled);
+    expect(await listPublicPages()).toEqual(rows);
+    expect(summaries).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a republish and editor reorder when the routes remain the same", async () => {
+    const rows = Array.from({ length: 101 }, (_, i) => ({
+      id: String(i), slug: "/" + i, publishedAt: "2026-12-01",
+    }));
+    const current = [{ ...rows[100], publishedAt: "2026-12-14" }, ...rows.slice(0, 100)];
+    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce(current);
+    const paths = await publishedPaths();
+    expect(paths).toHaveLength(101);
+    expect(paths[0]).toEqual({ path: ["100"] });
+  });
+
+  it("rejects a renamed route even if no IDs change", async () => {
+    const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i), slug: "/" + i }));
+    summaries.mockResolvedValueOnce(rows).mockResolvedValueOnce([
+      { ...rows[0], slug: "/renamed" }, ...rows.slice(1),
+    ]);
+    await expect(listPublicPages()).rejects.toThrow(/changed/i);
   });
 
   it("skips the consistency read when all pages fit in a single short batch", async () => {
