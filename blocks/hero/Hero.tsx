@@ -1,5 +1,6 @@
 import type { BlockProps } from "@cmssy/react";
 import HeroTwo from "../hero-2/HeroTwo";
+import { ActionLink } from "@/components/action-link";
 import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
@@ -59,12 +60,10 @@ export default function Hero({
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             {primaryButtonText && primaryButtonUrl ? (
-              <CmssyLink
+              <ActionLink
                 href={primaryButtonUrl}
-                className="rounded-lg bg-elektryk px-6 py-3 text-body font-semibold text-ink transition-colors hover:bg-elektryk/85"
-              >
-                {primaryButtonText}
-              </CmssyLink>
+                label={primaryButtonText.replace(/\s*[→↗]\s*$/u, "")}
+              />
             ) : null}
             {secondaryButtonText && secondaryButtonUrl ? (
               <CmssyLink

@@ -5,13 +5,19 @@ export function ActionLink({
   href,
   label,
   compact = false,
+  className,
 }: {
   href: string;
   label: string;
   compact?: boolean;
+  className?: string;
 }) {
   return (
-    <CmssyLink href={href} className={styles.action} data-compact={compact}>
+    <CmssyLink
+      href={href}
+      className={[styles.action, className].filter(Boolean).join(" ")}
+      data-compact={compact}
+    >
       {label}
       <svg
         aria-hidden="true"
