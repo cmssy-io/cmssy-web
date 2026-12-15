@@ -176,7 +176,7 @@ interface HeaderProps {
   style?: BlockStyle;
 }
 
-function EditorPreview() {
+function EditorPreview({ src, poster }: { src?: string; poster?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const progress = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -224,7 +224,10 @@ function EditorPreview() {
       stop();
       player.pause();
     };
-  }, []);
+  }, [src]);
+  if (!src) {
+    return poster ? <Image src={poster} alt="" fill unoptimized className="object-cover object-left-top" /> : null;
+  }
   return (
     <>
       <video
@@ -234,8 +237,8 @@ function EditorPreview() {
         playsInline
         loop
         preload="none"
-        poster="/machtec-editor.webp"
-        src="/machtec-editor.mp4"
+        poster={poster}
+        src={src}
       />
       <span className={styles.progress} aria-hidden="true">
         <span ref={progress} />
@@ -759,7 +762,10 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                               }
                             >
                               <div>
-                                <EditorPreview />
+                                <EditorPreview
+                                  src={mediaUrl(content.editorVideo) || undefined}
+                                  poster={mediaUrl(content.editorPoster) || undefined}
+                                />
                               </div>
                               <span>
                                 {preview.label} <span>{content.uiDemoName}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useId, useState } from "react";
 import { Code2, Layers } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
@@ -69,10 +70,11 @@ export function AudiencePreview({ cards, poster, video, controls }: {
                 <CodeSnippet code={card.code} className="text-sm leading-8 xl:text-base" />
               </ScrollHint>
             </div>
-          ) : (
+          ) : video ? (
             <DocsClip
-              mp4={video || "/ardel-editor.mp4"}
-              poster={poster || (video ? undefined : "/ardel-editor.webp")}
+              key={video}
+              mp4={video}
+              poster={poster}
               label={alt}
               fullscreenLabel={controls.controlFullscreen}
               exitLabel={controls.controlExit}
@@ -80,7 +82,11 @@ export function AudiencePreview({ cards, poster, video, controls }: {
               pauseLabel={controls.controlPause ?? ""}
               className="aspect-[3/2] w-full bg-ink object-contain"
             />
-          )}
+          ) : poster ? (
+            <div className="relative aspect-[3/2] bg-ink">
+              <Image src={poster} alt={alt} fill unoptimized className="object-contain" />
+            </div>
+          ) : null}
         </div>
         {caption && <figcaption className="mt-4 text-sm text-muted-foreground">{caption}</figcaption>}
       </figure>

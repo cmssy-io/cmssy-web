@@ -130,6 +130,8 @@ localized: false,
   uiLight: fields.text({ label: "Switch to light theme", localized: true }),
   uiDark: fields.text({ label: "Switch to dark theme", localized: true }),
   uiLanguage: fields.text({ label: "Language switcher", localized: true, showWhen: { field: "showLanguageSwitcher", equals: true } }),
+  editorPoster: fields.media({ label: "Editor screenshot or video poster" }),
+  editorVideo: fields.media({ label: "Editor recording (MP4)" }),
   uiDemoName: fields.text({ label: "Preview name", localized: true }),
   uiDismiss: fields.text({ label: "Dismiss announcement", localized: true, showWhen: { field: "showAnnouncement", equals: true } }),
 };
