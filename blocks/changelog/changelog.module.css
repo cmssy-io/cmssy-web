@@ -14,23 +14,42 @@
 .badge::before {content:"";width:1.7rem;height:2px;background:var(--elektryk-500)}
 .lead {font-size:var(--font-lead-clamp);line-height:1.5;margin-top:1.3rem;max-width:38ch;color:var(--muted-foreground)}
 .chart {min-width:0}
-.chart figcaption,.chart a {display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.chart figcaption,.destination {display:flex;align-items:center;justify-content:space-between;gap:.65rem}
 .chart figcaption {color:var(--muted-foreground);flex-wrap:wrap}
 .chart figcaption span {color:var(--accent)}
-.plot {position:relative;height:clamp(7.5rem,10vw,11rem);margin-block:1.15rem .55rem;border-bottom:1px solid var(--border);
-  background:radial-gradient(circle,var(--border) 1px,transparent 1px) center bottom/13px 13px}
-.plot input {position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;opacity:0}
-.plot:focus-within {outline:2px solid var(--accent);outline-offset:5px}
-.bars {position:absolute;inset:0;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:clamp(2px,.3vw,6px)}
-.bars span {display:flex;flex-direction:column-reverse;height:100%;flex:1;gap:2px;transform-origin:bottom}
-.bars i {border-radius:2px;background:color-mix(in srgb,var(--elektryk-500) 38%,var(--background));transition:background .16s}
-.bars i:last-child {background:color-mix(in srgb,var(--elektryk-500) 65%,var(--background))}
-.bars [data-current=true] i {background:var(--elektryk-500);box-shadow:0 0 12px #00a8f044}
-.bars [data-current=true] i:last-child {background:#74dcff}
-.axis {display:flex;justify-content:space-between;font:400 .77rem var(--font-mono);color:var(--muted-foreground)}
-.chart a {font-weight:500;min-height:3rem;line-height:1.3}
+.plot {
+  position:relative; isolation:isolate; display:grid;place-items:center;
+  container-type:inline-size; padding-block:1.55rem 2.2rem;
+}
+.plot::before {
+  content:"";position:absolute;inset:-12% 0;z-index:-1;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 25%,transparent) 1px,transparent 1.3px) center/15px 15px;
+  mask-image:radial-gradient(ellipse,#000 40%,transparent 73%);
+}
+.board {
+  display:grid;width:90%;grid-template-columns:repeat(9,minmax(0,1fr));gap:1.1cqw;
+  transform:rotateX(42deg) rotateZ(-11deg);
+  transform-style:preserve-3d;
+}
+.keycap {
+  position:relative;display:grid;place-items:center;aspect-ratio:1.05;
+  color:#2a475f;border-radius:1.8cqw;
+  background:linear-gradient(145deg,#fff,#d5e4f2);
+  box-shadow:inset 0 1px 2px white,0 .5cqw #a9c1d6,0 1.1cqw #849fb9,0 1.8cqw 2cqw #09264744;
+  font:600 2.45cqw var(--font-mono);letter-spacing:-.06em;
+}
+:global(html[data-theme="dark"]) .keycap {
+  color:#c6def2;background:linear-gradient(150deg,#32465e,#192839);
+  box-shadow:inset 0 1px 2px #84a1bc80,0 .5cqw #132132,0 1.1cqw #0d1826,0 1.8cqw 2cqw #0009;
+}
+.board .keycap[data-current=true] {
+  background:linear-gradient(145deg,#54e8ff,#0098ed);color:#08243e;transform:translateZ(1.6cqw);
+  box-shadow:inset 0 2px 2px #aeffff,0 .55cqw #0085dd,0 1.2cqw #0062b8,0 2.1cqw #03498a,0 2cqw 4cqw #0099ff77;
+}
+.keycap:active {translate:0 .6cqw}
+.destination {font-weight:500;min-height:3rem;line-height:1.3}
 .chart a svg,.foot svg,.search svg {flex:none}
-.chart a:hover,.foot a:hover,.follow a:hover,.empty button {color:var(--accent)}
+.destination:hover,.foot a:hover,.follow a:hover,.empty button {color:var(--accent)}
 .body {grid-template-columns:minmax(15rem,25%) minmax(0,1fr);align-items:start;border-top:1px solid var(--border);padding-top:2.7rem}
 .tools {position:sticky;top:6rem;min-width:0}
 .search {display:flex;align-items:center;gap:.65rem;border:1px solid var(--border);padding-inline:.85rem;height:3rem;border-radius:.75rem;color:var(--muted-foreground)}
@@ -47,6 +66,7 @@
 .follow a,.foot a {display:inline-flex;align-items:center;gap:.35rem;color:var(--foreground);font-weight:500}
 .release {position:relative;border-left:1px solid var(--border);padding-left:clamp(1.6rem,3vw,3rem);scroll-margin-top:6.5rem}
 .release:last-child {border-color:transparent}
+.release:target h2 {color:var(--accent)}
 .release::before {content:"";position:absolute;top:.35rem;left:-.38rem;width:.7rem;height:.7rem;border-radius:3px;background:var(--muted-foreground);box-shadow:0 0 0 5px var(--background)}
 .release:has(details[open])::before {background:var(--elektryk-500);box-shadow:0 0 0 5px var(--background),0 0 0 6px var(--elektryk-500)}
 .release details {padding-bottom:2.5rem}
@@ -78,7 +98,7 @@
   .entries {margin-left:.65rem}
   .meta {font-size:.75rem;gap:.35rem .7rem}
   .release summary {padding-right:1.65rem}
-  .chart a {font-size:.94rem}
+  .destination {font-size:.94rem}
 }
 @media(max-width:420px) {
   .filters svg {display:none}
@@ -86,10 +106,30 @@
   .notes li {padding-left:1rem}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .bars span {animation:rise .52s cubic-bezier(.15,.7,.25,1) backwards}
+  .keycap {animation:rise .45s cubic-bezier(.15,.7,.25,1) backwards;transition:transform .19s,box-shadow .19s}
   .chevron {transition:transform .24s}
   .release details[open] .notes {animation:enter .25s ease-out}
 }
-@media(prefers-reduced-motion:reduce) {.bars i {transition:none}}
-@keyframes rise {from {transform:scaleY(.04);opacity:.2}}
+
+@keyframes rise {from {translate:0 -1.2rem;opacity:0}}
 @keyframes enter {from {opacity:0;transform:translateY(-5px)}}
+
+.entries {position:relative}
+.entries::before {content:"";position:absolute;top:0;left:0;width:2px;height:var(--read,0px);background:var(--elektryk-500);z-index:1;pointer-events:none}
+.release::before {z-index:2}
+@media(max-width:550px) {
+  .board {grid-template-columns:repeat(6,minmax(0,1fr));gap:1.7cqw;transform:rotateX(29deg) rotateZ(-8deg)}
+  .keycap {font-size:3.5cqw}
+  .plot {padding-block:.8rem 1.1rem}
+  .chart figcaption {font-size:.77rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  @supports (interpolate-size:allow-keywords) {
+    .release details::details-content {
+      interpolate-size:allow-keywords;
+      height:0;overflow:clip;
+      transition:height .32s ease,content-visibility .32s allow-discrete;
+    }
+    .release details[open]::details-content {height:auto}
+  }
+}

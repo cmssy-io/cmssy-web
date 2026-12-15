@@ -7,6 +7,7 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import type { changelogProps } from "./block";
+import { RecordDemo } from "./RecordDemo";
 import css from "./changelog.module.css";
 
 const categories = [
@@ -24,7 +25,7 @@ export default function Changelog({ content, context }: BlockProps<typeof change
   const [filter, setFilter] = useState("");
   const [preview, setPreview] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const chartLink = useRef<HTMLAnchorElement>(null);
+  const rail = useRef<HTMLOListElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const terms = normalize(query.trim()).split(/\s+/);
   const matches = entries.filter(entry => {
@@ -34,7 +35,32 @@ export default function Changelog({ content, context }: BlockProps<typeof change
   });
   const results = matches.filter(entry => !filter || entry.type === filter);
   const active = entries[preview] ?? entries[0];
-  const max = Math.max(1, ...entries.map(entry => entry.changes?.length ?? 0));
+  useEffect(() => {
+    const node = rail.current;
+    if (!node) return;
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const distance = Math.min(rect.height, Math.max(0, window.innerHeight * .42 - rect.top));
+      node.style.setProperty("--read", distance + "px");
+    }
+    function update() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const reset = useCallback(() => {
     setQuery("");
@@ -43,7 +69,7 @@ export default function Changelog({ content, context }: BlockProps<typeof change
 
   const jump = useCallback((id: string) => {
     reset();
-    setExpanded(old => ({ ...old, [id]: true }));
+    setExpanded(old => old[id] ? old : ({ ...old, [id]: true }));
     requestAnimationFrame(() => {
       const row = document.getElementById(id);
       row?.scrollIntoView({ block: "start" });
@@ -79,36 +105,36 @@ export default function Changelog({ content, context }: BlockProps<typeof change
           {active && <figure className={css.chart}>
             <figcaption>
               {content.chartLabel}
-              <span>v{active.version} · {active.changes?.length ?? 0}</span>
+              <span>v{active.version} · {active.date}</span>
             </figcaption>
             <div className={css.plot}>
-              <div aria-hidden="true" className={css.bars}>
-                {entries.map((entry, index) => (
-                  <span key={index} data-current={entry === active}
-                    style={{ animationDelay: Math.min(34, entries.length - index) * 12 + "ms" }}>
-                    {(entry.changes ?? []).map((_, i) => <i key={i} style={{height: `calc(${100 / max}% - 2px)`}} />)}
-                  </span>
-                ))}
+              <div className={css.board}>
+                {entries.map((entry, index) => {
+                  const id = anchor(entry.version);
+                  return (
+                    <a key={id} href={"#" + id} className={css.keycap}
+                      aria-label={`v${entry.version} · ${entry.title}`}
+                      data-current={entry === active}
+                      tabIndex={entry === active ? 0 : -1}
+                      style={{ animationDelay: Math.min(34, entries.length - index) * 13 + "ms" }}
+                      onMouseEnter={event => { if (!event.currentTarget.parentElement?.matches(":focus-within")) setPreview(index); }}
+                      onFocus={() => setPreview(index)}
+                      onClick={() => { if (location.hash === "#" + id) jump(id); }}
+                      onKeyDown={event => {
+                        const columns = getComputedStyle(event.currentTarget.parentElement!).gridTemplateColumns.split(" ").length;
+                        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
+                        if (!step) return;
+                        event.preventDefault();
+                        const target = event.currentTarget.parentElement?.children[index + step];
+                        if (target instanceof HTMLElement) target.focus();
+                      }}>
+                      <span>{entry.version?.replace(/^(\d+\.\d+)\.0$/, "$1")}</span>
+                    </a>
+                  );
+                })}
               </div>
-              <input aria-label={content.chartLabel} type="range" min={0} max={entries.length - 1}
-                value={entries.length - 1 - entries.indexOf(active)}
-                aria-valuetext={`v${active.version} · ${active.title}`}
-                onChange={event => setPreview(entries.length - 1 - event.currentTarget.valueAsNumber)}
-                onPointerMove={event => {
-                  if (event.pointerType !== "mouse") return;
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  const position = Math.floor((event.clientX - rect.left) / rect.width * entries.length);
-                  setPreview(Math.max(0, Math.min(entries.length - 1, entries.length - 1 - position)));
-                }}
-                onKeyDown={event => {
-                  if (event.key === "Enter") chartLink.current?.click();
-                }} />
             </div>
-            <div className={css.axis} aria-hidden="true">
-              {entries.length > 1 && <span>v{entries[entries.length - 1].version}</span>}
-              <span>v{entries[0].version}</span>
-            </div>
-            <a ref={chartLink} href={"#" + anchor(active.version)}
+            <a className={css.destination} href={"#" + anchor(active.version)}
               onClick={() => { if (location.hash === "#" + anchor(active.version)) jump(anchor(active.version)); }}>
               <span>{active.title}</span><ArrowDownRight size={18} aria-hidden />
             </a>
@@ -145,7 +171,7 @@ export default function Changelog({ content, context }: BlockProps<typeof change
               <p>{content.emptyLabel}</p>
               <button onClick={() => {reset(); search.current?.focus();}}>{content.resetLabel}</button>
             </div>}
-            <ol className={css.entries}>
+            <ol ref={rail} className={css.entries}>
               {results.map((entry, index) => {
                 const id = anchor(entry.version);
                 const latest = entry === entries[0];
@@ -167,6 +193,8 @@ export default function Changelog({ content, context }: BlockProps<typeof change
                         <ChevronDown className={css.chevron} size={21} aria-hidden />
                       </summary>
                       <div className={css.notes}>
+                        {content.recordDemo?.version === entry.version && content.recordDemo?.before && content.recordDemo.after &&
+                          <RecordDemo key={content.recordDemo.before + content.recordDemo.after} demo={content.recordDemo} />}
                         <ul>
                           {(entry.changes ?? []).map((change, i) => <li key={i}>
                             {change.link ? <CmssyLink href={change.link}>{change.text}</CmssyLink> : change.text}

@@ -13,6 +13,18 @@ export const changelogProps = {
     emptyLabel: fields.text({ label: "No matches" }),
     chartLabel: fields.text({ label: "Chart caption" }),
     linkLabel: fields.text({ label: "Release permalink" }),
+    recordDemo: fields.object({
+      label: "Live record preview",
+      itemSchema: {
+        version: fields.text({ label: "Attach to version" }),
+        preview: fields.text({ label: "Cover label" }),
+        record: fields.text({ label: "Record type" }),
+        field: fields.text({ label: "Field label" }),
+        before: fields.text({ label: "Initial title" }),
+        after: fields.text({ label: "Updated title" }),
+        replay: fields.text({ label: "Replay button" }),
+      },
+    }),
     "entries": fields.repeater({ label: "Changelog Entries", itemSchema: {
       "version": fields.text({ label: "Version", required: true }),
       "date": fields.text({ label: "Date", required: true }),
