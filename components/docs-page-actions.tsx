@@ -42,7 +42,7 @@ export function DocsPageActions({ slug, ui }: { slug: string; ui: DocsUi }) {
     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-small text-muted-foreground transition-colors hover:border-primary hover:text-foreground";
 
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex flex-wrap justify-start gap-2">
       {ui.copyPage ? (
         <button
           type="button"

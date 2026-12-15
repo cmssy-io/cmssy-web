@@ -1,0 +1,6 @@
+@media (width < 40rem) {
+  .body :global(.cb) pre {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+}

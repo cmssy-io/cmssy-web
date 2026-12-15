@@ -1,3 +1,5 @@
+import { FrameworkLink, QuickStart } from "./QuickStart";
+import css from "./start.module.css";
 import { ArrowRight, FileText } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
@@ -71,120 +73,29 @@ export default function DocsHero({
 
     return (
       <section className={bgClasses[variant]}>
-        <Container className="py-10 lg:py-14">
-          <div className="max-w-[44rem]">
-            {heading && (
-              <BlockHeading
-                block="docs-hero"
-                content={rawContent}
-                context={context}
-                fallback="h1"
-                className="docs-title"
-              >
-                <Highlighted text={heading} word={highlight} />
-              </BlockHeading>
-            )}
-            {description && <p className="docs-lead mt-4">{description}</p>}
-            {showSearch && searchPlaceholder && (
-              <div className="mt-6 max-w-md">
-                <DocsSearchTrigger placeholder={searchPlaceholder} />
+        <Container className={css.layout}>
+          <div className={css.intro}>
+            {heading && <BlockHeading block="docs-hero" content={rawContent} context={context}
+              fallback="h1" className={css.heading}>
+              <Highlighted text={heading} word={highlight}/>
+            </BlockHeading>}
+            {description && <p className={css.description}>{description}</p>}
+            {showSearch && searchPlaceholder && <DocsSearchTrigger placeholder={searchPlaceholder}/>}
+            {quickLinks.length > 0 && <div className={css.frameworks}>
+              {quickLinksHeading && <h2>{quickLinksHeading}</h2>}
+              {quickLinksDescription && <p>{quickLinksDescription}</p>}
+              <div>
+                {quickLinks.map(link => <FrameworkLink key={link.title} title={link.title} href={link.url}>
+                  <span>{link.title}{link.description && <small>{link.description}</small>}</span>
+                  <ArrowRight size={16} aria-hidden/>
+                </FrameworkLink>)}
               </div>
-            )}
+              {quickLinksMoreLabel && quickLinksMoreUrl &&
+                <CmssyLink href={quickLinksMoreUrl}>{quickLinksMoreLabel}<ArrowRight size={15} aria-hidden/></CmssyLink>}
+            </div>}
           </div>
-          <AgentPrompt html={data?.promptHtml} className="mt-6" />
-
-          {paths.length > 0 && (
-            <div className="mt-10 grid gap-4 lg:grid-cols-3">
-              {paths.map((path, index) => {
-                const html = data?.pathsHtml?.[index];
-                const command = path.commands[path.runners[0] ?? ""] ?? "";
-                return (
-                  <div
-                    key={path.label || index}
-                    className={`docs-path flex min-w-0 flex-col rounded-lg border bg-card p-5 ${
-                      index === 0 ? "border-primary/60" : "border-border"
-                    }`}
-                  >
-                    {path.label && (
-                      <h2 className="font-heading text-lg font-semibold text-foreground">
-                        {path.label}
-                      </h2>
-                    )}
-                    {html ? (
-                      <div
-                        className="mt-3"
-                        dangerouslySetInnerHTML={{ __html: html }}
-                      />
-                    ) : (
-                      <pre className="mt-3 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm">
-                        <code>{command}</code>
-                      </pre>
-                    )}
-                    {path.note && (
-                      <p className="mt-3 text-[15px] leading-relaxed text-foreground/80">
-                        {path.note}
-                      </p>
-                    )}
-                    {path.noteLabel && path.noteUrl && (
-                      <CmssyLink
-                        href={path.noteUrl}
-                        className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-primary hover:underline"
-                      >
-                        {path.noteLabel}
-                        <ArrowRight aria-hidden="true" className="size-3.5" />
-                      </CmssyLink>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {quickLinks.length > 0 && (
-            <div className="mt-12">
-              {quickLinksHeading && (
-                <h2 className="font-heading text-xl font-semibold text-foreground">
-                  {quickLinksHeading}
-                </h2>
-              )}
-              {quickLinksDescription && (
-                <p className="mt-1 max-w-[44rem] text-[15px] text-foreground/80">
-                  {quickLinksDescription}
-                </p>
-              )}
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {quickLinks.map((link, index) => (
-                  <CmssyLink
-                    key={index}
-                    href={link.url}
-                    className="group docs-tile flex flex-col gap-1 rounded-lg border border-border bg-card p-4"
-                  >
-                    <span className="flex items-center justify-between gap-2 font-heading font-semibold text-foreground">
-                      <span className="min-w-0">{link.title}</span>
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-muted-foreground transition-[color,translate] duration-[160ms] motion-reduce:transition-none group-hover:text-primary motion-safe:group-hover:translate-x-0.5"
-                      />
-                    </span>
-                    {link.description && (
-                      <span className="text-small text-muted-foreground">
-                        {link.description}
-                      </span>
-                    )}
-                  </CmssyLink>
-                ))}
-              </div>
-              {quickLinksMoreLabel && quickLinksMoreUrl && (
-                <CmssyLink
-                  href={quickLinksMoreUrl}
-                  className="mt-4 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {quickLinksMoreLabel}
-                  <ArrowRight aria-hidden="true" className="size-3.5" />
-                </CmssyLink>
-              )}
-            </div>
-          )}
+          <QuickStart paths={paths} html={data?.pathsHtml} promptLabel={content.agentPromptLabel}
+            prompt={data?.promptHtml ? <AgentPrompt html={data.promptHtml}/> : null}/>
         </Container>
       </section>
     );

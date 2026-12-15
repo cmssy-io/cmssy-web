@@ -24,7 +24,7 @@ export function DocsPrevNext({
     <Container className="pb-12">
       <nav
         aria-label={ui.navLabel}
-        className="grid grid-cols-2 gap-4 border-t pt-8"
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t pt-8"
       >
         {prev ? (
           <CmssyLink
@@ -40,12 +40,12 @@ export function DocsPrevNext({
             </span>
           </CmssyLink>
         ) : (
-          <div />
+          <div className="hidden sm:block" />
         )}
         {next && (
           <CmssyLink
             href={next.slug}
-            className="group docs-tile flex flex-col items-end rounded-2xl border p-4"
+            className="group docs-tile flex flex-col items-end text-right rounded-2xl border p-4"
           >
             <span className="mb-1 flex items-center gap-1 text-small text-muted-foreground">
               {ui.next}

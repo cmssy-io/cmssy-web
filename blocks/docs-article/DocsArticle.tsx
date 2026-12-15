@@ -1,3 +1,4 @@
+import guide from "./guide.module.css";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { CodeBlockCopy } from "@/components/code-block-copy";
 import type { Reading } from "@/lib/blog-reading";
@@ -79,7 +80,7 @@ export default function DocsArticle({
   }
 
   return (
-    <Container className="py-6 flex gap-8 lg:py-12">
+    <Container className="py-6 flex gap-8 lg:py-8">
       {/* Main Content */}
       <article className="min-w-0 max-w-3xl flex-1">
         {/* Header */}
@@ -100,9 +101,19 @@ export default function DocsArticle({
           )}
         </header>
 
+        {showToc && tocTitle && rendered.items.length >= MIN_TOC_ITEMS && (
+          <details className="mb-8 rounded-xl border px-4 xl:hidden">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">{tocTitle}</summary>
+            <nav aria-label={tocTitle} className="pb-3">
+              {rendered.items.map(item => (
+                <a key={item.id} href={`#${item.id}`} className="block border-l px-3 py-2 text-sm text-muted-foreground hover:text-primary">{item.text}</a>
+              ))}
+            </nav>
+          </details>
+        )}
         {/* Content */}
         <div
-          className="prose docs-prose max-w-none
+          className={`${guide.body} prose docs-prose max-w-none [overflow-wrap:anywhere] [&_pre]:[overflow-wrap:normal] [&_th]:min-w-32 [&_td]:min-w-32 [&_th]:bg-muted [&_th]:p-3 [&_td]:p-3 [&_.docs-table]:border
             prose-headings:scroll-mt-[calc(var(--site-chrome,4rem)+var(--docs-area-tabs,0px)+1rem)]
             prose-headings:font-heading
             prose-h2:font-semibold prose-h2:mt-12 prose-h2:mb-4
@@ -110,7 +121,7 @@ export default function DocsArticle({
             prose-a:text-primary prose-a:no-underline prose-a:hover:underline
             prose-li:marker:text-primary
             [&_.docs-table]:overflow-x-auto [&_.docs-table]:rounded-md [&_.docs-table>table]:my-0 [&_.docs-table]:my-6
-          "
+          `}
           dangerouslySetInnerHTML={{ __html: rendered.html }}
         />
 

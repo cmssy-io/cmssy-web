@@ -58,6 +58,8 @@ export default function DocsTabs({
           copiedLabel={content.copiedLabel} manualLabel={content.noPermissionLabel} />
       )}
       <div
+        id={syncKey === "framework" && context?.page?.slug === "/docs/start/installation" ? "framework" : undefined}
+        style={{ scrollMarginTop: "calc(var(--site-chrome,4rem) + 4rem)" }}
         className={
           variant === "bordered" ? "rounded-lg border overflow-hidden" : ""
         }

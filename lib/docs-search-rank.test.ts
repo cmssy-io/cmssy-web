@@ -211,3 +211,15 @@ describe("snippetFor", () => {
     expect(snippetFor("nothing here", ["absent"])).toBeUndefined();
   });
 });
+
+describe("localized docs search", () => {
+  const page = { slug: "/docs/content", label: "Treść", section: "Pola" };
+  it("finds Polish words without diacritics in the heading or body", () => {
+    const bodies = new Map([[page.slug, "Źródło danych może być zewnętrzne."]]);
+    expect(rankMatches([page], bodies, "tresc zrodlo")[0]?.snippet).toContain("Źródło");
+    expect(rankMatches([page], bodies, "pola tresc")[0]?.slug).toBe(page.slug);
+  });
+  it("keeps all terms required when matching across fields", () => {
+    expect(rankMatches([page], new Map(), "tresc brak")).toEqual([]);
+  });
+});

@@ -4,13 +4,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { trapModal } from "@/lib/modal-focus";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { CornerDownLeft, LoaderCircle, Search, X } from "lucide-react";
 import { useCmssyLocale } from "@/components/cmssy-locale";
 import { localizeHref } from "@cmssy/core";
 import type { DocsUi } from "@/lib/docs-ui";
 import {
   rankMatches,
   type DocsSearchBody,
+  type DocsSearchHit,
   type DocsSearchItem,
 } from "@/lib/docs-search-rank";
 
@@ -34,7 +35,10 @@ function fetchBodyIndex(locale: string | undefined): Promise<BodyIndex> {
     : "/api/docs-search";
 
   const request = fetch(url)
-    .then((response) => (response.ok ? response.json() : null))
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    })
     .then((payload: { entries?: DocsSearchBody[] } | null) =>
       payload?.entries
         ? new Map(payload.entries.map((entry) => [entry.slug, entry.body]))
@@ -50,21 +54,21 @@ function fetchBodyIndex(locale: string | undefined): Promise<BodyIndex> {
   return request;
 }
 
-function useBodyIndex(open: boolean, locale: string | undefined): BodyIndex {
-  const [bodies, setBodies] = useState<BodyIndex>(EMPTY_BODIES);
+function useBodyIndex(open: boolean, locale: string | undefined) {
+  const [loaded, setLoaded] = useState<{ locale?: string; index: BodyIndex }>();
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     fetchBodyIndex(locale).then((index) => {
-      if (!cancelled) setBodies(index);
+      if (!cancelled) setLoaded({ locale, index });
     });
     return () => {
       cancelled = true;
     };
   }, [open, locale]);
 
-  return bodies;
+  return loaded?.locale === locale ? loaded?.index : undefined;
 }
 
 /**
@@ -74,11 +78,13 @@ function useBodyIndex(open: boolean, locale: string | undefined): BodyIndex {
  */
 export function DocsSearch({
   items,
+  areas,
   label,
   ui,
   compact = false,
 }: {
   items: DocsSearchItem[];
+  areas: { slug: string }[];
   /** The section's own name, for the dialog's accessible name. */
   label: string;
   ui: DocsUi;
@@ -93,14 +99,17 @@ export function DocsSearch({
   const router = useRouter();
   const locale = useCmssyLocale();
   const bodies = useBodyIndex(open, locale?.current);
-  const matches = useMemo(
-    () => rankMatches(items, bodies, query),
-    [items, bodies, query],
+  const matches = useMemo<DocsSearchHit[]>(
+    () => query.trim()
+      ? rankMatches(items, bodies ?? EMPTY_BODIES, query)
+      : items.filter(item => areas.some(area => area.slug === item.slug)),
+    [items, areas, bodies, query],
   );
 
   const go = useCallback(
     (slug: string) => {
       setOpen(false);
+      setActive(0);
       setQuery("");
       router.push(locale ? localizeHref(slug, locale) : slug);
     },
@@ -126,7 +135,7 @@ export function DocsSearch({
           target.isContentEditable);
       if (
         !open &&
-        !typing &&
+        !typing && !document.querySelector("dialog[open]") &&
         (event.key === "/" ||
           (event.key === "k" && (event.metaKey || event.ctrlKey)))
       ) {
@@ -144,7 +153,10 @@ export function DocsSearch({
     return trapModal(dialogRef.current, inputRef.current);
   }, [open]);
 
-  useEffect(() => setActive(0), [query]);
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({block:"nearest"});
+  }, [open, listId, active, query]);
 
   return (
     <>
@@ -172,12 +184,13 @@ export function DocsSearch({
 
       {open &&
         createPortal(
-          <div className="docs-shell fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh]">
+          <div className="docs-shell fixed inset-0 z-[100] flex items-start justify-center p-2 pt-3 sm:p-4 sm:pt-[12vh]">
             <button
               type="button"
-              aria-label={ui.searchClose}
+              tabIndex={-1}
+              aria-hidden="true"
               onClick={() => setOpen(false)}
-              className="absolute inset-0 h-full w-full cursor-default bg-black/50"
+              className="absolute inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
             />
             <div
               ref={dialogRef}
@@ -185,23 +198,25 @@ export function DocsSearch({
               aria-modal="true"
               aria-label={label}
               tabIndex={-1}
-              className="relative w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+              className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
             >
-              <div className="flex items-center gap-2 border-b border-border px-4">
+              <div className="flex items-center gap-3 border-b border-border px-4">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <input
                   ref={inputRef}
                   data-docs-search-input
                   role="combobox"
+                  aria-label={ui.searchPlaceholder ?? label}
                   aria-autocomplete="list"
-                  aria-expanded={Boolean(query) && matches.length > 0}
+                  aria-expanded={true}
                   aria-controls={listId}
                   aria-activedescendant={
-                    query && matches[active] ? `${listId}-${active}` : undefined
+                    matches[active] ? `${listId}-${active}` : undefined
                   }
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => { setActive(0); setQuery(event.target.value); }}
                   onKeyDown={(event) => {
+                    if (!matches.length || event.nativeEvent.isComposing) return;
                     if (event.key === "ArrowDown") {
                       event.preventDefault();
                       setActive((i) => Math.min(i + 1, matches.length - 1));
@@ -215,18 +230,27 @@ export function DocsSearch({
                     }
                   }}
                   placeholder={ui.searchPlaceholder}
-                  className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-muted-foreground"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-base outline-none placeholder:text-muted-foreground"
                 />
+                <button type="button" className="grid size-9 place-items-center rounded-lg hover:bg-muted"
+                  aria-label={ui.searchClose ?? label} onClick={() => setOpen(false)}>
+                  <X size={18} aria-hidden/>
+                </button>
               </div>
 
-              {query && (
                 <ul
                   id={listId}
                   role="listbox"
+                  aria-busy={!!query.trim() && !bodies}
                   aria-label={label}
-                  className="max-h-[60vh] overflow-y-auto py-2"
+                  className="max-h-[min(60dvh,33rem)] overflow-y-auto overscroll-contain p-2"
                 >
-                  {matches.length === 0 && ui.searchEmpty && (
+                  {matches.length === 0 && !bodies && query.trim() && (
+                    <li role="presentation" className="grid place-items-center py-6">
+                      <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin" />
+                    </li>
+                  )}
+                  {matches.length === 0 && bodies && ui.searchEmpty && (
                     <li
                       role="presentation"
                       className="px-4 py-6 text-center text-sm text-muted-foreground"
@@ -245,29 +269,24 @@ export function DocsSearch({
                         id={`${listId}-${i}`}
                         role="option"
                         aria-selected={current}
-                        onMouseEnter={() => setActive(i)}
+                        onMouseMove={() => setActive(i)}
                         onClick={() => go(item.slug)}
-                        className={`flex cursor-pointer flex-col items-start gap-0.5 border-l-2 px-4 py-2.5 text-left ${
-                          current ? "border-elektryk bg-muted" : "border-transparent"
+                        className={`relative flex cursor-pointer flex-col items-start gap-1 rounded-xl pl-4 pr-11 py-3 text-left [overflow-wrap:anywhere] ${
+                          current ? "bg-primary/10" : ""
                         }`}
                       >
-                        <span className="text-sm font-medium text-foreground">
-                          {item.label}
+                        {current && <CornerDownLeft size={16} aria-hidden className="absolute right-4 top-4 text-primary"/>}
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-heading font-semibold text-foreground">{item.label}</span>
+                          {item.label !== item.section && <span className="text-xs text-primary">{item.section}</span>}
                         </span>
-                        <span className={`text-small ${secondary}`}>
-                          {item.section}
-                          {item.description ? ` - ${item.description}` : ""}
-                        </span>
-                        {item.snippet && (
-                          <span className={`line-clamp-2 text-small ${secondary}`}>
-                            {item.snippet}
-                          </span>
+                        {(item.snippet || item.description) && (
+                          <span className={`line-clamp-2 text-sm ${secondary}`}>{item.snippet || item.description}</span>
                         )}
                       </li>
                     );
                   })}
                 </ul>
-              )}
             </div>
           </div>,
           document.body,

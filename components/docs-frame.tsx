@@ -55,7 +55,7 @@ export function DocsFrame({
       <div
         className={
           section
-            ? "docs-frame [--docs-area-tabs:3rem] max-md:has-[[data-hidden]]:[--docs-area-tabs:0px]"
+            ? "docs-frame [--docs-area-tabs:3rem]"
             : "docs-frame"
         }
         style={codeBlockLabels(section)}
@@ -64,6 +64,7 @@ export function DocsFrame({
           <DocsAreaTabs
             root={section.root}
             areas={section.areas}
+            current={section.current}
             activeSlug={section.area?.slug}
             searchItems={section.searchItems}
             ui={section.ui}
@@ -71,7 +72,7 @@ export function DocsFrame({
         ) : null}
         <div className="mx-auto flex w-full max-w-320 flex-col md:flex-row xl:border-x xl:border-border">
           {showSidebar ? (
-            <aside className="sticky top-[calc(var(--site-chrome,4rem)+var(--docs-area-tabs,0px))] z-30 max-md:transition-[top] max-md:duration-200 motion-reduce:transition-none md:h-[calc(100dvh-var(--site-chrome,4rem)-var(--docs-area-tabs,0px))] md:w-64 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-r md:border-border">
+            <aside className="hidden md:block sticky top-[calc(var(--site-chrome,4rem)+var(--docs-area-tabs,0px))] z-30 max-md:transition-[top] max-md:duration-200 motion-reduce:transition-none md:h-[calc(100dvh-var(--site-chrome,4rem)-var(--docs-area-tabs,0px))] md:w-64 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-r md:border-border">
               {sidebar}
             </aside>
           ) : null}

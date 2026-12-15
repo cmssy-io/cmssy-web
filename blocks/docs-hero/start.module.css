@@ -1,0 +1,106 @@
+.layout {display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:7%;align-items:start;padding-block:clamp(2rem,4.2vw,4.8rem)}
+.heading {font:600 clamp(2.4rem,4.15vw,4.25rem)/1.04 var(--font-heading);letter-spacing:-.06em;text-wrap:balance;overflow-wrap:anywhere}
+.description {font-size:clamp(1.05rem,1.45vw,1.25rem);line-height:1.55;max-width:48ch;color:var(--muted-foreground);margin-block:1.3rem}
+.frameworks {border-top:1px solid var(--border);margin-top:2rem;padding-top:1.7rem}
+.frameworks h2 {font:600 1.4rem/1.2 var(--font-heading);letter-spacing:-.035em}
+.frameworks p,.panel p {font-size:.98rem;line-height:1.55;color:var(--muted-foreground);margin-top:.65rem}
+.frameworks>div {display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.2rem}
+.frameworks a,.panel a {display:inline-flex;align-items:center;gap:.65rem;font-size:.92rem;font-weight:550}
+.frameworks>div a {padding:.65rem .85rem;border-radius:.65rem;border:1px solid var(--border)}
+.frameworks>div a:hover {background:var(--muted);border-color:var(--primary)}
+.frameworks a small {display:block}
+.frameworks>a,.panel a {margin-top:1rem;color:var(--primary)}
+.frameworks>a:hover,.panel a:hover {text-decoration:underline;text-underline-offset:.2rem}
+.start {border-block:1px solid var(--border);min-width:0}
+.choice {border-bottom:1px solid var(--border)}
+.choice:last-child {border-bottom:0}
+.choice h2 button,.prompt summary {display:flex;align-items:center;gap:1rem;text-align:left;width:100%;padding:1.15rem .25rem;cursor:pointer;font:550 1.15rem/1.3 var(--font-heading);letter-spacing:-.025em}
+.choice h2 span {font:500 .85rem var(--font-mono);color:var(--muted-foreground)}
+.choice button[aria-expanded=true] span,.choice button:hover,.prompt summary:hover {color:var(--primary)}
+.choice button svg:last-child,.prompt summary svg:last-child {margin-left:auto;flex-shrink:0}
+.choice button[aria-expanded=true] svg:last-child,.prompt[open] summary svg:last-child {transform:rotate(180deg)}
+.prompt summary::-webkit-details-marker {display:none}
+.panel,.prompt[open] {padding-bottom:1.3rem}
+.panel :global(.cb),.prompt :global(.cb) {margin:0 0 1rem;border-radius:.8rem}
+.layout .start .panel :global(.cb) pre,.layout .start .prompt :global(.cb) pre,.layout .panel>pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;mask-image:none}
+@media(prefers-reduced-motion:no-preference) {
+ .panel:not([hidden]) {animation:show .3s ease-out}
+ .choice svg,.prompt summary svg,.layout a svg {transition:transform .22s}
+ .layout a:hover svg {transform:translateX(.18rem)}
+}
+@keyframes show {from {opacity:0;transform:translateY(-.3rem)}}
+@media(max-width:980px){
+ .layout {grid-template-columns:minmax(0,1fr);gap:2rem}
+ .intro {display:contents}
+ .description {margin:-1rem 0 0}
+ .frameworks {grid-row:4;border-top:0;margin:0;padding:0}
+}
+.layout .intro button[data-docs-search-trigger] {max-width:none;min-height:3.25rem;border-radius:.85rem;font-size:1rem;cursor:text}
+.intro {min-width:0}
+.start {position:relative;isolation:isolate;border:1px solid var(--border);border-radius:1.2rem;background:var(--card);box-shadow:0 12px 30px -20px #0003}
+.choice,.prompt {padding-inline:clamp(1rem,2vw,1.65rem)}
+.choice:has([aria-expanded=true]) {background:linear-gradient(115deg,color-mix(in srgb,var(--elektryk-500) 7%,transparent),transparent 80%);border-radius:inherit}
+.choice h2 span {display:grid;place-items:center;min-width:1.95rem;height:1.95rem;border-radius:.5rem;border:1px solid var(--border)}
+.choice button[aria-expanded=true] span {color:var(--ink);background:var(--elektryk-500);border-color:transparent}
+.choice button:focus-visible,.prompt summary:focus-visible {outline-offset:-3px}
+.choice h2 button,.prompt summary {font-size:1.07rem;gap:.8rem;padding-block:1rem}
+.prompt summary {font-size:1rem;font-weight:500;min-height:4rem}
+.prompt summary svg:first-child {margin-inline:.4rem;color:var(--primary)}
+.panel p {color:color-mix(in srgb,var(--foreground) 83%,var(--background))}
+.panel a {margin-top:.7rem}
+.panel :global(.cb) {box-shadow:0 2px 6px #00000008}
+.frameworks>div a:hover svg {transform:translate(.1rem,-.1rem)}
+@media(max-width:980px){
+ .layout {gap:1.5rem}
+ .layout .description {margin:-.5rem 0 0}
+ .frameworks {grid-row:auto;order:2}
+ .start {order:1}
+}
+@media(max-width:460px){
+ .heading {font-size:clamp(1.95rem,9vw,2.4rem)}
+ .frameworks>div {display:grid}
+ .frameworks>div a {justify-content:space-between}
+ .choice h2 button,.prompt summary {font-size:1rem}
+ .choice,.prompt {padding-inline:.85rem}
+}
+
+/* Reveal the actual highlighted command. Copy always gets the full text. */
+.panel :global(.cb[data-terminal]) {
+  border-radius: .9rem;
+  border: 1px solid color-mix(in srgb,var(--primary) 25%,var(--border));
+  box-shadow: 0 9px 22px -14px #002c5440;
+}
+.panel :global(.cb-head) {min-height:2.7rem}
+.panel :global(.cb[data-terminal]) pre {padding-block:1.35rem}
+.panel :global(.cb[data-terminal]) :global(.line.cb-cmd)::before {color:var(--primary);font-weight:700}
+.panel :global(.cb[data-terminal]) :global(.line.cb-cmd):last-child::after {
+  content:"";
+  display:inline-block;
+  vertical-align:-.1em;
+  height:1em;
+  width:.5em;
+  background:var(--primary);
+  margin-left:.25em;
+}
+@media (prefers-reduced-motion:no-preference) {
+ .choice:first-child .panel:not([hidden]) :global(.cb[data-terminal]) code {
+   animation:typeCommand 1.25s steps(30,end) .12s both;
+ }
+ .panel :global(.line.cb-cmd):last-child::after {animation:blink .7s step-end 5}
+ .choice:first-child .panel:not([hidden]) a {animation:show .32s ease-out 1.15s backwards}
+ .choice:first-child .panel:focus-within a,.choice:first-child .panel:focus-within :global(.cb[data-terminal]) code {animation:none}
+}
+@keyframes typeCommand {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0 0 0 0)}}
+@keyframes blink {50% {opacity:0}}
+.stages {
+  font: .81rem/1.6 var(--font-mono);
+  margin: -.25rem 0 1rem;
+  display: grid;
+  gap: .22rem;
+}
+.stages li {display:flex;gap:.7rem;align-items:baseline}
+.stages span {color:var(--primary);font-weight:700}
+@media (prefers-reduced-motion:no-preference) {
+ .panel:not([hidden]) .stages li {animation:show .28s ease-out backwards}
+ .panel:focus-within .stages li {animation:none}
+}

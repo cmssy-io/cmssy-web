@@ -1,0 +1,12 @@
+.diagram {color:var(--primary);margin:-.25rem 0 .75rem;background:radial-gradient(circle,color-mix(in srgb,currentColor 22%,transparent) 1px,transparent 1.2px) center/14px 14px}
+.diagram>svg {width:100%;height:7.5rem;stroke-linejoin:round}
+.node {fill:var(--card);stroke:color-mix(in srgb,currentColor 50%,var(--border))}
+.accent {fill:color-mix(in srgb,var(--elektryk-500) 20%,var(--card))}
+.flow {stroke-dasharray:4 4}
+.block {transform:translate(6px,-3px)}
+@media(prefers-reduced-motion:no-preference) {
+ .block {transition:transform .35s ease}
+ a:is(:hover,:focus-visible) .block {transform:translate(0)}
+ a:is(:hover,:focus-visible) .flow {animation:flow 1.1s linear infinite}
+}
+@keyframes flow {to {stroke-dashoffset:-24}}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { BookOpen, ChevronDown, X } from "lucide-react";
 import { CmssyLink } from "./cmssy-locale";
+import { DocsProgress } from "./docs-progress";
 import { DocsSearch, type DocsSearchItem } from "./docs-search";
 import type { DocsArea } from "@/lib/docs-nav";
 import type { DocsUi } from "@/lib/docs-ui";
@@ -11,28 +12,81 @@ export function DocsAreaTabs({
   root,
   areas,
   activeSlug,
+  current,
   searchItems,
   ui,
 }: {
   root: { slug: string; label: string };
   areas: DocsArea[];
   activeSlug: string | undefined;
+  current: string;
   searchItems: DocsSearchItem[];
   ui: DocsUi;
 }) {
-  const pathname = usePathname();
-  const hidden = useHideOnScrollDown(pathname);
+  const [visited, setVisited] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const section = areas.find(a => a.slug === activeSlug);
   const { ref: navRef, overflow, measure } = useOverflow<HTMLElement>();
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const link = nav?.querySelector('[aria-current="page"]');
+    if (nav && link) {
+      const area = nav.getBoundingClientRect();
+      const bounds = link.getBoundingClientRect();
+      if (bounds.right > area.right - 20 || bounds.left < area.left) {
+        nav.scrollLeft += bounds.left - area.left - (area.width - bounds.width) / 2;
+      }
+    }
+    const desktop = matchMedia("(min-width: 768px)");
+    const close = () => { if (desktop.matches) menu.current?.close(); };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, [activeSlug, navRef]);
 
   return (
     <div
-      data-hidden={hidden || undefined}
-      className="sticky top-[var(--site-chrome,4rem)] z-40 border-b border-border bg-background max-md:transition-[transform,visibility] max-md:duration-200 motion-reduce:transition-none max-md:data-hidden:invisible max-md:data-hidden:-translate-y-full"
+      className="sticky top-[var(--site-chrome,4rem)] z-40 border-b border-border bg-background"
     >
+      {activeSlug && <DocsProgress key={current} />}
       <div className="container flex h-12 items-stretch gap-3 sm:gap-5">
+        <button type="button" className="flex items-center gap-2 min-w-0 md:hidden"
+          aria-haspopup="dialog" aria-label={ui.navOpen ?? root.label}
+          onClick={() => { setVisited(true); menu.current?.showModal(); }}>
+          <BookOpen size={17} className="shrink-0 text-primary"/>
+          <span className="truncate text-sm font-semibold">{section?.label ?? root.label}</span>
+          <ChevronDown size={16} className="shrink-0"/>
+        </button>
+        <dialog ref={menu} key={current} aria-label={ui.navLabel ?? root.label}
+          className="m-0 h-dvh max-h-dvh w-[min(90vw,23rem)] max-w-full bg-background text-foreground backdrop:bg-black/50 overscroll-contain"
+          onClick={e => {
+            if ((e.target as Element).closest("a") || e.clientX > e.currentTarget.getBoundingClientRect().right) menu.current?.close();
+          }}>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-5 py-2">
+            <CmssyLink className="font-heading font-semibold" href={root.slug}>{root.label}</CmssyLink>
+            <button type="button" className="grid size-11 place-items-center" aria-label={ui.navClose} onClick={() => menu.current?.close()}><X size={20}/></button>
+          </div>
+          <nav className="px-5 pb-10">
+            {visited && areas.map(area => (
+              <details key={area.slug} open={activeSlug === area.slug} className="group border-b">
+                <summary className="flex cursor-pointer items-center justify-between py-4 font-medium">
+                  {area.label}<ChevronDown size={16} className="group-open:rotate-180"/>
+                </summary>
+                <div className="mb-3">
+                  {searchItems.filter(item => item.slug === area.slug || item.slug.startsWith(area.slug + "/")).map(item => (
+                    <CmssyLink key={item.slug} href={item.slug} aria-current={current === item.slug ? "page" : undefined}
+                      className="block rounded-lg px-3 py-3 text-sm text-muted-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary">
+                      {item.slug === area.slug && ui.overview ? ui.overview : item.label}
+                    </CmssyLink>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </nav>
+        </dialog>
         <CmssyLink
           href={root.slug}
-          className="flex shrink-0 items-center gap-2.5 font-heading text-[15px] font-semibold text-foreground sm:border-r sm:border-border sm:pr-5"
+          className="hidden md:flex shrink-0 items-center gap-2.5 font-heading text-[15px] font-semibold text-foreground sm:border-r sm:border-border sm:pr-5"
         >
           <span className="inline-block size-1.5 rounded-[2px] bg-elektryk" />
           <span className="max-sm:sr-only">{root.label}</span>
@@ -42,7 +96,7 @@ export function DocsAreaTabs({
           aria-label={root.label}
           onScroll={measure}
           data-overflow={overflow}
-          className="no-scrollbar -mb-px flex min-w-0 gap-0.5 overflow-x-auto data-[overflow=true]:[mask-image:linear-gradient(to_right,black_82%,transparent)]"
+          className="no-scrollbar -mb-px hidden md:flex min-w-0 gap-0.5 overflow-x-auto data-[overflow=true]:[mask-image:linear-gradient(to_right,black_82%,transparent)]"
         >
           {areas.map((area) => {
             const active = area.slug === activeSlug;
@@ -63,7 +117,7 @@ export function DocsAreaTabs({
           })}
         </nav>
         <div className="docs-tabs-search ml-auto flex shrink-0 items-center">
-          <DocsSearch items={searchItems} label={root.label} ui={ui} compact />
+          <DocsSearch areas={areas} items={searchItems} label={root.label} ui={ui} compact />
         </div>
       </div>
     </div>
@@ -92,34 +146,4 @@ function useOverflow<T extends HTMLElement>() {
   }, []);
 
   return { ref, overflow, measure };
-}
-
-function useHideOnScrollDown(resetKey: string): boolean {
-  const [hidden, setHidden] = useState(false);
-
-  useEffect(() => {
-    setHidden(false);
-    const narrow = window.matchMedia("(max-width: 767px)");
-    let last = window.scrollY;
-    let settleUntil = 0;
-    const onHash = () => {
-      settleUntil = Date.now() + 400;
-    };
-    const onScroll = () => {
-      const y = window.scrollY;
-      const delta = y - last;
-      if (Math.abs(delta) < 6) return;
-      last = y;
-      if (Date.now() < settleUntil) return;
-      setHidden(narrow.matches && delta > 0 && y > 48);
-    };
-    window.addEventListener("hashchange", onHash);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("hashchange", onHash);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, [resetKey]);
-
-  return hidden;
 }

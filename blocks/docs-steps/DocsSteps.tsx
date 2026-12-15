@@ -1,3 +1,6 @@
+import styles from "./steps.module.css";
+import { StepMarker } from "./StepMarker";
+import { ChevronDown, Terminal } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
@@ -43,24 +46,26 @@ export default function DocsSteps({
           )}
         </div>
       )}
-      <AgentPrompt html={data?.promptHtml} className="mb-8" />
+      {data?.promptHtml && content.agentPromptLabel ? (
+        <details className="group mb-9 max-w-[47.5rem] rounded-xl border bg-card px-4">
+          <summary className="flex cursor-pointer items-center gap-3 py-4 font-medium">
+            <Terminal size={18} className="text-primary" aria-hidden/>
+            {content.agentPromptLabel}
+            <ChevronDown size={18} className="ml-auto group-open:rotate-180" aria-hidden/>
+          </summary>
+          <AgentPrompt html={data.promptHtml} className="[&_.cb_pre]:!max-h-none" />
+        </details>
+      ) : <AgentPrompt html={data?.promptHtml} className="mb-8" />}
 
       <div className="relative">
         {steps.map((step, index) => {
           const isLast = index === steps.length - 1;
 
           return (
-            <div key={index} className="relative flex gap-6">
+            <div key={index} className="relative flex gap-3 sm:gap-5">
               {/* Timeline column */}
               <div className="flex flex-col items-center shrink-0">
-                {/* Step circle */}
-                <div className="relative z-10 flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary border-2 border-primary/20 font-semibold text-sm">
-                  {showNumbers ? (
-                    index + 1
-                  ) : (
-                    <div className="size-2.5 rounded-full bg-primary" />
-                  )}
-                </div>
+                <StepMarker title={step.title || String(index+1)} number={showNumbers ? index+1 : undefined}/>
                 {/* Connector line */}
                 {!isLast && (
                   <div
@@ -71,17 +76,17 @@ export default function DocsSteps({
 
               {/* Content column */}
               <div className={`flex-1 min-w-0 ${isLast ? "pb-0" : "pb-8"}`}>
-                <h3 className="font-semibold text-lg mb-2 pt-0.5">
+                <h2 className="font-heading tracking-tight font-semibold text-xl mb-2 pt-1">
                   {step.title}
-                </h3>
+                </h2>
                 {step.content && (
                   <div
-                    className="docs-step prose docs-prose max-w-none
+                    className={`${styles.body} docs-step prose docs-prose max-w-none [overflow-wrap:anywhere]
                       prose-p:my-2
                       prose-a:text-primary prose-a:no-underline prose-a:hover:underline
                       prose-ul:my-2 prose-li:my-0
                       prose-img:rounded-lg prose-img:border prose-img:border-border
-                    "
+                    `}
                     dangerouslySetInnerHTML={{
                       __html: localizeHtmlLinks(
                         data?.stepsHtml?.[index] ?? step.content,

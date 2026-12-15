@@ -18,12 +18,17 @@ const SNIPPET_RADIUS = 70;
 const MAX_RESULTS = 12;
 const LENGTH_FLOOR = 1_000;
 
+// Keep character offsets aligned with the original text for excerpts.
+function fold(value: string) {
+  return value.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 export function searchTerms(query: string): string[] {
-  return query.toLowerCase().split(/\s+/).filter(Boolean);
+  return fold(query).split(/\s+/).filter(Boolean);
 }
 
 function metaText(item: DocsSearchItem): string {
-  return `${item.label} ${item.section} ${item.slug} ${item.description ?? ""}`.toLowerCase();
+  return fold(`${item.label} ${item.section} ${item.slug} ${item.description ?? ""}`);
 }
 
 function everyTermIn(text: string, terms: string[]): boolean {
@@ -31,7 +36,7 @@ function everyTermIn(text: string, terms: string[]): boolean {
 }
 
 export function bodyDensity(body: string, terms: string[]): number {
-  const haystack = body.toLowerCase();
+  const haystack = fold(body);
   let hits = 0;
   for (const term of terms) {
     let at = haystack.indexOf(term);
@@ -44,7 +49,7 @@ export function bodyDensity(body: string, terms: string[]): number {
 }
 
 export function snippetFor(body: string, terms: string[]): string | undefined {
-  const haystack = body.toLowerCase();
+  const haystack = fold(body);
   let at = -1;
   for (const term of terms) {
     const found = haystack.indexOf(term);
@@ -79,14 +84,18 @@ export function rankMatches(
   }[] = [];
 
   for (const item of items) {
-    const label = item.label.toLowerCase();
+    const label = fold(item.label);
     const body = bodies.get(item.slug) ?? "";
 
     let tier: number;
     if (everyTermIn(label, terms)) tier = 0;
-    else if (everyTermIn(metaText(item), terms)) tier = 1;
-    else if (body && everyTermIn(body.toLowerCase(), terms)) tier = 2;
-    else continue;
+    else {
+      const meta = metaText(item);
+      const missing = terms.filter(term => !meta.includes(term));
+      if (!missing.length) tier = 1;
+      else if (body && everyTermIn(fold(body), missing)) tier = 2;
+      else continue;
+    }
 
     scored.push({
       hit: tier === 2 ? { ...item, snippet: snippetFor(body, terms) } : item,

@@ -1,3 +1,4 @@
+import { DocsDiagram } from "./docs-diagram";
 import { ArrowRight } from "lucide-react";
 import { CmssyLink } from "./cmssy-locale";
 import { Container } from "./container";
@@ -72,6 +73,7 @@ export function DocsCard({
   title,
   description,
   dark,
+  footer,
 }: {
   href: string;
   title: string;
@@ -88,7 +90,8 @@ export function DocsCard({
           : "border-border bg-card text-foreground"
       }`}
     >
-      <h3 className="font-heading text-base font-semibold">{title}</h3>
+      {!dark && <DocsDiagram href={href}/>}
+      <h3 className="font-heading text-lg font-semibold tracking-tight">{title}</h3>
       {description && (
         <p
           className={`text-sm ${dark ? "text-paper/60" : "text-muted-foreground"}`}
@@ -96,7 +99,8 @@ export function DocsCard({
           {description}
         </p>
       )}
-      <span className="mt-auto flex justify-end pt-2.5">
+      <span className="mt-auto flex items-center justify-between gap-3 pt-3">
+        <span className="min-w-0 truncate font-mono text-xs opacity-70">{dark ? footer : null}</span>
         <ArrowRight
           aria-hidden="true"
           className={`size-3.5 shrink-0 transition-[color,translate] duration-[160ms] motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5 ${

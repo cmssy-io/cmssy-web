@@ -1,0 +1,43 @@
+.body {
+  --docs-measure: 68ch;
+  font-size: clamp(1rem, .95rem + .16vw, 1.09rem);
+  line-height: 1.78;
+  color: color-mix(in srgb, var(--foreground) 90%, var(--background));
+}
+.body h2 {
+  font-size: clamp(1.38rem, 2vw, 1.72rem);
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.body h2:not(:first-child) {
+  border-top: 1px solid var(--border);
+  padding-top: 1.8rem;
+}
+.body h3 {font-size: 1.25rem; letter-spacing: -.02em}
+.body a {text-decoration: underline; text-decoration-color: color-mix(in srgb,var(--primary) 36%,transparent); text-underline-offset: .2em}
+.body a:hover {text-decoration-color: currentColor}
+.body :not(pre) > code {
+  padding: .08em .32em;
+  border: 1px solid var(--border);
+  border-radius: .32rem;
+  background: color-mix(in srgb,var(--primary) 5%,var(--background));
+  font-weight: 500;
+  font-size: .85em;
+  box-decoration-break: clone;
+}
+.body code::before,.body code::after {content:none}
+.body :global(.cb) {
+  margin-block: 1.65rem;
+  border-radius: .85rem;
+  box-shadow: 0 6px 16px -10px #0003;
+}
+.body :global(.cb-head) {min-height: 2.65rem}
+.body :global(.cb) pre {line-height: 1.7; tab-size: 2}
+.body blockquote {
+  border-left: 3px solid var(--primary);
+  background: color-mix(in srgb,var(--primary) 6%,var(--background));
+  padding: .15rem 1.2rem;
+  font-style: normal;
+  border-radius: 0 .65rem .65rem 0;
+}
