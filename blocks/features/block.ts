@@ -2,7 +2,16 @@ import { defineBlock, fields } from "@cmssy/react";
 import Features from "./Features";
 
 export const featuresProps = {
-  presentation: fields.select({ label: "Presentation", options: ["Grid", "Tour", "Lab", "Directory"] }),
+  presentation: fields.select({ label: "Presentation", options: ["Grid", "Tour", "Lab", "Directory", "Services"] }),
+  offer: fields.object({
+    label: "Service details",
+    showWhen: { field: "presentation", equals: "Services" },
+    itemSchema: {
+      label: fields.text({ label: "Deliverables heading" }),
+      action: fields.text({ label: "Contact action" }),
+      url: fields.link({ label: "Contact destination" }),
+    },
+  }),
   lab: fields.object({
     label: "Magazine demo",
     showWhen: { field: "presentation", equals: "Lab" },
@@ -66,7 +75,22 @@ export const featuresProps = {
       }),
       demo: fields.select({
         label: "Interactive example",
-        options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages", "recording", "link", "article"],
+        options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages", "recording", "link", "article", "service"],
+      }),
+      service: fields.object({
+        label: "Service example",
+        showWhen: { field: "demo", equals: "service" },
+        itemSchema: {
+          value: fields.text({ label: "Form option value" }),
+          kind: fields.select({ label: "Preview", options: ["schedule", "review", "launch"] }),
+          caption: fields.text({ label: "Example caption" }),
+          labels: fields.textarea({ label: "Preview labels (one per line)" }),
+          image: fields.media({ label: "Launch image", showWhen: { field: "kind", equals: "launch" } }),
+        },
+      }),
+      deliverables: fields.textarea({
+        label: "Deliverables (one per line)",
+        showWhen: { field: "demo", equals: "service" },
       }),
       thumbnail: fields.media({ label: "Article image", showWhen: { field: "demo", equals: "article" } }),
       recording: fields.object({

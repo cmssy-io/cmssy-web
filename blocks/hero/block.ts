@@ -7,9 +7,29 @@ const SCENE_ON = { field: "variant", equals: "Classic" };
 export const heroProps = {
   variant: fields.select({
     label: "Hero variant",
-    options: ["Classic", "Hero 2", "Studio"],
+    options: ["Classic", "Hero 2", "Studio", "Projects"],
     defaultValue: "Classic",
     localized: true,
+  }),
+  projects: fields.object({
+    label: "Design comparison",
+    showWhen: { field: "variant", equals: "Projects" },
+    itemSchema: {
+      before: fields.text({ label: "Wireframe" }),
+      after: fields.text({ label: "Design" }),
+      slider: fields.text({ label: "Slider label" }),
+      examples: fields.repeater({
+        label: "Example projects",
+        itemSchema: {
+          label: fields.text({ label: "Project type" }),
+          name: fields.text({ label: "Brand" }),
+          title: fields.text({ label: "Cover title" }),
+          caption: fields.text({ label: "Caption" }),
+          image: fields.media({ label: "Cover" }),
+          layout: fields.select({ label: "Layout", options: ["Editorial", "Shop", "Poster"] }),
+        },
+      }),
+    },
   }),
   studio: fields.object({
     label: "Interactive cover",

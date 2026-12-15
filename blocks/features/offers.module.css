@@ -1,0 +1,52 @@
+.offers { display:grid; grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr); gap:6%; align-items:center; margin-top:3rem; }
+.list button { display:grid; width:100%; align-items:center; grid-template-columns:auto 1fr auto; text-align:left; gap:1.5rem; border-top:1px solid var(--border); padding:1.8rem .25rem; cursor:pointer; font:600 clamp(1.45rem,2.4vw,2.15rem)/1.2 var(--font-heading); letter-spacing:-.04em; }
+.list button:last-child { border-bottom:1px solid var(--border); }
+.list button[aria-pressed=true] { border-color:var(--primary); }
+.list button:hover,.list button[aria-pressed=true],.stat,.detail li svg { color:var(--primary); }
+.list button[aria-pressed=true] svg { transform:rotate(-45deg); }
+.list small,.stat,.detail h3 { font:500 .78rem/1.5 var(--font-mono); text-transform:uppercase; letter-spacing:.07em; }
+.detail { padding:clamp(1.3rem,3vw,2.6rem); border:1px solid var(--border); border-radius:1.1rem; background:linear-gradient(125deg,#009ee810,transparent 60%),var(--card); box-shadow:0 12px 40px -30px #15273a66; }
+.detail p { font:550 clamp(1.32rem,1.8vw,1.65rem)/1.28 var(--font-heading); letter-spacing:-.035em; margin:1.4rem 0 1.65rem; text-wrap:pretty; }
+.stat,.detail li { display:flex; gap:.7rem; align-items:center; }
+.detail li svg { flex:none; }
+.detail h3 { color:var(--muted-foreground); margin-bottom:.65rem; }
+.detail li { padding:.42rem 0; }
+.detail ul { margin-bottom:1.6rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .list svg { transition:transform .28s; }
+  .detail>div { animation:arrive .32s ease-out; }
+}
+@keyframes arrive { from { opacity:.3; transform:translateY(.5rem); } }
+@media(max-width:800px) {
+  .offers { grid-template-columns:minmax(0,1fr); gap:1.5rem; margin-top:2rem; }
+  .list button { padding:1rem 0; font-size:1.35rem; gap:.9rem; }
+}
+.example { margin-bottom:1.55rem; padding:.9rem 1rem; border:1px solid var(--border); background:var(--background); border-radius:.75rem; }
+.example figcaption { color:var(--muted-foreground); font:.72rem/1.35 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; margin-bottom:.7rem; }
+.schedule,.review,.store { height:6rem; }
+.schedule { display:grid; font-size:.86rem; }
+.schedule div { display:grid; grid-template-columns:24% 1fr; align-items:center; }
+.schedule span { display:flex; align-items:center; height:100%; background:repeating-linear-gradient(90deg,var(--border) 0 1px, transparent 1px 12.5%); }
+.schedule i { height:46%; width:36%; border-radius:.25rem; background:var(--elektryk-500); transform-origin:left; }
+.schedule div:nth-child(2) i { margin-left:28%; width:52%; background:var(--elektryk-700); animation-delay:.25s; }
+.schedule div:nth-child(3) i { margin-left:76%; width:24%; background:#18aa8c; animation-delay:.6s; }
+.review { display:flex; justify-content:space-between; align-items:center; position:relative; isolation:isolate; }
+.review::before { content:""; position:absolute; inset:50% 5% auto; height:2px; background:var(--elektryk-500); z-index:-1; transform-origin:left; }
+.review span { position:relative; display:grid; gap:.3rem; justify-items:center; padding:.65rem .25rem; width:27%; border:1px solid var(--border); border-radius:.5rem; background:var(--card); font-size:clamp(.72rem,1.3vw,.9rem); }
+.review span svg:last-child { position:absolute; top:-.45rem; right:-.25rem; color:white; background:#0b9175; width:1.2rem; height:1.2rem; padding:.15rem; border-radius:50%; }
+.store { display:flex; align-items:center; justify-content:space-between; gap:.55rem; padding-right:1rem; border-radius:.5rem; background:#eee3d7; color:#2c1810; overflow:hidden; }
+.store img { height:100%; width:36%; object-fit:cover; }
+.store div { flex:1; }
+.store strong { font:400 1.65rem Georgia,serif; text-transform:uppercase; letter-spacing:.11em; }
+.store small { display:block; font-size:.77rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .schedule i,.review::before { animation:extend .65s ease-out backwards; }
+  .review span svg:last-child { animation:tick .4s .12s both; }
+  .review span:nth-child(2) svg:last-child { animation-delay:.4s; }
+  .review span:nth-child(3) svg:last-child { animation-delay:.72s; }
+  .store { animation:launch .9s cubic-bezier(.15,.83,.3,1) both; }
+  .store div { animation:arrive .5s .35s backwards; }
+}
+@keyframes extend { from { transform:scaleX(0); } }
+@keyframes tick { from { transform:scale(0); } 70% { transform:scale(1.2); } }
+@keyframes launch { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }

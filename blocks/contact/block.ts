@@ -2,6 +2,8 @@ import { defineBlock, fields } from "@cmssy/react";
 import Contact from "./Contact";
 
 export const contactProps = {
+    brief: fields.boolean({ label: "Project brief layout" }),
+    anchor: fields.text({ label: "Section ID" }),
     badgeText: fields.text({ label: "Badge Text" }),
     heading: fields.text({ label: "Heading" }),
     headingHighlight: fields.text({

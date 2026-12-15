@@ -2,6 +2,8 @@ import { defineBlock, fields } from "@cmssy/react";
 import About from "./About";
 
 export const aboutProps = {
+  fig: fields.text({ label: "Figure number" }),
+  process: fields.boolean({ label: "Project timeline" }),
   badgeText: fields.text({ label: "Badge Text" }),
   heading: fields.text({
     label: "Heading",

@@ -14,6 +14,7 @@ import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
+import { Process } from "./Process";
 import type { aboutProps } from "./block";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -42,6 +43,7 @@ export default function About({
   content,
   context,
 }: BlockProps<typeof aboutProps>) {
+  if (content.process) return <Process content={content} context={context} />;
   const {
     badgeText,
     heading,

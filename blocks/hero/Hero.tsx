@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { ProjectHero } from "./ProjectHero";
 import { StudioHero } from "./StudioHero";
 import HeroTwo from "../hero-2/HeroTwo";
 import { ActionLink } from "@/components/action-link";
@@ -14,6 +15,7 @@ export default function Hero({
   content,
   context,
 }: BlockProps<typeof heroProps>) {
+  if (content.variant === "Projects") return <ProjectHero content={content} context={context} />;
   if (content.variant === "Studio") {
     return <StudioHero content={content} context={context} />;
   }

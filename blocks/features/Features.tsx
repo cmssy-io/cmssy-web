@@ -3,6 +3,7 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
+import { Offers } from "./Offers";
 import { MagazineLab } from "./MagazineLab";
 import { FeatureTour, Directory } from "./FeatureTour";
 import { FeatureCard } from "./FeatureCard";
@@ -15,7 +16,7 @@ export default function Features({ content, context }: BlockProps<typeof feature
   const title = [heading, headingHighlight].filter(Boolean).join(" ");
   return (
     <section id={content.anchor || (homepage ? "features" : undefined)}
-      className={content.presentation === "Tour" || content.presentation === "Directory" ? css.chapter : "bg-muted py-section text-foreground"}>
+      className={content.presentation === "Tour" || content.presentation === "Directory" || content.presentation === "Services" ? css.chapter : "bg-muted py-section text-foreground"}>
       <Container>
         <FigEyebrow fig={fig} label={eyebrow} />
         <div className="mt-4 grid items-end gap-4 lg:grid-cols-[1.65fr_1fr] lg:gap-16">
@@ -25,7 +26,9 @@ export default function Features({ content, context }: BlockProps<typeof feature
           </BlockHeading>
           {description && <p className="text-lead text-muted-foreground">{description}</p>}
         </div>
-        {content.presentation === "Lab" && content.lab ? (
+        {content.presentation === "Services" ? (
+          <Offers items={features} offer={content.offer} />
+        ) : content.presentation === "Lab" && content.lab ? (
           <MagazineLab key={context?.locale?.current} lab={content.lab} articles={features} />
         ) : content.presentation === "Tour" ? <FeatureTour items={features} playback={content.playback}/> :
         content.presentation === "Directory" ? <Directory items={features}/> :

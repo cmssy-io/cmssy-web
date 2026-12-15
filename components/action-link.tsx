@@ -4,17 +4,20 @@ import styles from "./action-link.module.css";
 export function ActionLink({
   href,
   label,
+  onClick,
   compact = false,
   className,
 }: {
   href: string;
   label: string;
+  onClick?: () => void;
   compact?: boolean;
   className?: string;
 }) {
   return (
     <CmssyLink
       href={href}
+      onClick={onClick}
       className={[styles.action, className].filter(Boolean).join(" ")}
       data-compact={compact}
     >

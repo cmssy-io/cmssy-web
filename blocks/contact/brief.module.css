@@ -1,0 +1,12 @@
+.brief { background:radial-gradient(ellipse at 30% 120%,#008de812,transparent 65%),var(--background); color:var(--foreground); padding-block:var(--size-section); scroll-margin-top:3rem; }
+.layout { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); grid-template-rows:auto 1fr; gap:2.5rem 8%; }
+.title { font:600 clamp(2.5rem,4vw,4rem)/1.06 var(--font-heading); letter-spacing:-.055em; text-wrap:balance; }
+.title span { color:var(--primary); }
+.form { grid-column:2; grid-row:1/3; }
+.form>div { box-shadow:0 12px 48px -30px #15273a55; }
+.info { grid-column:1; align-self:start; }
+@media(max-width:900px) {
+  .layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; gap:2rem; }
+  .form { grid-column:1; grid-row:2; }
+  .form>div { padding:1.15rem; }
+}

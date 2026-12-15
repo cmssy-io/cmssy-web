@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { CmssyFormDefinition } from "@cmssy/react";
 import { isFormFieldRequired, visibleFormFields } from "@cmssy/react";
 import { ChevronDown } from "lucide-react";
@@ -35,6 +35,7 @@ function localized(locale: string | undefined, field: unknown, fallback = ""): s
 }
 
 interface ContactFormProps {
+  serviceAnchor?: string;
   formDef: CmssyFormDefinition;
   formId: string;
   locale?: string;
@@ -46,6 +47,7 @@ interface ContactFormProps {
 }
 
 export function ContactForm({
+  serviceAnchor,
   formDef,
   formId,
   locale,
@@ -60,6 +62,20 @@ export function ContactForm({
     INITIAL_STATE,
   );
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    const section = serviceAnchor && document.getElementById(serviceAnchor);
+    if (!section) return;
+    const onService = (event: Event) => {
+      const field = section.querySelector<HTMLSelectElement>('select[name="service"]');
+      const value = (event as CustomEvent<string>).detail;
+      if (!field || !Array.from(field.options).some(option => option.value === value && !option.disabled)) return;
+      field.value = value;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    section.addEventListener("cmssy:service", onService);
+    return () => section.removeEventListener("cmssy:service", onService);
+  }, [serviceAnchor]);
 
   const getLocalized = (field: unknown, fallback?: string) => localized(locale, field, fallback);
   const submitButtonText = getLocalized(
