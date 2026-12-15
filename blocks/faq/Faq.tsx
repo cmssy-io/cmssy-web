@@ -1,117 +1,156 @@
 "use client";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+
+import { useRef, useState } from "react";
+import { ArrowUpRight, Search, X, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { BlockHeading } from "@/components/block-heading";
+import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { FigEyebrow } from "@/components/fig-eyebrow";
-import { Reveal } from "@/components/motion/reveal";
 import type { faqProps } from "./block";
+import { QuestionMark } from "./QuestionMark";
+import StandardFaq from "./StandardFaq";
+import css from "./faq.module.css";
 
-export default function Faq({ content, context }: BlockProps<typeof faqProps>) {
-  const {
-    fig = "",
-    eyebrow = "",
-    heading = "",
-    headingHighlight = "",
-    description = "",
-    faqs = [],
-  } = content;
+const labels = {
+  pl: ["Szukaj w pytaniach i odpowiedziach", "Wyczyść", "Rozwiń wszystkie", "Zwiń wszystkie", "Brak wyników", "Wyniki"],
+  en: ["Search questions and answers", "Clear", "Expand all", "Collapse all", "No matches", "Results"],
+  de: ["Fragen und Antworten durchsuchen", "Löschen", "Alle öffnen", "Alle schließen", "Keine Treffer", "Ergebnisse"],
+  fr: ["Rechercher dans la FAQ", "Effacer", "Tout ouvrir", "Tout fermer", "Aucun résultat", "Résultats"],
+  es: ["Buscar en preguntas y respuestas", "Borrar", "Expandir todo", "Contraer todo", "Sin resultados", "Resultados"],
+};
 
-  const faqEntities = faqs.flatMap((faq) =>
-    typeof faq.data.question === "string" &&
-    faq.data.question &&
-    typeof faq.data.answer === "string" &&
-    faq.data.answer
-      ? [
-          {
-            "@type": "Question",
-            name: faq.data.question,
-            acceptedAnswer: { "@type": "Answer", text: faq.data.answer },
-          },
-        ]
-      : [],
+const contact = {
+  pl: ["Masz inne pytanie?", "Porozmawiajmy"],
+  en: ["Still have questions?", "Talk to us"],
+  de: ["Noch Fragen?", "Kontaktiere uns"],
+  fr: ["D’autres questions ?", "Contactez-nous"],
+  es: ["¿Tienes más preguntas?", "Hablemos"],
+};
+
+function highlight(text: string, query: string) {
+  if (!query) return text;
+  const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.split(new RegExp(`(${pattern})`, "iu")).map((chunk, index) =>
+    index % 2 ? <mark key={index}>{chunk}</mark> : chunk
   );
+}
+
+function Answer({ text }: { text: string }) {
+  const end = text.search(/[.!?](?=\s|$)/);
+  if (end < 0 || end > 90) return text;
+  return <><strong>{text.slice(0, end + 1)}</strong>{text.slice(end + 1)}</>;
+}
+
+type Props = BlockProps<typeof faqProps>;
+
+export default function Faq(props: Props) {
+  return props.content.fig?.replace(/^fig\s*/i, "") === "6.0"
+    ? <HomepageFaq {...props} />
+    : <StandardFaq {...props} />;
+}
+
+function HomepageFaq({ content, context }: Props) {
+  const { fig = "", eyebrow = "", heading, headingHighlight, description, faqs = [] } = content;
+  const locale = useCmssyLocale()?.current;
+  const [search, clear, expand, collapse, empty, results] = labels[locale as keyof typeof labels] ?? labels.en;
+  const [prompt, action] = contact[locale as keyof typeof contact] ?? contact.en;
+  const items = faqs.flatMap(({ id, data: { question, answer } }) =>
+    typeof question === "string" && question && typeof answer === "string" && answer
+      ? [{ id, question, answer }] : []
+  );
+  const searchable = items.length > 8;
+  const input = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(() => items.slice(0, 1).map(item => item.id));
+  const [searchOpen, setSearchOpen] = useState<string[]>();
+  const term = searchable ? query.trim() : "";
+  const matches = term ? items.filter(({ question, answer }) =>
+    [question, answer].some(text => text.toLowerCase().includes(term.toLowerCase()))
+  ) : items;
+  const ids = matches.map(item => item.id);
+  const expanded = term ? searchOpen ?? ids : open;
+  const change = term ? setSearchOpen : setOpen;
+  const all = ids.every(id => expanded.includes(id));
+
+  function reset() {
+    setQuery("");
+    setSearchOpen(undefined);
+    input.current?.focus();
+  }
 
   return (
-    <section id="faq" className="bg-background py-section">
-      {faqEntities.length > 0 ? (
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: faqEntities,
-          }}
-        />
-      ) : null}
+    <section id="faq" className={`bg-muted py-section text-foreground ${css.section}`}>
+      {items.length > 0 && (
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: items.map(({ question, answer }) => ({
+            "@type": "Question", name: question,
+            acceptedAnswer: { "@type": "Answer", text: answer },
+          })),
+        }} />
+      )}
       <Container>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <Reveal>
+        <div className={css.layout}>
+          <div className={css.intro}>
+            <div className={css.title}>
               <FigEyebrow fig={fig} label={eyebrow} />
-            </Reveal>
-            {heading || headingHighlight ? (
-              <Reveal index={1}>
-                <BlockHeading
-                  block="faq"
-                  content={content}
-                  context={context}
-                  className="mt-5 font-heading text-h2 font-semibold text-foreground text-balance"
-                >
-                  {heading}
-                  {headingHighlight ? (
-                    <>
-                      {" "}
-                      <span className="text-primary">{headingHighlight}</span>
-                    </>
-                  ) : null}
+              {(heading || headingHighlight) && (
+                <BlockHeading block="faq" content={content} context={context}
+                  className="mt-4 font-heading text-h2 font-semibold text-balance">
+                  {heading} {headingHighlight}
                 </BlockHeading>
-              </Reveal>
-            ) : null}
-            {description ? (
-              <Reveal index={2}>
-                <p className="mt-4 text-lead text-muted-foreground">
-                  {description}
-                </p>
-              </Reveal>
-            ) : null}
+              )}
+              {description && <p className="mt-4 text-lead text-muted-foreground">{description}</p>}
+            </div>
+            <QuestionMark />
+            {searchable && (
+              <div className={css.search}>
+                <Search size={18} aria-hidden="true" />
+                <input ref={input} value={query} placeholder={search} aria-label={search}
+                  onKeyDown={event => { if (event.key === "Escape") reset(); }}
+                  onChange={event => { setQuery(event.target.value); setSearchOpen(undefined); }} />
+                {query && <button type="button" aria-label={clear} onClick={reset}><X size={17} /></button>}
+              </div>
+            )}
+            {searchable && <div className={css.controls}>
+              {ids.length > 1 && (
+                <button type="button" onClick={() => change(all ? [] : ids)}>
+                  {all ? <ChevronsDownUp size={16}/> : <ChevronsUpDown size={16}/>}
+                  {all ? collapse : expand}
+                </button>
+              )}
+              <span role="status">{term && (ids.length ? `${results} · ${ids.length}` : empty)}</span>
+            </div>}
           </div>
-
-          <Accordion type="single" collapsible className="space-y-3">
-            {faqs.map((faq) => {
-              const question =
-                typeof faq.data.question === "string" ? faq.data.question : "";
-              const answer =
-                typeof faq.data.answer === "string" ? faq.data.answer : "";
-              if (!question) return null;
-              return (
-                <AccordionItem
-                  key={faq.id}
-                  value={faq.id}
-                  className="rounded-xl border border-border bg-card px-6 last:border-b data-[state=open]:shadow-[-.35rem_.35rem_0_rgba(0,168,240,.1)] transition-shadow"
-                >
-                  <AccordionTrigger className="group py-5 text-left font-heading font-semibold text-foreground hover:no-underline [&>svg]:hidden">
-                    <span className="flex-1">{question}</span>
-                    <span className="relative mt-1 size-4 shrink-0" aria-hidden>
-                      <span className="absolute top-1/2 left-0 h-[2px] w-full -translate-y-1/2 rounded-full bg-elektryk-700" />
-                      <span className="absolute top-0 left-1/2 h-full w-[2px] -translate-x-1/2 rounded-full bg-elektryk-700 transition-transform duration-200 group-data-[state=open]:scale-y-0" />
-                    </span>
+          {matches.length ? (
+            <Accordion type="multiple" value={expanded} onValueChange={change} className={css.list}>
+              {matches.map(({ id, question, answer }) => (
+                <AccordionItem key={id} value={id} className={css.item}>
+                  <AccordionTrigger className={css.trigger}>
+                    <span>{highlight(question, term)}</span>
+                    <span className={css.toggle} aria-hidden="true" />
                   </AccordionTrigger>
-                  <AccordionContent
-                    forceMount
-                    className="pb-5 text-muted-foreground"
-                  >
-                    {answer}
+                  <AccordionContent forceMount className={css.answer}>
+                    <p>{term ? highlight(answer, term) : <Answer text={answer} />}</p>
                   </AccordionContent>
                 </AccordionItem>
-              );
-            })}
-          </Accordion>
+              ))}
+            </Accordion>
+          ) : term && (
+            <div className={css.empty}>
+              <Search size={26} aria-hidden="true" />
+              <strong>{empty} „{term}”</strong>
+              <button type="button" onClick={reset}>{clear}</button>
+            </div>
+          )}
+          <div className={css.contact}>
+            <span>{prompt}</span>
+            <CmssyLink href="/contact">{action}<ArrowUpRight size={18} aria-hidden="true" /></CmssyLink>
+          </div>
         </div>
       </Container>
     </section>
