@@ -2,6 +2,36 @@ import { defineBlock, fields } from "@cmssy/react";
 import Features from "./Features";
 
 export const featuresProps = {
+  presentation: fields.select({ label: "Presentation", options: ["Grid", "Tour", "Lab", "Directory"] }),
+  lab: fields.object({
+    label: "Magazine demo",
+    showWhen: { field: "presentation", equals: "Lab" },
+    itemSchema: {
+      brand: fields.text({ label: "Masthead" }),
+      issue: fields.text({ label: "Issue" }),
+      cover: fields.media({ label: "Panorama" }),
+      headline: fields.text({ label: "Cover title" }),
+      edit: fields.text({ label: "Edit title" }),
+      crop: fields.text({ label: "Crop position" }),
+      order: fields.text({ label: "Article order" }),
+      up: fields.text({ label: "Move up" }),
+      down: fields.text({ label: "Move down" }),
+      desktop: fields.text({ label: "Desktop" }),
+      phone: fields.text({ label: "Phone" }),
+      reset: fields.text({ label: "Reset" }),
+    },
+  }),
+  anchor: fields.text({ label: "Section ID" }),
+  playback: fields.object({
+    label: "Playback controls",
+    showWhen: { field: "presentation", equals: "Tour" },
+    itemSchema: {
+      play: fields.text({ label: "Play" }),
+      pause: fields.text({ label: "Pause" }),
+      fullscreen: fields.text({ label: "Fullscreen" }),
+      exit: fields.text({ label: "Exit fullscreen" }),
+    },
+  }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({
@@ -36,8 +66,18 @@ export const featuresProps = {
       }),
       demo: fields.select({
         label: "Interactive example",
-        options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages"],
+        options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages", "recording", "link", "article"],
       }),
+      thumbnail: fields.media({ label: "Article image", showWhen: { field: "demo", equals: "article" } }),
+      recording: fields.object({
+        label: "Product demo",
+        showWhen: { field: "demo", equals: "recording" },
+        itemSchema: {
+          poster: fields.media({ label: "Poster or screenshot" }),
+          video: fields.media({ label: "Recording" }),
+        },
+      }),
+      link: fields.link({ label: "Documentation page", showWhen: { field: "demo", equals: "link" } }),
       history: fields.object({
         label: "Version history",
         showWhen: { field: "demo", equals: "history" },

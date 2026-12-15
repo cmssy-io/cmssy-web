@@ -221,6 +221,7 @@
   }
 }
 @media (max-width: 44rem) {
+  .selection { display: none; }
   .layout {
     padding-block: 2.5rem 0;
     gap: 1.5rem;

@@ -62,7 +62,7 @@ function DockingMark() {
 }
 
 export default function Cta({ content, context }: BlockProps<typeof ctaProps>) {
-  if (context?.page?.slug === "/") return <ClosingCta content={content} context={context} />;
+  if (content.closing || context?.page?.slug === "/") return <ClosingCta content={content} context={context} />;
 
   const {
     badgeText,

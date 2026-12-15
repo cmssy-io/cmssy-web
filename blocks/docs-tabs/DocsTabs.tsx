@@ -1,5 +1,8 @@
 "use client";
 
+import { LiveResult } from "./LiveResult";
+import { CodeBlockCopy } from "@/components/code-block-copy";
+import css from "./showcase.module.css";
 import { useId, useState } from "react";
 import type { BlockProps } from "@cmssy/react";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
@@ -49,7 +52,11 @@ export default function DocsTabs({
   };
 
   return (
-    <Container className="py-6">
+    <Container className={content.showcase ? css.showcase : "py-6"}>
+      {content.showcase && (
+        <CodeBlockCopy key={activeTab} label={content.copyLabel}
+          copiedLabel={content.copiedLabel} manualLabel={content.noPermissionLabel} />
+      )}
       <div
         className={
           variant === "bordered" ? "rounded-lg border overflow-hidden" : ""
@@ -123,7 +130,9 @@ export default function DocsTabs({
           </div>
         </div>
 
+        <div className={content.showcase && content.preview ? css.split : "contents"}>
         <div
+          key={content.showcase ? activeTab : panelId}
           id={panelId}
           role="tabpanel"
           aria-labelledby={tabId(activeTab)}
@@ -140,6 +149,10 @@ export default function DocsTabs({
               __html: localizeHtmlLinks(activeContent, context?.locale),
             }}
           />
+        </div>
+        {content.showcase && content.preview && (
+          <LiveResult preview={content.preview} mode={tabs[activeTab]?.result} />
+        )}
         </div>
       </div>
     </Container>

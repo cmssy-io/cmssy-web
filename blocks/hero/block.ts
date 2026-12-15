@@ -2,13 +2,33 @@ import { defineBlock, fields } from "@cmssy/react";
 import Hero from "./Hero";
 import { SCENE_TARGETS } from "./scene/types";
 
-const SCENE_ON = { field: "variant", notEquals: "Hero 2" };
+const SCENE_ON = { field: "variant", equals: "Classic" };
 
 export const heroProps = {
   variant: fields.select({
     label: "Hero variant",
-    options: ["Classic", "Hero 2"],
+    options: ["Classic", "Hero 2", "Studio"],
+    defaultValue: "Classic",
     localized: true,
+  }),
+  studio: fields.object({
+    label: "Interactive cover",
+    showWhen: { field: "variant", equals: "Studio" },
+    itemSchema: {
+      name: fields.text({ label: "Publication name" }),
+      label: fields.text({ label: "Cover picker label" }),
+      titleLabel: fields.text({ label: "Title input label" }),
+      suffix: fields.text({ label: "Typing demo ending (appended after a space)" }),
+      reset: fields.text({ label: "Reset action" }),
+      covers: fields.repeater({
+        label: "Covers",
+        itemSchema: {
+          image: fields.media({ label: "Cover photo" }),
+          title: fields.text({ label: "Cover title" }),
+          category: fields.text({ label: "Section" }),
+        },
+      }),
+    },
   }),
   alternateEnding: fields.text({
     label: "Alternate heading ending",

@@ -9,6 +9,7 @@ import type { BlockProps } from "@cmssy/react";
 import { localizeHtmlLinks } from "@/lib/localize-html-links";
 import { Container } from "@/components/container";
 import type { DocsCalloutData, docsCalloutProps } from "./block";
+import { AgentDemo } from "./AgentDemo";
 import { withStyle } from "@/lib/block-style";
 
 const calloutConfig = {
@@ -47,6 +48,13 @@ export default function DocsCallout({
 }: BlockProps<typeof docsCalloutProps, DocsCalloutData>) {
   const content = withStyle(rawContent, style);
   const { type = "info", title, content: calloutContent = "" } = content;
+
+  if (content.prompt) {
+    return (
+      <AgentDemo title={title} simulation={content.simulation}
+        html={localizeHtmlLinks(data?.contentHtml ?? calloutContent, context?.locale)} />
+    );
+  }
 
   const config =
     calloutConfig[type as keyof typeof calloutConfig] || calloutConfig.info;

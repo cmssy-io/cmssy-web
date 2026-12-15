@@ -50,7 +50,7 @@ function usePreview(delay: number, enabled: boolean) {
 export function FeatureCard({ feature, index, copy }: { copy: ExampleCopy; feature: Feature; index: number }) {
   const language = useCmssyLocale()?.current;
   const kind = feature.demo;
-  const available = kind && kind !== "auto" && kind !== "none" && feature[kind]
+  const available = kind && kind !== "auto" && kind !== "none" && kind !== "recording" && kind !== "link" && kind !== "article" && feature[kind]
     && (kind !== "commerce" || (copy.productPrices.length === 2 && copy.productPrices.every(Number.isFinite)))
     && (kind !== "webhooks" || !!(copy.method && copy.endpoint && copy.payloadKey && copy.payloadValue && copy.response))
     && (kind !== "forms" || copy.topics.length >= 2)

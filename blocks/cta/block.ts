@@ -2,6 +2,7 @@ import { defineBlock, fields } from "@cmssy/react";
 import Cta from "./Cta";
 
 export const ctaProps = {
+  closing: fields.boolean({ label: "Use 3D closing scene" }),
   "badgeText": fields.text({ label: "Badge Text", placeholder: "Enter badge text" }),
   "heading": fields.text({ label: "Heading", defaultValue: "Ready to create something", required: true }),
   "headingLine2": fields.text({ label: "Heading Line 2" }),

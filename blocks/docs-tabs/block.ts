@@ -4,10 +4,30 @@ import DocsTabs from "./DocsTabs";
 export type DocsTabsData = { tabsHtml: string[] };
 
 export const docsTabsProps = {
+  showcase: fields.boolean({ label: "Show as a code showcase" }),
+  preview: fields.object({
+    label: "Interactive example",
+    showWhen: { field: "showcase", equals: true },
+    itemSchema: {
+      label: fields.text({ label: "Example heading" }),
+      field: fields.text({ label: "Editable field label" }),
+      previous: fields.text({ label: "Previous draft title" }),
+      initial: fields.text({ label: "Default title" }),
+      image: fields.media({ label: "Default cover" }),
+      draft: fields.text({ label: "Draft status" }),
+    },
+  }),
+  copyLabel: fields.text({ label: "Copy code", localized: true, showWhen: { field: "showcase", equals: true } }),
+  copiedLabel: fields.text({ label: "Copied confirmation", localized: true, showWhen: { field: "showcase", equals: true } }),
+  noPermissionLabel: fields.text({ label: "Manual copy hint ({key})", localized: true, showWhen: { field: "showcase", equals: true } }),
   tabs: fields.repeater({
     label: "Tabs",
     itemSchema: {
       label: fields.text({ label: "Tab Label", required: true }),
+      result: fields.select({
+        label: "Example output",
+        options: ["json", "page", "diff", "field"],
+      }),
       icon: fields.text({
         label: "Icon Name",
         placeholder: "e.g., Terminal, Package",

@@ -237,3 +237,57 @@
   .quantity button { min-width: 32px; }
   .versions button { font-size: .75rem; }
 }
+
+.chapter { background:var(--background); color:var(--foreground); padding:clamp(3.75rem,6vw,6rem) 0; scroll-margin-top:4rem; }
+.tour { display:grid; grid-template-columns: 35fr 65fr; gap:5%; align-items:center; margin-top:3rem; }
+.screen {
+  position:relative;
+  border:1px solid var(--border);
+  border-radius:1rem;
+  overflow:hidden;
+  background:var(--ink);
+  aspect-ratio:3/2;
+  box-shadow:0 20px 46px -24px #0e2d504d;
+}
+.chapters button {
+  display:grid;
+  width:100%;
+  grid-template-columns:2rem 1fr auto;
+  gap:.5rem;
+  align-items:center;
+  text-align:left;
+  padding:1.35rem .3rem;
+  border-top:1px solid var(--border);
+  cursor:pointer;
+}
+.chapters button:last-child { border-bottom:1px solid var(--border); }
+.chapters button[aria-pressed=true] { border-top:2px solid var(--elektryk-500); }
+.chapters small { color:var(--muted-foreground); font:500 .8rem var(--font-mono); }
+.chapters strong,.directory strong { font:600 clamp(1.15rem,1.65vw,1.42rem)/1.25 var(--font-heading); letter-spacing:-.04em; }
+.chapters span,.directory p { color:color-mix(in srgb,currentColor 73%,transparent); line-height:1.58; }
+.chapters span { grid-column:2/-1; }
+.chapters button:is(:hover,[aria-pressed=true]) :is(small,svg),.directory svg { color:var(--primary); }
+.chapters button[aria-pressed=true] svg { transform:rotate(90deg); }
+.directory { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2rem; margin-top:3rem; }
+.directory li { border-top:1px solid var(--border); }
+.directory a { display:block; height:100%; }
+.directory strong { display:flex; align-items:center; justify-content:space-between; padding:1.5rem 0 .75rem; }
+.directory li:hover { border-color:var(--elektryk-500); }
+.directory a:hover strong { color:var(--primary); }
+.grid[data-layout=Lab] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.grid[data-layout=Lab] .cell { grid-column:auto; }
+@media(prefers-reduced-motion:no-preference) {
+  .screen > *, .chapters span { animation:arrive .36s ease-out; }
+  .chapters svg { transition:transform .28s; }
+}
+@media(max-width:960px) {
+  .tour { grid-template-columns:1fr; gap:1.5rem; }
+  .screen { grid-row:1; }
+  .chapters button { padding:1rem .25rem; }
+  .directory { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:760px) {
+  .grid[data-layout=Lab], .directory { grid-template-columns:1fr; }
+  .directory { gap:1rem; }
+  .tour,.directory { margin-top:1.65rem; }
+}
