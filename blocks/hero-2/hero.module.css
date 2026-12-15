@@ -261,12 +261,3 @@
 :global(html[data-theme="dark"]) .api {
   background: var(--ink-deep);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .action { transition: transform .22s, box-shadow .22s, background-color .22s; }
-  .action:is(:hover, :focus-visible) {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 0 var(--elektryk-700);
-  }
-  .action:active { transform: none; box-shadow: none; }
-}

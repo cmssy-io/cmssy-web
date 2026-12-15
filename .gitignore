@@ -3,6 +3,8 @@ dist/
 public/*
 !/public/ardel-editor.mp4
 !/public/ardel-editor.webp
+!/public/machtec-editor.mp4
+!/public/machtec-editor.webp
 .env
 .DS_Store
 *.log

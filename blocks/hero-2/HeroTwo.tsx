@@ -6,6 +6,7 @@ import {
   Play, RotateCcw, Type,
 } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
+import { ActionLink } from "@/components/action-link";
 import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
 import { CmssyMark } from "@/components/cmssy-mark";
@@ -61,11 +62,12 @@ function useReturnPath(action: boolean) {
 
 function Demo({ content, context, title, blockType = "hero-2" }: Props & { title: string }) {
   const {
-    subheading, trustNote, primaryButtonText = "", primaryButtonUrl,
+    subheading, trustNote, primaryButtonText: rawAction, primaryButtonUrl,
     secondaryButtonText, secondaryButtonUrl, editLabel, buttonLabel,
   } = content;
   const pl = useCmssyLocale()?.current === "pl";
   const [heading, setHeading] = useState<string>();
+  const primaryButtonText = (rawAction ?? "").replace(/\s*[→↗]\s*$/u, "");
   const [action, setAction] = useState(primaryButtonText);
   const [editingAction, setEditingAction] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -168,9 +170,7 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm sm:mt-8 sm:gap-x-6 sm:text-base">
             {primaryButtonText && primaryButtonUrl && (
               <div ref={editingAction ? target : undefined} className={editingAction ? styles.selection : ""}>
-                <CmssyLink href={primaryButtonUrl} className={`${styles.action} block rounded-lg bg-elektryk px-4 py-3 font-semibold text-ink [overflow-wrap:anywhere] hover:bg-elektryk-300 sm:px-6`}>
-                  {previewAction}
-                </CmssyLink>
+                <ActionLink href={primaryButtonUrl} label={previewAction} />
               </div>
             )}
             {secondaryButtonText && secondaryButtonUrl && (

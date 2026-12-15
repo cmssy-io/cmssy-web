@@ -45,6 +45,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ActionLink } from "@/components/action-link";
 import Image from "next/image";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -52,7 +53,9 @@ import { CmssyMark } from "@/components/cmssy-mark";
 import { Container } from "@/components/container";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle, useTheme } from "@/components/theme";
-import { mediaUrl } from "@cmssy/core";
+import { usePathname } from "next/navigation";
+import styles from "./header.module.css";
+import { localizeHref, mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
 import type { headerProps } from "./block";
 import type { HeaderIconName } from "./icons";
@@ -173,16 +176,84 @@ interface HeaderProps {
   style?: BlockStyle;
 }
 
+function EditorPreview() {
+  const video = useRef<HTMLVideoElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const player = video.current;
+    const link = player?.closest("a");
+    if (!player || !link) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const syncProgress = () => {
+      if (
+        progress.current &&
+        Number.isFinite(player.duration) &&
+        player.duration > 0
+      ) {
+        progress.current.style.transform =
+          "scaleX(" + player.currentTime / player.duration + ")";
+      }
+      frame = requestAnimationFrame(syncProgress);
+    };
+    const stop = () => cancelAnimationFrame(frame);
+    const start = () => {
+      stop();
+      syncProgress();
+    };
+    player.addEventListener("playing", start);
+    player.addEventListener("pause", stop);
+    const update = () => {
+      if (!reduced.matches && link.matches(":hover, :focus-visible")) {
+        void player.play().catch(() => {
+          /* Keep the poster when playback is blocked. */
+        });
+      } else {
+        player.pause();
+      }
+    };
+    const events = ["pointerenter", "pointerleave", "focus", "blur"];
+    events.forEach((event) => link.addEventListener(event, update));
+    reduced.addEventListener("change", update);
+    update();
+    return () => {
+      events.forEach((event) => link.removeEventListener(event, update));
+      reduced.removeEventListener("change", update);
+      player.removeEventListener("playing", start);
+      player.removeEventListener("pause", stop);
+      stop();
+      player.pause();
+    };
+  }, []);
+  return (
+    <>
+      <video
+        ref={video}
+        aria-hidden="true"
+        muted
+        playsInline
+        loop
+        preload="none"
+        poster="/machtec-editor.webp"
+        src="/machtec-editor.mp4"
+      />
+      <span className={styles.progress} aria-hidden="true">
+        <span ref={progress} />
+      </span>
+    </>
+  );
+}
+
 function MegaMenuItem({ child }: { child: NavChild }) {
   return (
     <CmssyLink
       href={child.url ?? "#"}
       target={child.openInNewTab ? "_blank" : undefined}
       rel={child.openInNewTab ? "noopener noreferrer" : undefined}
-      className="group flex items-start gap-3 rounded-lg p-3 hover:bg-accent transition-colors"
+      className="group flex items-start gap-3 rounded-lg p-3 hover:bg-muted transition-colors"
     >
       {child.icon && iconMap[child.icon] && (
-        <div className="mt-0.5 shrink-0 rounded-lg bg-sky-100 p-2 text-sky-600 transition-colors group-hover:bg-sky-500 group-hover:text-white">
+        <div className="mt-0.5 shrink-0 rounded-lg border bg-background p-2 text-foreground transition-colors group-hover:bg-sky-700 group-hover:text-white">
           <IconRenderer name={child.icon} className="h-4 w-4" />
         </div>
       )}
@@ -233,6 +304,10 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
   const isAuthenticated = context?.auth?.isAuthenticated ?? false;
   const customer = context?.auth?.customer;
   const navItems = navigation as NavItem[];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pathname = usePathname();
+  const pl = context?.locale?.current === "pl";
+  const pinned = useRef<number | null>(null);
   const i18n = context?.locale
     ? {
         enabledLanguages: context.locale.enabled,
@@ -252,12 +327,6 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
   const hasDropdown = (item: NavItem) =>
     item.columns && item.columns !== "none" && item.children?.length;
 
-  const closeDropdown = useCallback(() => {
-    closeTimeoutRef.current = setTimeout(() => {
-      setOpenDropdown(null);
-    }, 150);
-  }, []);
-
   const cancelClose = useCallback(() => {
     if (closeTimeoutRef.current) {
       clearTimeout(closeTimeoutRef.current);
@@ -265,46 +334,123 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
     }
   }, []);
 
+  const groupFor = (href: string) =>
+    navItems.find(
+      (item) =>
+        hasDropdown(item) && item.children?.some((child) => child.url === href),
+    );
+  const product = groupFor("/docs/editor/page-builder");
+  const docs = groupFor("/docs/start");
+  const demo =
+    product &&
+    navItems.find((item) => item.url === "/demos" && !hasDropdown(item));
+  const blog =
+    docs && navItems.find((item) => item.url === "/blog" && !hasDropdown(item));
+  const desktop = navItems.filter((item) => item !== demo && item !== blog);
+
+  const marker = useRef<HTMLSpanElement>(null);
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const path =
+    homeHref === "/"
+      ? pathname
+      : pathname.replace(new RegExp("^" + homeHref + "(?=/|$)"), "");
+  const matches = (url?: string) =>
+    !!url && (path === url || path.startsWith(url + "/"));
+  const current = desktop.findIndex(
+    (item) =>
+      matches(item.url) ||
+      (item === product && matches(demo?.url)) ||
+      (item === docs && (matches(blog?.url) || matches("/docs"))) ||
+      (item !== product && item.children?.some((child) => matches(child.url))),
+  );
+  const selected = highlight ?? openDropdown ?? current;
+  useEffect(() => {
+    const bar = marker.current;
+    const nav = bar?.parentElement;
+    if (!bar || !nav) return;
+    const target =
+      nav.querySelectorAll<HTMLElement>("[data-nav-link]")[selected];
+    if (!target) {
+      bar.style.opacity = "0";
+      return;
+    }
+    const position = () => {
+      bar.style.transform = "translateX(" + target.offsetLeft + "px)";
+      bar.style.width = target.offsetWidth + "px";
+      bar.style.opacity = "1";
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(nav);
+    observer.observe(nav.parentElement!);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [selected, pathname]);
+
+  const close = useCallback(() => {
+    cancelClose();
+    pinned.current = null;
+    setOpenDropdown(null);
+  }, [cancelClose]);
+
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled((previous) => window.scrollY > (previous ? 8 : 40));
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close dropdown on Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpenDropdown(null);
-        setIsMobileMenuOpen(false);
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  // Close dropdown on click outside
   useEffect(() => {
     if (openDropdown === null) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setOpenDropdown(null);
-      }
+    const outside = (e: Event) => {
+      if (
+        !headerRef.current
+          ?.querySelector("[data-navigation]")
+          ?.contains(e.target as Node)
+      )
+        close();
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [openDropdown]);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      headerRef.current
+        ?.querySelector<HTMLButtonElement>(
+          "[data-navigation] button[aria-expanded=true]",
+        )
+        ?.focus();
+      close();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [openDropdown, close]);
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = "";
-      };
+    const wide = matchMedia("(min-width: 64rem)");
+    function reset() {
+      close();
+      setIsMobileMenuOpen(false);
     }
+    wide.addEventListener("change", reset);
+    return () => wide.removeEventListener("change", reset);
+  }, [close]);
+
+  useEffect(() => {
+    const menu = dialog.current;
+    if (!isMobileMenuOpen || !menu) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    menu.showModal();
+    return () => {
+      menu.close();
+      document.body.style.overflow = previous;
+    };
   }, [isMobileMenuOpen]);
 
   // Cleanup timeout on unmount
@@ -384,16 +530,31 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
     }
   };
 
-  const getColumnClass = (columns?: string) => {
-    switch (columns) {
-      case "3":
-        return "grid-cols-3 min-w-[680px]";
-      case "2":
-        return "grid-cols-2 min-w-[520px]";
-      default:
-        return "grid-cols-1 min-w-[280px]";
-    }
-  };
+  const brand = (
+    <CmssyLink href={homeHref} className="flex items-center gap-2">
+      {themedLogo ? (
+        <Image
+          src={themedLogo}
+          alt={logoText ? "" : "Cmssy"}
+          className={`${logoSizeClasses[logoSize]} object-contain`}
+          width={120}
+          height={40}
+        />
+      ) : (
+        logoText && <CmssyMark className={logoSizeClasses[logoSize]} />
+      )}
+      {logoText && (
+        <span
+          className={`font-heading font-semibold ${logoTextSizeClasses[logoSize]}`}
+        >
+          {logoText}
+        </span>
+      )}
+    </CmssyLink>
+  );
+  const signup = showCta && ctaLabel && ctaUrl && (
+    <ActionLink href={ctaUrl} label={ctaLabel} compact />
+  );
 
   return (
     <>
@@ -430,98 +591,191 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
           </div>
         )}
 
+        <div
+          aria-hidden="true"
+          className={styles.shade}
+          data-visible={openDropdown !== null}
+        />
         {/* Main Header */}
         <header
           ref={headerRef}
-          className={`w-full transition-[background-color,border-color,box-shadow] duration-300 ${isScrolled || isMobileMenuOpen ? "bg-background/95 backdrop-blur-lg border-b shadow-sm" : "bg-background border-b"}`}
+          className={styles.header}
+          data-compact={isScrolled}
         >
           <Container as="nav">
-            <div className="relative flex items-center justify-between h-16">
-              {/* Logo */}
-              <CmssyLink href={homeHref} className="flex items-center gap-2">
-                {themedLogo ? (
-                  <Image
-                    src={themedLogo}
-                    alt={logoText || ""}
-                    className={`${logoSizeClasses[logoSize]} object-contain`}
-                    width={120}
-                    height={40}
-                  />
-                ) : (
-                  logoText && (
-                    <CmssyMark className={logoSizeClasses[logoSize]} />
-                  )
-                )}
-                {logoText && (
-                  <span
-                    className={`font-heading font-semibold ${logoTextSizeClasses[logoSize]}`}
-                  >
-                    {logoText}
-                  </span>
-                )}
-              </CmssyLink>
-
-              {/* Desktop navigation - centered */}
-              <div className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
-                {navItems.map((item, index) =>
-                  hasDropdown(item) ? (
+            <div className={styles.row}>
+              {brand}
+              <div
+                data-navigation
+                className="hidden lg:flex h-full items-center gap-0.5 xl:gap-2"
+                onPointerLeave={() => setHighlight(null)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget))
+                    setHighlight(null);
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  ref={marker}
+                  className={styles.indicator}
+                />
+                {desktop.map((item, index) => {
+                  const active = openDropdown === index;
+                  const tracking = {
+                    "data-nav-link": "",
+                    onPointerEnter: () => setHighlight(index),
+                    onFocus: () => setHighlight(index),
+                  };
+                  if (!hasDropdown(item))
+                    return (
+                      <CmssyLink
+                        key={index}
+                        href={item.url ?? "#"}
+                        target={item.openInNewTab ? "_blank" : undefined}
+                        rel={
+                          item.openInNewTab ? "noopener noreferrer" : undefined
+                        }
+                        {...tracking}
+                        className={styles.navLink}
+                        onClick={close}
+                        aria-current={path === item.url ? "page" : undefined}
+                        onFocus={() => {
+                          close();
+                          setHighlight(index);
+                        }}
+                      >
+                        {item.label}
+                      </CmssyLink>
+                    );
+                  const preview = item === product && demo;
+                  const start =
+                    item === docs
+                      ? item.children?.find(
+                          (child) => child.url === "/docs/start",
+                        )
+                      : undefined;
+                  return (
                     <div
                       key={index}
-                      className="relative"
-                      onMouseEnter={() => {
+                      className="flex items-center h-full"
+                      onPointerEnter={(e) => {
+                        if (e.pointerType !== "mouse") return;
                         cancelClose();
-                        setOpenDropdown(index);
+                        if (!active)
+                          closeTimeoutRef.current = setTimeout(() => {
+                            pinned.current = null;
+                            setOpenDropdown(index);
+                          }, 100);
                       }}
-                      onMouseLeave={closeDropdown}
+                      onPointerLeave={(e) => {
+                        if (e.pointerType !== "mouse") return;
+                        cancelClose();
+                        if (
+                          !e.currentTarget.matches(":focus-within") ||
+                          pinned.current === null
+                        )
+                          closeTimeoutRef.current = setTimeout(close, 180);
+                      }}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget)) close();
+                      }}
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenDropdown(openDropdown === index ? null : index)
-                        }
-                        className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded-md"
-                        aria-expanded={openDropdown === index}
-                        aria-haspopup="true"
+                        {...tracking}
+                        className={styles.navLink}
+                        aria-expanded={active}
+                        onClick={() => {
+                          cancelClose();
+                          if (active && pinned.current === index) close();
+                          else {
+                            pinned.current = index;
+                            setOpenDropdown(index);
+                          }
+                        }}
                       >
                         {item.label}
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${openDropdown === index ? "rotate-180" : ""}`}
-                        />
+                        <ChevronDown size={14} />
                       </button>
-
-                      {/* Mega dropdown panel */}
-                      {openDropdown === index && (
-                        <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50">
-                          <div className="rounded-xl border bg-background/95 p-5 shadow-lg backdrop-blur-lg min-w-130">
-                            <div
-                              className={`grid gap-1 ${getColumnClass(item.columns)}`}
+                      {active && (
+                        <div
+                          className={styles.panel}
+                          data-layout={
+                            preview
+                              ? "preview"
+                              : item === docs
+                                ? "2"
+                                : item.columns
+                          }
+                          onClick={(e) => {
+                            if ((e.target as Element).closest("a")) close();
+                          }}
+                        >
+                          {start && (
+                            <CmssyLink
+                              href={start.url}
+                              target={start.openInNewTab ? "_blank" : undefined}
+                              className={styles.quickstart}
                             >
-                              {item.children?.map((child, childIndex) => (
-                                <MegaMenuItem key={childIndex} child={child} />
+                              <div>
+                                <strong>{start.label}</strong>
+                                <span>{start.description}</span>
+                              </div>
+                              <code>
+                                <span>$</span> npm i @cmssy/next @cmssy/react
+                                @cmssy/core
+                              </code>
+                              <ArrowRight size={18} />
+                            </CmssyLink>
+                          )}
+                          <div className={styles.links}>
+                            {item.children
+                              ?.filter((child) => child !== start)
+                              .map((child, i) => (
+                                <MegaMenuItem key={i} child={child} />
                               ))}
-                            </div>
                           </div>
+                          {item === docs && blog?.url && (
+                            <CmssyLink
+                              className={styles.blog}
+                              href={blog.url}
+                              target={blog.openInNewTab ? "_blank" : undefined}
+                            >
+                              <BookOpen size={16} />
+                              {blog.label}
+                              <ArrowRight size={16} />
+                            </CmssyLink>
+                          )}
+                          {preview && (
+                            <CmssyLink
+                              className={styles.preview}
+                              href={preview.url!}
+                              target={
+                                preview.openInNewTab ? "_blank" : undefined
+                              }
+                              rel={
+                                preview.openInNewTab
+                                  ? "noopener noreferrer"
+                                  : undefined
+                              }
+                            >
+                              <div>
+                                <EditorPreview />
+                              </div>
+                              <span>
+                                {preview.label} <span>MACHTEC</span>
+                                <ArrowRight size={18} />
+                              </span>
+                            </CmssyLink>
+                          )}
                         </div>
                       )}
                     </div>
-                  ) : (
-                    <CmssyLink
-                      key={index}
-                      href={item.url ?? "#"}
-                      target={item.openInNewTab ? "_blank" : undefined}
-                      rel={
-                        item.openInNewTab ? "noopener noreferrer" : undefined
-                      }
-                      className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded-md"
-                    >
-                      {item.label}
-                    </CmssyLink>
-                  ),
-                )}
+                  );
+                })}
               </div>
 
-              {/* Desktop CTAs */}
-              <div className="hidden lg:flex items-center gap-4">
+              <div className="hidden lg:flex items-center gap-1 xl:gap-3">
                 <ThemeToggle />
                 {hasLanguageSwitcher && (
                   <LanguageSwitcher
@@ -569,154 +823,99 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                           {secondaryCtaLabel}
                         </CmssyLink>
                       )}
-                    {showCta && ctaLabel && ctaUrl && (
-                      <CmssyLink
-                        href={ctaUrl}
-                        className="inline-flex items-center justify-center rounded-md text-sm font-semibold h-10 px-4 py-2 bg-elektryk text-ink transition-colors hover:bg-elektryk/85"
-                      >
-                        {ctaLabel}
-                      </CmssyLink>
-                    )}
+                    {signup}
                   </>
                 )}
               </div>
 
-              {/* Mobile menu button */}
-              <button
-                className="lg:hidden p-2 -mr-2 rounded-md hover:bg-muted/50 transition-colors"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={isMobileMenuOpen}
-              >
-                {isMobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
+              <div className="flex lg:hidden items-center gap-2">
+                {!isAuthenticated && signup}
+                <button
+                  className="p-2 -mr-2"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  aria-label={pl ? "Otwórz menu" : "Open menu"}
+                  aria-expanded={isMobileMenuOpen}
+                >
+                  <Menu size={24} />
+                </button>
+              </div>
             </div>
           </Container>
         </header>
       </div>
-
-      {/* Mobile fullscreen overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="flex h-full flex-col bg-background">
-            {/* Mobile header with logo + close */}
+        <dialog
+          ref={dialog}
+          className={styles.drawer}
+          aria-label="Menu"
+          onCancel={() => setIsMobileMenuOpen(false)}
+          onClick={(e) => {
+            if (
+              e.target === e.currentTarget ||
+              (e.target as Element).closest("a")
+            )
+              setIsMobileMenuOpen(false);
+          }}
+        >
+          <div className="bg-background">
             <div className="flex items-center justify-between h-16 px-4 border-b">
-              <CmssyLink
-                href={homeHref}
-                className="flex items-center gap-2"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {logoUrl ? (
-                  <Image
-                    src={logoUrl}
-                    alt={logoText || ""}
-                    className={`${logoSizeClasses[logoSize]} object-contain`}
-                    width={120}
-                    height={40}
-                  />
-                ) : (
-                  logoText && (
-                    <CmssyMark className={logoSizeClasses[logoSize]} />
-                  )
-                )}
-                {logoText && (
-                  <span
-                    className={`font-heading font-semibold ${logoTextSizeClasses[logoSize]}`}
-                  >
-                    {logoText}
-                  </span>
-                )}
-              </CmssyLink>
+              {brand}
               <button
+                className="p-2 -mr-2"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2 -mr-2 rounded-md hover:bg-muted/50 transition-colors"
-                aria-label="Close menu"
+                aria-label={pl ? "Zamknij menu" : "Close menu"}
               >
-                <X className="h-6 w-6" />
+                <X />
               </button>
             </div>
-
-            {/* Scrollable content */}
-            <div className="flex-1 overflow-y-auto px-4 py-6">
-              <div className="flex flex-col gap-6">
-                {navItems.map((item, index) =>
-                  hasDropdown(item) ? (
-                    <div key={index}>
-                      <div className="mb-3 font-mono text-xs text-muted-foreground">
-                        {item.label}
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        {item.children?.map((child, childIndex) => (
-                          <CmssyLink
-                            key={childIndex}
-                            href={child.url ?? "#"}
-                            target={child.openInNewTab ? "_blank" : undefined}
-                            rel={
-                              child.openInNewTab
-                                ? "noopener noreferrer"
-                                : undefined
-                            }
-                            className="flex items-start gap-3 rounded-lg p-3 hover:bg-accent transition-colors"
-                            onClick={() => setIsMobileMenuOpen(false)}
-                          >
-                            {child.icon && iconMap[child.icon] && (
-                              <div className="mt-0.5 shrink-0 rounded-lg bg-sky-100 p-2 text-sky-600">
-                                <IconRenderer
-                                  name={child.icon}
-                                  className="h-4 w-4"
-                                />
-                              </div>
-                            )}
-                            <div>
-                              <div className="text-sm font-medium">
-                                {child.label}
-                              </div>
-                              {child.description && (
-                                <div className="mt-0.5 text-xs text-muted-foreground">
-                                  {child.description}
-                                </div>
-                              )}
-                            </div>
-                          </CmssyLink>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <CmssyLink
-                      key={index}
-                      href={item.url ?? "#"}
-                      target={item.openInNewTab ? "_blank" : undefined}
-                      rel={
-                        item.openInNewTab ? "noopener noreferrer" : undefined
-                      }
-                      className="text-lg font-semibold hover:text-foreground transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
+            <nav className="px-5">
+              {navItems.map((item, index) =>
+                hasDropdown(item) ? (
+                  <details key={index} name="navigation">
+                    <summary>
                       {item.label}
-                    </CmssyLink>
-                  ),
-                )}
-              </div>
-            </div>
-
-            {/* Mobile theme + language */}
-            <div className="flex items-center gap-2 border-t px-4 py-3">
+                      <ChevronDown size={18} />
+                    </summary>
+                    {item.children?.map((child, i) => (
+                      <MegaMenuItem key={i} child={child} />
+                    ))}
+                  </details>
+                ) : (
+                  <CmssyLink
+                    key={index}
+                    href={item.url ?? "#"}
+                    target={item.openInNewTab ? "_blank" : undefined}
+                    rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+                  >
+                    {item.label}
+                  </CmssyLink>
+                ),
+              )}
+            </nav>
+            <div className="flex items-center justify-between px-4 py-2">
               <ThemeToggle />
+              {hasLanguageSwitcher && (
+                <div className="flex gap-1">
+                  {i18n.enabledLanguages.map((lang) => (
+                    <a
+                      key={lang}
+                      data-no-localize
+                      href={localizeHref(pathname, {
+                        current: lang,
+                        default: i18n.defaultLanguage,
+                        enabled: i18n.enabledLanguages,
+                      })}
+                      aria-current={
+                        lang === i18n.currentLanguage ? "page" : undefined
+                      }
+                      className="px-2.5 min-[375px]:px-4 py-3 uppercase text-sm rounded-lg aria-[current=page]:bg-muted"
+                    >
+                      {lang}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
-            {hasLanguageSwitcher && (
-              <div className="border-t px-4 py-3">
-                <LanguageSwitcher
-                  enabledLanguages={i18n.enabledLanguages}
-                  defaultLanguage={i18n.defaultLanguage}
-                  currentLanguage={i18n.currentLanguage}
-                />
-              </div>
-            )}
-
             {/* Mobile CTAs */}
             <div className="border-t px-4 py-4">
               {isAuthenticated && customer ? (
@@ -762,20 +961,12 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                       {secondaryCtaLabel}
                     </CmssyLink>
                   )}
-                  {showCta && ctaLabel && ctaUrl && (
-                    <CmssyLink
-                      href={ctaUrl}
-                      className="inline-flex items-center justify-center rounded-md text-sm font-semibold h-10 px-4 py-2 w-full bg-elektryk text-ink transition-colors hover:bg-elektryk/85"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      {ctaLabel}
-                    </CmssyLink>
-                  )}
+                  {signup}
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
