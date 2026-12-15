@@ -828,9 +828,9 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               </div>
 
               <div className="flex lg:hidden items-center gap-2">
-                {!isAuthenticated && signup}
+                {!isAuthenticated && signup && <div className="hidden sm:block">{signup}</div>}
                 <button
-                  className="p-2 -mr-2"
+                  className="grid size-11 shrink-0 place-items-center -mr-2"
                   onClick={() => setIsMobileMenuOpen(true)}
                   aria-label={content.uiOpen}
                   aria-expanded={isMobileMenuOpen}
@@ -960,7 +960,9 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                       {secondaryCtaLabel}
                     </CmssyLink>
                   )}
-                  {signup}
+                  {showCta && ctaLabel && ctaUrl && (
+                    <ActionLink href={ctaUrl} label={ctaLabel} className="w-full text-center" />
+                  )}
                 </div>
               )}
             </div>
