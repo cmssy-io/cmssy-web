@@ -6,6 +6,13 @@ export const changelogProps = {
     "heading": fields.text({ label: "Heading" }),
     "headingHighlight": fields.text({ label: "Heading Highlight" }),
     "description": fields.textarea({ label: "Description" }),
+    allLabel: fields.text({ label: "All releases filter" }),
+    latestLabel: fields.text({ label: "Latest release" }),
+    searchLabel: fields.text({ label: "Search placeholder" }),
+    resetLabel: fields.text({ label: "Clear filters" }),
+    emptyLabel: fields.text({ label: "No matches" }),
+    chartLabel: fields.text({ label: "Chart caption" }),
+    linkLabel: fields.text({ label: "Release permalink" }),
     "entries": fields.repeater({ label: "Changelog Entries", itemSchema: {
       "version": fields.text({ label: "Version", required: true }),
       "date": fields.text({ label: "Date", required: true }),

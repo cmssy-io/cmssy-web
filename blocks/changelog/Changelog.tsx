@@ -1,145 +1,188 @@
-import { Bug, Rss, Sparkles, Zap } from "lucide-react";
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Bug, ChevronDown, Layers, Link2, Search, X, Zap } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
-import { FigEyebrow } from "@/components/fig-eyebrow";
-import { Reveal } from "@/components/motion/reveal";
 import type { changelogProps } from "./block";
+import css from "./changelog.module.css";
 
-const typeConfig = {
-  feature: { icon: Sparkles, labelKey: "featureLabel" },
-  improvement: { icon: Zap, labelKey: "improvementLabel" },
-  bugfix: { icon: Bug, labelKey: "bugfixLabel" },
-} as const;
+const categories = [
+  { type: "feature", label: "featureLabel", icon: Layers },
+  { type: "improvement", label: "improvementLabel", icon: Zap },
+  { type: "bugfix", label: "bugfixLabel", icon: Bug },
+] as const;
 
-export default function Changelog({
-  content,
-  context,
-}: BlockProps<typeof changelogProps>) {
-  const {
-    badge,
-    heading,
-    headingHighlight,
-    description,
-    entries = [],
-    showSubscribe = true,
-    subscribeText,
-    subscribeButtonText,
-    subscribeButtonUrl,
-  } = content;
+const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/ł/g, "l");
+const anchor = (version: string) => "v" + version.replace(/[^\w.-]/g, "-");
+
+export default function Changelog({ content, context }: BlockProps<typeof changelogProps>) {
+  const entries = content.entries ?? [];
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [preview, setPreview] = useState(0);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const chartLink = useRef<HTMLAnchorElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const terms = normalize(query.trim()).split(/\s+/);
+  const matches = entries.filter(entry => {
+    const text = normalize([`v${entry.version}`, entry.date, entry.title,
+      ...(entry.changes ?? []).map(change => change.text)].join(" "));
+    return terms.every(term => text.includes(term));
+  });
+  const results = matches.filter(entry => !filter || entry.type === filter);
+  const active = entries[preview] ?? entries[0];
+  const max = Math.max(1, ...entries.map(entry => entry.changes?.length ?? 0));
+
+  const reset = useCallback(() => {
+    setQuery("");
+    setFilter("");
+  }, []);
+
+  const jump = useCallback((id: string) => {
+    reset();
+    setExpanded(old => ({ ...old, [id]: true }));
+    requestAnimationFrame(() => {
+      const row = document.getElementById(id);
+      row?.scrollIntoView({ block: "start" });
+      row?.querySelector("summary")?.focus({ preventScroll: true });
+    });
+  }, [reset]);
+
+  const versions = entries.map(e => anchor(e.version)).join(" ");
+  useEffect(() => {
+    const follow = () => {
+      const id = location.hash.slice(1);
+      if (id && versions.split(" ").includes(id)) jump(id);
+    };
+    const frame = requestAnimationFrame(follow);
+    window.addEventListener("hashchange", follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", follow);
+    };
+  }, [jump, versions]);
 
   return (
-    <section className="bg-background py-section text-foreground">
+    <section className={css.log}>
       <Container>
-        <div className="mx-auto max-w-3xl">
-          <div className="flex flex-col items-start gap-4">
-            {badge && (
-              <Reveal>
-                <FigEyebrow fig="" label={badge} />
-              </Reveal>
-            )}
-            {(heading || headingHighlight) && (
-              <Reveal index={1}>
-                <BlockHeading
-                  block="changelog"
-                  content={content}
-                  context={context}
-                  fallback="h1"
-                  className="max-w-[20ch] font-heading text-display font-semibold text-balance"
-                >
-                  {heading}{" "}
-                  {headingHighlight && (
-                    <span className="text-elektryk">{headingHighlight}</span>
-                  )}
-                </BlockHeading>
-              </Reveal>
-            )}
-            {description && (
-              <Reveal index={2}>
-                <p className="max-w-[62ch] text-lead text-muted-foreground">
-                  {description}
-                </p>
-              </Reveal>
-            )}
+        <div className={css.hero}>
+          <div>
+            {content.badge && <p className={css.badge}>{content.badge}</p>}
+            <BlockHeading block="changelog" content={content} context={context} fallback="h1" className={css.title}>
+              {content.heading} {content.headingHighlight}
+            </BlockHeading>
+            {content.description && <p className={css.lead}>{content.description}</p>}
           </div>
-
-          {showSubscribe && (
-            <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <Rss className="size-5 text-elektryk" />
-                {subscribeText && (
-                  <span className="text-sm">{subscribeText}</span>
-                )}
+          {active && <figure className={css.chart}>
+            <figcaption>
+              {content.chartLabel}
+              <span>v{active.version} · {active.changes?.length ?? 0}</span>
+            </figcaption>
+            <div className={css.plot}>
+              <div aria-hidden="true" className={css.bars}>
+                {entries.map((entry, index) => (
+                  <span key={index} data-current={entry === active}
+                    style={{ animationDelay: Math.min(34, entries.length - index) * 12 + "ms" }}>
+                    {(entry.changes ?? []).map((_, i) => <i key={i} style={{height: `calc(${100 / max}% - 2px)`}} />)}
+                  </span>
+                ))}
               </div>
-              {subscribeButtonText && subscribeButtonUrl && (
-                <CmssyLink
-                  href={subscribeButtonUrl}
-                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
-                >
-                  {subscribeButtonText}
-                </CmssyLink>
-              )}
+              <input aria-label={content.chartLabel} type="range" min={0} max={entries.length - 1}
+                value={entries.length - 1 - entries.indexOf(active)}
+                aria-valuetext={`v${active.version} · ${active.title}`}
+                onChange={event => setPreview(entries.length - 1 - event.currentTarget.valueAsNumber)}
+                onPointerMove={event => {
+                  if (event.pointerType !== "mouse") return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const position = Math.floor((event.clientX - rect.left) / rect.width * entries.length);
+                  setPreview(Math.max(0, Math.min(entries.length - 1, entries.length - 1 - position)));
+                }}
+                onKeyDown={event => {
+                  if (event.key === "Enter") chartLink.current?.click();
+                }} />
             </div>
-          )}
+            <div className={css.axis} aria-hidden="true">
+              {entries.length > 1 && <span>v{entries[entries.length - 1].version}</span>}
+              <span>v{entries[0].version}</span>
+            </div>
+            <a ref={chartLink} href={"#" + anchor(active.version)}
+              onClick={() => { if (location.hash === "#" + anchor(active.version)) jump(anchor(active.version)); }}>
+              <span>{active.title}</span><ArrowDownRight size={18} aria-hidden />
+            </a>
+          </figure>}
+        </div>
 
-          <ol className="mt-16">
-            {entries.map((entry, index) => {
-              const config =
-                typeConfig[entry.type as keyof typeof typeConfig] ||
-                typeConfig.feature;
-              const Icon = config.icon;
-              const typeLabel = content[config.labelKey];
+        <div className={css.body}>
+          <aside className={css.tools}>
+            <div className={css.search}>
+              <Search size={18} aria-hidden />
+              <input ref={search} type="search" value={query} aria-label={content.searchLabel}
+                placeholder={content.searchLabel} onChange={event => setQuery(event.target.value)} />
+              {(query || filter) && <button aria-label={content.resetLabel} onClick={() => {reset(); search.current?.focus();}}><X size={16} /></button>}
+            </div>
+            <div className={css.filters}>
+              <button aria-pressed={!filter} onClick={() => setFilter("")}>
+                {content.allLabel}<span>{matches.length}</span>
+              </button>
+              {categories.map(({type, label, icon: Icon}) => (
+                <button key={type} aria-pressed={filter === type} onClick={() => setFilter(type)}>
+                  <Icon size={16} aria-hidden />{content[label]}<span>{matches.filter(e => e.type === type).length}</span>
+                </button>
+              ))}
+            </div>
+            {content.showSubscribe && content.subscribeButtonUrl && content.subscribeButtonText &&
+              <div className={css.follow}>
+                {content.subscribeText && <p>{content.subscribeText}</p>}
+                <CmssyLink href={content.subscribeButtonUrl}>{content.subscribeButtonText}<ArrowUpRight size={16} aria-hidden /></CmssyLink>
+              </div>}
+          </aside>
 
-              return (
-                <li
-                  key={index}
-                  className="relative border-l border-border pb-10 pl-8 last:border-transparent last:pb-0"
-                >
-                  <span className="absolute top-1.5 -left-[5px] size-2.5 rounded-[3px] bg-elektryk" />
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="font-mono text-sm font-semibold">
-                      v{entry.version}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                      <Icon className="size-3" />
-                      {typeLabel}
-                    </span>
-                    <span className="ml-auto font-mono text-xs text-muted-foreground">
-                      {entry.date}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 rounded-2xl border border-border bg-card p-6">
-                    <h2 className="font-heading text-lg font-semibold">
-                      {entry.title}
-                    </h2>
-                    <ul className="mt-3 space-y-2">
-                      {(entry.changes || []).map((change, i) => (
-                        <li
-                          key={i}
-                          className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground"
-                        >
-                          <span className="mt-2 inline-block size-1.5 shrink-0 rounded-[2px] bg-border" />
-                          {change.link ? (
-                            <CmssyLink
-                              href={change.link}
-                              className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-elektryk"
-                            >
-                              {change.text}
-                            </CmssyLink>
-                          ) : (
-                            change.text
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <div>
+            {!results.length && <div role="status" className={css.empty}>
+              <p>{content.emptyLabel}</p>
+              <button onClick={() => {reset(); search.current?.focus();}}>{content.resetLabel}</button>
+            </div>}
+            <ol className={css.entries}>
+              {results.map((entry, index) => {
+                const id = anchor(entry.version);
+                const latest = entry === entries[0];
+                const category = categories.find(c => c.type === entry.type) ?? categories[0];
+                const open = expanded[id] ?? (query.trim() ? true : index === 0);
+                return (
+                  <li id={id} key={id} className={css.release}>
+                    <details open={open}>
+                      <summary onClick={event => {
+                        event.preventDefault();
+                        setExpanded(old => ({...old, [id]: !open}));
+                      }}>
+                        <span className={css.meta}>
+                          <strong>v{entry.version}</strong>
+                          {latest && content.latestLabel && <span className={css.latest}>{content.latestLabel}</span>}
+                          <span>{entry.date}</span>
+                        </span>
+                        <h2>{entry.title}</h2>
+                        <ChevronDown className={css.chevron} size={21} aria-hidden />
+                      </summary>
+                      <div className={css.notes}>
+                        <ul>
+                          {(entry.changes ?? []).map((change, i) => <li key={i}>
+                            {change.link ? <CmssyLink href={change.link}>{change.text}</CmssyLink> : change.text}
+                          </li>)}
+                        </ul>
+                        <div className={css.foot}>
+                          <category.icon size={16} aria-hidden />{content[category.label]}
+                          <a href={"#" + id} onClick={() => { if (location.hash === "#" + id) jump(id); }}><Link2 size={16} aria-hidden />{content.linkLabel}</a>
+                        </div>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </Container>
     </section>
