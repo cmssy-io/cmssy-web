@@ -14,6 +14,7 @@ import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
+import { Story, History, Principles } from "./Story";
 import { Process } from "./Process";
 import type { aboutProps } from "./block";
 
@@ -43,6 +44,9 @@ export default function About({
   content,
   context,
 }: BlockProps<typeof aboutProps>) {
+  if (content.presentation === "Story") return <Story content={content} context={context} />;
+  if (content.presentation === "History") return <History content={content} context={context} />;
+  if (content.presentation === "Principles") return <Principles content={content} context={context} />;
   if (content.process) return <Process content={content} context={context} />;
   const {
     badgeText,
