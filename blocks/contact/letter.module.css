@@ -1,0 +1,86 @@
+.section {
+  background:var(--background);
+  color:var(--foreground);
+  padding-block:clamp(3rem,7vw,8rem);
+  overflow:clip;
+}
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0, .92fr) minmax(0, 1.08fr);
+  gap:2.5rem 8%;
+  align-items:center;
+}
+.layout>div:first-child { align-self:end; gap:1.55rem }
+.layout>div:first-child p { max-width:39ch; line-height:1.58 }
+.title {
+  font:600 clamp(3.2rem,5.5vw,5.5rem)/1.01 var(--font-heading);
+  letter-spacing:-.063em;
+  text-wrap:balance;
+}
+.details { align-self:start; max-width:26rem }
+.details>div>div { border-top:1px solid var(--border); padding-top:1.25rem }
+.details h3 { font:500 .9rem var(--font-sans); color:var(--muted-foreground) }
+.details a {
+  display:inline-flex; align-items:center; gap:.6rem;
+  font:600 clamp(1.18rem,1.65vw,1.55rem) var(--font-heading);
+  color:var(--foreground); letter-spacing:-.035em; text-decoration:none;
+  transition:color .2s;
+}
+.details a:is(:hover,:focus-visible) { color:var(--primary) }
+.details figure { margin-top:2rem }
+.paper { position:relative; grid-column:2; grid-row:1/3; isolation:isolate }
+.paper::before {
+  content:""; position:absolute; inset:-14% -24%; z-index:-1;
+  background:radial-gradient(circle,color-mix(in srgb,var(--elektryk-500) 38%, transparent) 1px, transparent 1.2px) center/18px 18px;
+  mask-image:radial-gradient(ellipse,black 43%,transparent 73%);
+}
+.sheet {
+  position:relative; padding:clamp(1.5rem,3vw,3rem);
+  background:var(--card); border:1px solid var(--border); border-radius:1.4rem;
+  box-shadow:0 24px 70px -32px #0f375b44,0 4px 12px -6px #0d355010;
+}
+.top { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; min-height:4rem }
+.top h2 { font:600 clamp(1.5rem,2.1vw,2rem)/1.1 var(--font-heading); letter-spacing:-.045em; max-width:65% }
+.postmark { position:relative; width:4.25rem; height:5rem; transform:rotate(9deg); transition:transform .45s cubic-bezier(.2,.8,.25,1.4) }
+.sheet:focus-within .postmark { transform:rotate(2deg) translateY(-4px) }
+.stamp {
+  position:absolute; inset:0; display:grid; place-items:center;
+  background:linear-gradient(145deg,#65ddff,#00a8f0 55%,#006daa);
+  mask:radial-gradient(circle at 0 50%,transparent 2px,#000 2.4px) 0 0/100% 10px,
+    radial-gradient(circle at 100% 50%,transparent 2px,#000 2.4px) 0 0/100% 10px,
+    radial-gradient(circle at 50% 0,transparent 2px,#000 2.4px) 0 0/10px 100%,
+    radial-gradient(circle at 50% 100%,transparent 2px,#000 2.4px) 0 0/10px 100%;
+  mask-composite:intersect;
+}
+.stamp::after { content:""; position:absolute; inset:7px; border:1px solid #fff9 }
+.mark { width:48%; color:white }
+.mark rect:last-child { fill:#102441 }
+.postmark>svg { position:absolute; width:6rem; max-width:none; right:52%; bottom:0; transform:rotate(-19deg); opacity:.38 }
+.sheet form { row-gap:1.4rem }
+.sheet form input:not([aria-hidden]),.sheet form textarea { font-size:1rem; border-radius:.65rem; padding-inline:1rem }
+.sheet form input:not([aria-hidden]) { height:3.15rem }
+.sheet form textarea { padding-top:.85rem }
+.sheet button[type=submit] { gap:.8rem; min-height:3.25rem; border-radius:.7rem; cursor:pointer }
+.sheet button svg { transition:transform .24s }
+.sheet button:is(:hover,:focus-visible) svg { transform:translate(3px,-3px) }
+@media(max-width:900px) {
+  .layout { grid-template-columns:minmax(0,1fr); gap:2rem; max-width:42rem }
+  .paper { grid-column:1; grid-row:2 }
+  .details { max-width:none }
+  .title { font-size:clamp(2.65rem,9vw,4rem) }
+  .layout>div:first-child { gap:1rem }
+}
+@media(max-width:550px) {
+  .section { padding-block:2rem }
+  .sheet { padding:1.2rem }
+  .sheet form { row-gap:1rem }
+  .sheet form textarea { height:8rem }
+  .layout { gap:1.5rem }
+  .top { margin-bottom:1.25rem }
+  .postmark { zoom:.74 }
+}
+@media(prefers-reduced-motion:reduce) {
+  .postmark,.sheet button svg,.details a { transition:none }
+  .sheet:focus-within .postmark { transform:rotate(9deg) }
+  .sheet button:is(:hover,:focus-visible) svg { transform:none }
+}

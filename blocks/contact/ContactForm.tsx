@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import type { CmssyFormDefinition } from "@cmssy/react";
 import { isFormFieldRequired, visibleFormFields } from "@cmssy/react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Send } from "lucide-react";
 import { submitContact } from "./actions";
 import type { ContactState } from "./types";
 import { SuccessMessage } from "./SuccessMessage";
@@ -35,6 +35,7 @@ function localized(locale: string | undefined, field: unknown, fallback = ""): s
 }
 
 interface ContactFormProps {
+  letter?: boolean;
   serviceAnchor?: string;
   formDef: CmssyFormDefinition;
   formId: string;
@@ -47,6 +48,7 @@ interface ContactFormProps {
 }
 
 export function ContactForm({
+  letter,
   serviceAnchor,
   formDef,
   formId,
@@ -173,7 +175,7 @@ export function ContactForm({
                 name={field.name}
                 required={isRequired}
                 placeholder={placeholder}
-                rows={5}
+                rows={letter ? 6 : 5}
                 minLength={validation?.minLength ?? undefined}
                 maxLength={validation?.maxLength ?? undefined}
                 className={`${inputClassName} min-h-32 resize-y`}
@@ -210,6 +212,7 @@ export function ContactForm({
                 id={field.name}
                 name={field.name}
                 type={inputType}
+                autoComplete={field.name === "name" || field.name === "email" ? field.name : undefined}
                 required={isRequired}
                 placeholder={placeholder}
                 minLength={validation?.minLength ?? undefined}
@@ -231,6 +234,7 @@ export function ContactForm({
         className="inline-flex w-full items-center justify-center rounded-lg bg-elektryk sm:col-span-6 px-6 py-3 font-semibold text-ink transition-colors hover:bg-elektryk/85 disabled:pointer-events-none disabled:opacity-50"
       >
         {isPending ? submitLoadingText : submitButtonText}
+        {letter && <Send aria-hidden="true" size={18} />}
       </button>
     </form>
   );

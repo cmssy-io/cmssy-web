@@ -5,6 +5,8 @@ import { FigEyebrow } from "@/components/fig-eyebrow";
 import { Reveal } from "@/components/motion/reveal";
 import type { contactProps } from "./block";
 import { ContactForm } from "./ContactForm";
+import letter from "./letter.module.css";
+import { Postmark } from "./Postmark";
 import css from "./brief.module.css";
 import { InfoCard } from "./InfoCard";
 
@@ -38,10 +40,10 @@ export default function Contact({
   const hasQuote = showQuote && quoteText;
 
   return (
-    <section id={content.anchor || undefined} className={content.brief ? css.brief : "bg-background py-section text-foreground"}>
-      <Container className={content.brief ? css.layout : undefined}>
+    <section id={content.anchor || undefined} className={content.brief ? css.brief : letter.section}>
+      <Container className={content.brief ? css.layout : letter.layout}>
         <div className="flex flex-col items-start gap-4">
-          {badgeText && (
+          {content.brief && badgeText && (
             <Reveal>
               <FigEyebrow fig="" label={badgeText} />
             </Reveal>
@@ -53,7 +55,7 @@ export default function Contact({
                 content={content}
                 context={context}
                 fallback={fallbackLevel}
-                className={content.brief ? css.title : "max-w-[20ch] font-heading text-display font-semibold text-balance"}
+                className={content.brief ? css.title : letter.title}
               >
                 {heading}{" "}
                 {headingHighlight && (
@@ -71,8 +73,8 @@ export default function Contact({
           )}
         </div>
 
-        <div className={content.brief ? "contents" : "mt-12 grid gap-12 lg:grid-cols-5 lg:gap-16"}>
-          <div className={content.brief ? css.info : "space-y-8 lg:col-span-2"}>
+        <div className="contents">
+          <div className={content.brief ? css.info : letter.details}>
             <div className="space-y-6">
               {(
                 (infoCards ?? []) as Array<{
@@ -84,7 +86,7 @@ export default function Contact({
                 <InfoCard
                   key={index}
                   icon={card.icon}
-                  linkEmail={content.brief}
+                  linkEmail
                   title={card.title}
                   description={card.description}
                   index={index}
@@ -106,10 +108,17 @@ export default function Contact({
             )}
           </div>
 
-          <div className={content.brief ? css.form : "lg:col-span-3"}>
-            <div className="rounded-2xl border border-border bg-card p-6 text-card-foreground sm:p-8">
+          <div className={content.brief ? css.form : letter.paper}>
+            <div className={content.brief ? "rounded-2xl border border-border bg-card p-6 text-card-foreground sm:p-8" : letter.sheet}>
+              {!content.brief && (
+                <div className={letter.top}>
+                  {badgeText && <h2>{badgeText}</h2>}
+                  <Postmark />
+                </div>
+              )}
               {formDef?.fields?.length && formId ? (
                 <ContactForm
+                  letter={!content.brief}
                   serviceAnchor={content.brief ? content.anchor : undefined}
                   formDef={formDef}
                   formId={formId}

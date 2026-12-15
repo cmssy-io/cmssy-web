@@ -39,7 +39,7 @@ export function InfoCard({ icon, title, description, index, linkEmail }: InfoCar
       />
       <div className="min-w-0">
         <h3 className="mb-1 font-heading text-body font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground">{linkEmail && icon === "mail" && /^[^\s@]+@[^\s@]+$/.test(description ?? "")
+        <p className="text-sm text-muted-foreground">{linkEmail && /^[^\s@]+@[^\s@]+$/.test(description ?? "")
           ? <a className="underline underline-offset-4" href={`mailto:${description}`}>{description}</a>
           : description}</p>
       </div>
