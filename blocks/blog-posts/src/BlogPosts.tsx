@@ -8,6 +8,7 @@ import { FigEyebrow } from "@/components/fig-eyebrow";
 import type { blogPostsProps, BlogPostsData } from "../block";
 import { FileText, Search } from "lucide-react";
 import { PlaceholderCard, PostCard } from "./PostCard";
+import { Journal } from "./Journal";
 import { useBlogPosts } from "./useBlogPosts";
 
 type BlockStyle = Pick<
@@ -54,6 +55,10 @@ export default function BlogPosts({
     data,
     style as BlockStyle,
   );
+
+  if (content.journal) {
+    return <Journal content={content} context={context} posts={items} loading={loading} />;
+  }
 
   const hasHeader = badge || heading || description;
   const hasFilters = showSearch || categories.length > 0;

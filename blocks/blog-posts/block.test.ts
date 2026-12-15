@@ -102,3 +102,10 @@ describe("blog-posts loader", () => {
     });
   });
 });
+
+it("loads beyond the first visible page for editorial picks and topic filters", async () => {
+  await runLoader("/blog", { journal: true, postsPerPage: "9" });
+  expect(loadPosts).toHaveBeenLastCalledWith({
+    parentSlug: "/blog", limit: 50, offset: 0,
+  });
+});

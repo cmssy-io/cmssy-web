@@ -9,6 +9,31 @@ export interface BlogPostsData {
 }
 
 export const blogPostsProps = {
+  journal: fields.boolean({label: "Editorial index"}),
+  picks: fields.repeater({
+    label: "Featured articles",
+    itemSchema: {
+      article: fields.pageSelector({ label: "Article", multiple: false }),
+      title: fields.text({ label: "Short headline" }),
+      summary: fields.textarea({ label: "Short introduction" }),
+      topic: fields.text({ label: "Cover topic" }),
+      cover: fields.text({ label: "Cover title" }),
+      palette: fields.select({ label: "Artwork", options: ["blue", "peach", "mint"] }),
+    },
+  }),
+  topics: fields.repeater({
+    label: "Topic filters",
+    itemSchema: {
+      title: fields.text({ label: "Topic" }),
+      pages: fields.pageSelector({ label: "Articles", multiple: true }),
+    },
+  }),
+  readLabel: fields.text({ label: "Read article" }),
+  prevLabel: fields.text({ label: "Previous pick" }),
+  nextLabel: fields.text({ label: "Next pick" }),
+  archiveLabel: fields.text({ label: "Archive heading" }),
+  moreLabel: fields.text({ label: "Load more" }),
+  resetLabel: fields.text({ label: "Reset filters" }),
   badge: fields.text({ label: "Badge" }),
   heading: fields.text({
     label: "Heading",
@@ -55,7 +80,8 @@ export const blogPostsBlock = defineBlock({
     const parentSlug = pageSelectorSlug(content.parentPage);
     if (!parentSlug) return null;
 
-    const limit = Number(content.postsPerPage) || 9;
+    // Search and topic filters need the full index, independent of the visible page size.
+    const limit = content.journal ? 50 : Number(content.postsPerPage) || 9;
     const { loadPosts } = await import("./load-posts");
     return loadPosts({
       parentSlug,

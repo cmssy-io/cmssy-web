@@ -1,0 +1,180 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
+import { mediaAlt, type BlockProps } from "@cmssy/react";
+import type { PageItem } from "@cmssy/types";
+import { BlockHeading } from "@/components/block-heading";
+import { Container } from "@/components/container";
+import { CmssyLink } from "@/components/cmssy-locale";
+import { CmssyMark } from "@/components/cmssy-mark";
+import { formatDate } from "@/lib/utils";
+import type { blogPostsProps } from "../block";
+import { customMedia, customMediaValue, customText, getLocalizedField, pageSelectorSlug } from "./utils";
+import css from "./journal.module.css";
+
+type Props = Pick<BlockProps<typeof blogPostsProps>, "content" | "context"> & {
+  posts: PageItem[];
+  loading: boolean;
+};
+
+const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/ł/g,"l");
+const number = (i: number) => String(i).padStart(2, "0");
+
+function Artwork({ variant }: { variant?: string }) {
+  return (
+    <svg viewBox="0 0 300 230" fill="none" stroke="currentColor" strokeWidth="2.5">
+      {Array.from({ length: 28 }, (_, i) => {
+        if (variant === "mint") return <path key={i} d={`M-12 ${58+i*6} Q75 ${-100+i*9},150 ${105+i*3} T312 ${76+i*4}`} />;
+        if (variant === "peach") return <ellipse key={i} cx="150" cy="115" rx="122" ry="48" transform={`rotate(${i * 6.43} 150 115)`} />;
+        return <rect key={i} x={46+i*2.7} y={11+i*2.7} width={208-i*5.4} height={208-i*5.4}
+          rx={26-i*.6} transform={`rotate(${i*3.2-15} 150 115)`} />;
+      })}
+    </svg>
+  );
+}
+
+export function Journal({ content, context, posts, loading }: Props) {
+  const language = context?.locale?.current;
+  const touch = useRef<{x: number; y: number} | null>(null);
+  const [slide, setSlide] = useState(0);
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState("");
+  const [page, setPage] = useState(1);
+  const topics = (content.topics ?? []).map(t => ({
+    title: t.title,
+    slugs: new Set((Array.isArray(t.pages) ? t.pages : [t.pages]).map(pageSelectorSlug)),
+  })).filter(t => t.title && posts.some(post => t.slugs.has(post.fullSlug)));
+  const articles = posts.map(post => {
+    const author = customText(post, "author");
+    return {
+      post,
+      title: getLocalizedField(post.displayName, language),
+      excerpt: getLocalizedField(post.seoDescription, language),
+      author: author && !/^[0-9a-f]{24}$/.test(author) ? author : null,
+      date: customText(post, "publish_date") ?? post.publishedAt,
+      topics: topics.filter(t => t.slugs.has(post.fullSlug)).map(t => t.title),
+    };
+  });
+  const picks = (content.picks ?? []).flatMap(pick => {
+    const article = articles.find(a => a.post.fullSlug === pageSelectorSlug(pick.article));
+    return article ? [{...article, pick}] : [];
+  });
+  const current = slide % (picks.length || 1);
+  const lead = picks[current];
+  function turn(direction: number) {
+    setSlide((current + direction + picks.length) % picks.length);
+  }
+  const terms = normalize(query.trim()).split(/\s+/);
+  const results = articles.filter(article => {
+    if (topic && !article.topics.includes(topic)) return false;
+    const text = normalize([article.title, article.excerpt, article.author, ...article.topics].join(" "));
+    return terms.every(t => text.includes(t));
+  });
+  const visible = results.slice(0, page * (Number(content.postsPerPage) || 9));
+  function select(value: string) {
+    setTopic(value);
+    setPage(1);
+  }
+  return (
+    <section className={css.journal}>
+      <Container>
+        <div className={css.mast}>
+          <BlockHeading block="blog-posts" context={context} content={content} fallback="h1">{content.heading}</BlockHeading>
+          {content.description && <p>{content.description}</p>}
+        </div>
+        {lead && <div className={css.hero}>
+          <div className={css.copy}>
+            <div className={css.kicker}>{content.badge}</div>
+            <div className={css.stories} aria-live="polite" aria-atomic="true">
+              {picks.map(({post,pick,title,excerpt},i) => (
+                <div key={post.id} className={css.story} aria-hidden={i !== current} inert={i !== current}>
+                  <h2><CmssyLink href={post.fullSlug}>{pick.title || title}</CmssyLink></h2>
+                  <p>{pick.summary || excerpt}</p>
+                  <CmssyLink className={css.read} href={post.fullSlug}>{content.readLabel}<ArrowUpRight size={19} aria-hidden /></CmssyLink>
+                </div>
+              ))}
+            </div>
+            {picks.length > 1 && <div className={css.controls}>
+              <button aria-label={content.prevLabel} onClick={() => turn(-1)}><ArrowLeft size={18}/></button>
+              <span>{number(current+1)} / {number(picks.length)}</span>
+              <button aria-label={content.nextLabel} onClick={() => turn(1)}><ArrowRight size={18}/></button>
+            </div>}
+          </div>
+          <div className={css.stage}
+            onTouchStart={event => {
+              const point = event.touches[0];
+              touch.current = event.touches.length === 1 ? {x:point.clientX,y:point.clientY} : null;
+            }}
+            onTouchCancel={() => {touch.current = null;}}
+            onTouchEnd={event => {
+              if (!touch.current) return;
+              const point = event.changedTouches[0];
+              const dx = point.clientX - touch.current.x;
+              const dy = point.clientY - touch.current.y;
+              touch.current = null;
+              if (Math.abs(dx) > Math.max(45, Math.abs(dy)*1.5)) turn(dx < 0 ? 1 : -1);
+            }}>
+            {picks.map(({post,pick},i) => {
+              const offset = (i - current + picks.length) % picks.length;
+              if (offset > 2) return null;
+              return <div key={post.id} className={css.book} aria-hidden="true" data-offset={offset} data-color={pick.palette}>
+                <div className={css.front}>
+                  <div><CmssyMark className={css.mark}/><span>{pick.topic}</span><b>{number(i+1)}</b></div>
+                  <strong>{pick.cover}</strong>
+                  <Artwork variant={pick.palette}/>
+                  <div><span>{content.heading}</span><i/></div>
+                </div>
+              </div>;
+            })}
+            <CmssyLink href={lead.post.fullSlug} aria-label={lead.pick.title || lead.title} tabIndex={-1} aria-hidden="true" className={css.coverLink} />
+          </div>
+        </div>}
+
+        <div className={css.archive}>
+          <h2>{content.archiveLabel}<sup> {results.length}</sup></h2>
+          {content.showSearch !== false && <label className={css.search}>
+            <Search size={18} aria-hidden />
+            <input type="search" aria-label={content.searchPlaceholder} placeholder={content.searchPlaceholder}
+              value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+            {query && <button aria-label={content.resetLabel} onClick={() => {setQuery(""); select("");}}><X size={16}/></button>}
+          </label>}
+        </div>
+        {topics.length > 0 && <div className={css.tabs}>
+          <button aria-pressed={!topic} onClick={() => select("")}>{content.allLabel}</button>
+          {topics.map(t => <button key={t.title} aria-pressed={t.title === topic} onClick={() => select(t.title ?? "")}>{t.title}</button>)}
+        </div>}
+        <ul className={css.list}>
+          {visible.map(({post,title,author,date,excerpt,topics}) => {
+            const cover = customMedia(post, "cover_image");
+            return <li key={post.id}>
+              <CmssyLink href={post.fullSlug} className={css.row}>
+                <div className={css.thumb}>
+                  {cover ? <Image fill src={cover} sizes="(max-width: 640px) 30vw, 240px"
+                    alt={mediaAlt(customMediaValue(post,"cover_image")) || ""} className="object-cover"/> : <CmssyMark className="w-10" />}
+                </div>
+                <div>
+                  <div className={css.meta}>
+                    {topics[0] && <span>{topics[0]}</span>}
+                    {date && <time dateTime={date}>{formatDate(date,language)}</time>}
+                    {author && <span>{author}</span>}
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{excerpt}</p>
+                </div>
+                <ArrowUpRight className={css.arrow} size={24} aria-hidden />
+              </CmssyLink>
+            </li>;
+          })}
+        </ul>
+        {loading && <p role="status">{content.loadingText}</p>}
+        {!loading && !results.length && <div className={css.empty} role="status">
+          <p>{content.noResultsText}</p>
+          <button onClick={() => {setQuery(""); select("");}}>{content.resetLabel}</button>
+        </div>}
+        {results.length > visible.length && <button className={css.more} onClick={() => setPage(n => n+1)}>{content.moreLabel}<ArrowRight size={17} aria-hidden /></button>}
+      </Container>
+    </section>
+  );
+}

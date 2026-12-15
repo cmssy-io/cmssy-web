@@ -45,7 +45,7 @@ export function useBlogPosts(
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const limit = Number(postsPerPage) || 9;
-  const PREVIEW_LIMIT = 6;
+  const PREVIEW_LIMIT = content.journal ? 50 : 6;
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const fetchPages = useCallback(
@@ -162,7 +162,7 @@ export function useBlogPosts(
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [isPreview, previewLoaded, context, parentSlug, fetchPages]);
+  }, [isPreview, previewLoaded, context, parentSlug, fetchPages, PREVIEW_LIMIT]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
@@ -203,6 +203,10 @@ export function useBlogPosts(
   useEffect(() => {
     if (isPreview || !hasMore) return;
 
+    if (content.journal) {
+      void loadMore();
+      return;
+    }
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
@@ -217,7 +221,7 @@ export function useBlogPosts(
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [isPreview, hasMore, loadMore]);
+  }, [isPreview, hasMore, loadMore, content.journal]);
 
   const GRID_COLS_MAP: Record<string, string> = {
     "2": "md:grid-cols-2",
