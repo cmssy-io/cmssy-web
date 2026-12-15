@@ -25,6 +25,7 @@ export const blogPostsProps = {
     label: "Topic filters",
     itemSchema: {
       title: fields.text({ label: "Topic" }),
+      palette: fields.select({ label: "Archive artwork", options: ["blue", "peach", "mint", "violet"] }),
       pages: fields.pageSelector({ label: "Articles", multiple: true }),
     },
   }),
