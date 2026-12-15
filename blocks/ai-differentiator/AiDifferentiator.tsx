@@ -1,4 +1,6 @@
-import { CmssyLink } from "@/components/cmssy-locale";
+"use client";
+
+import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { CmssyMark } from "@/components/cmssy-mark";
@@ -6,6 +8,7 @@ import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { FigurePlate, plateNumber } from "@/components/figure-plate";
 import { Reveal } from "@/components/motion/reveal";
+import { ArdelDemo, demoText } from "./ArdelDemo";
 import type { aiDifferentiatorProps } from "./block";
 
 export default function AiDifferentiator({
@@ -25,6 +28,39 @@ export default function AiDifferentiator({
     chatTools = [],
     chatBadge = "",
   } = content;
+
+  const locale = useCmssyLocale()?.current;
+  const language = locale === "pl" ? "pl" : "en";
+  const copy = demoText[language];
+  // Keep author-defined chat examples and untranslated pages intact.
+  const legacy = chatUser === copy.originalPrompt;
+  if ((locale === "en" || locale === "pl") && (content.ardelDemo ?? legacy)) {
+    return (
+      <section id="ai" className="bg-ink py-section text-paper">
+        <Container>
+          <FigEyebrow fig={fig} label={eyebrow} dark />
+          <div className="mt-4 grid items-end gap-5 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+            <BlockHeading block="ai-differentiator" content={content} context={context}
+              className="font-heading text-h2 font-semibold text-balance">
+              {heading === copy.originalTitle ? copy.title : heading}
+            </BlockHeading>
+            <p className="text-lg leading-relaxed text-paper-soft">
+              {description === copy.originalLead ? copy.lead : description}
+            </p>
+          </div>
+          <ArdelDemo key={language} language={language} />
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
+            <span className="text-paper-dim">{copy.note}</span>
+            {linkLabel && linkUrl && (
+              <CmssyLink href={linkUrl} className="font-medium text-elektryk-300 hover:underline">
+                {linkLabel}
+              </CmssyLink>
+            )}
+          </div>
+        </Container>
+      </section>
+    );
+  }
 
   return (
     <section className="atmos-aurora bg-ink py-section">
@@ -46,17 +82,12 @@ export default function AiDifferentiator({
             </Reveal>
             {description && (
               <Reveal index={2}>
-                <p className="mt-4 text-lead text-paper/60">{description}</p>
+                <p className="mt-4 text-lead text-paper/75">{description}</p>
               </Reveal>
             )}
-            <ul className="mt-8 space-y-4">
-              {bullets.map((b, i) => (
-                <li key={b.strong} className="flex gap-3 text-paper/80">
-                  <span
-                    className={`mt-2 inline-block size-2.5 shrink-0 rounded-[3px] ${
-                      i === 0 ? "bg-elektryk" : "bg-paper/25"
-                    }`}
-                  />
+            <ul className="mt-8 divide-y divide-paper/10">
+              {bullets.map((b) => (
+                <li key={b.strong} className="py-3 text-paper/75">
                   <span>
                     <strong className="font-semibold text-paper">
                       {b.strong}
@@ -82,24 +113,24 @@ export default function AiDifferentiator({
                 <CmssyMark className="h-3.5 w-auto text-paper" />
                 claude · cmssy mcp
               </div>
-              <div className="flex flex-col gap-4 p-5">
+              <div className="mcp-thread flex flex-col gap-5 p-4 sm:p-7">
                 <div className="max-w-[80%] self-end rounded-[12px] rounded-br-[3px] bg-elektryk px-[15px] py-[11px] text-compact leading-normal font-medium text-ink">
                   {chatUser}
                 </div>
-                <div className="max-w-[88%] self-start rounded-[12px] rounded-bl-[3px] border border-white/8 bg-ink-raised px-[15px] py-[13px] text-compact leading-snug text-paper-soft">
+                <div className="max-w-full self-start text-compact leading-snug text-paper-soft">
                   {chatReply}
                   {chatTools.length > 0 && (
-                    <div className="mt-3 flex flex-col gap-[7px] font-mono text-caption leading-normal">
+                    <div className="mt-5 flex flex-col gap-3 font-mono text-caption leading-normal">
                       {chatTools.map((t) => {
                         const [name, ...rest] = t.call.split(" · ");
                         return (
                           <span
                             key={t.call}
-                            className="flex items-center gap-2 text-paper-dim"
+                            className="flex flex-wrap items-center gap-2 text-paper-soft [overflow-wrap:anywhere]"
                           >
-                            <span className="text-mint">✓</span> {name}
+                            <span className="grid size-5 place-items-center rounded-full bg-mint/10 text-mint">✓</span> {name}
                             {rest.length > 0 && (
-                              <span className="opacity-60">
+                              <span className="text-paper-dim">
                                 · {rest.join(" · ")}
                               </span>
                             )}
@@ -110,7 +141,7 @@ export default function AiDifferentiator({
                   )}
                 </div>
                 {chatBadge && (
-                  <div className="inline-flex items-center self-start rounded-lg border border-elektryk/30 bg-elektryk/12 px-3 py-2 font-mono text-caption text-elektryk-300">
+                  <div className="border-t border-paper/10 pt-4 font-mono text-caption text-elektryk-300">
                     {chatBadge}
                   </div>
                 )}

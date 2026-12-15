@@ -25,6 +25,7 @@ export const aiDifferentiatorProps = {
     label: "Link Label",
   }),
   linkUrl: fields.text({ label: "Link URL" }),
+  ardelDemo: fields.boolean({ label: "Show Ardel interactive demo (EN/PL)" }),
   chatUser: fields.text({
     label: "Chat: User Message",
   }),
@@ -47,7 +48,7 @@ export const aiDifferentiatorBlock = defineBlock({
   category: "Marketing",
   label: "AI Differentiator",
   description:
-    "Dark two-column section: AI/MCP pitch with square bullets on the left, static Claude chat mockup with tool-call log on the right.",
+    "Interactive Ardel draft comparison or a custom MCP conversation.",
   component: AiDifferentiator,
   props: aiDifferentiatorProps,
 });
