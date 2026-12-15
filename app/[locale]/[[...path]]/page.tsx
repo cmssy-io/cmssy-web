@@ -1,3 +1,4 @@
+import { featureContext } from "@/blocks/features/example-copy";
 import { draftMode } from "next/headers";
 import { createCmssyPage, resolveCmssyLayout } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy/config";
@@ -56,6 +57,7 @@ async function appContextFor(
   const page = siblings.find((entry) => entry.fullSlug === slug);
   const lastUpdated = customFieldText(page?.customFields, "lastUpdated");
   return {
+    ...featureContext(pageBlocks, locales),
     ...(lastUpdated ? { lastUpdated } : {}),
     // For the BlogPosting JSON-LD dateModified (blog-post-hero).
     ...(updatedAt ? { updatedAt } : {}),

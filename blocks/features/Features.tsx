@@ -11,7 +11,6 @@ export default function Features({ content, context }: BlockProps<typeof feature
   const { fig = "", eyebrow = "", heading, headingHighlight, description, features = [] } = content;
   const homepage = fig.replace(/^fig\s*/i, "") === "4.0";
   const title = [heading, headingHighlight].filter(Boolean).join(" ");
-  const copy = exampleCopy(content);
   return (
     <section id={homepage ? "features" : undefined}
       className="bg-muted py-section text-foreground">
@@ -26,7 +25,7 @@ export default function Features({ content, context }: BlockProps<typeof feature
         </div>
         <ul className={css.grid}>
           {features.map((feature, i) => (
-            <FeatureCard copy={copy} key={feature.title} feature={feature} index={i} />
+            <FeatureCard copy={exampleCopy(feature, context)} key={feature.title} feature={feature} index={i} />
           ))}
         </ul>
       </Container>

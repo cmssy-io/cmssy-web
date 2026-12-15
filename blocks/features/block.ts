@@ -2,41 +2,6 @@ import { defineBlock, fields } from "@cmssy/react";
 import Features from "./Features";
 
 export const featuresProps = {
-  exampleCity: fields.text({ label: "Demo: city", localized: true }),
-  exampleSky: fields.text({ label: "Demo: sky", localized: true }),
-  exampleHouse: fields.text({ label: "Demo: house", localized: true }),
-  exampleSand: fields.text({ label: "Demo: sand", localized: true }),
-  exampleCurrent: fields.text({ label: "Demo: current", localized: true }),
-  exampleCityLabel: fields.text({ label: "Demo: city label", localized: true }),
-  exampleHouseLabel: fields.text({ label: "Demo: house label", localized: true }),
-  exampleRestore: fields.text({ label: "Demo: restore", localized: true }),
-  exampleNames: fields.textarea({ label: "Demo: names (2 lines)", localized: true }),
-  exampleDecrease: fields.text({ label: "Demo: decrease", localized: true }),
-  exampleIncrease: fields.text({ label: "Demo: increase", localized: true }),
-  exampleTotal: fields.text({ label: "Demo: total", localized: true }),
-  exampleTopics: fields.textarea({ label: "Demo: topics (3 lines)", localized: true }),
-  exampleSuggestions: fields.textarea({ label: "Demo: suggestions (3 lines)", localized: true }),
-  exampleReceipt: fields.text({ label: "Demo: receipt", localized: true }),
-  exampleTopic: fields.text({ label: "Demo: topic", localized: true }),
-  exampleTest: fields.text({ label: "Demo: test", localized: true }),
-  exampleMessage: fields.text({ label: "Demo: message", localized: true }),
-  exampleAgain: fields.text({ label: "Demo: again", localized: true }),
-  exampleSend: fields.text({ label: "Demo: send", localized: true }),
-  exampleReady: fields.text({ label: "Demo: ready", localized: true }),
-  exampleSimulate: fields.text({ label: "Demo: simulate", localized: true }),
-  exampleEditor: fields.text({ label: "Demo: editor", localized: true }),
-  examplePublisher: fields.text({ label: "Demo: publisher", localized: true }),
-  exampleRights: fields.textarea({ label: "Demo: rights (2 lines)", localized: true }),
-  exampleTeam: fields.text({ label: "Demo: team", localized: true }),
-  exampleLanguage: fields.text({ label: "Demo: language", localized: true }),
-  exampleProductPrices: fields.textarea({ label: "Demo: product prices (2 lines)", localized: true }),
-  exampleSizes: fields.textarea({ label: "Demo: sizes (2 lines)", localized: true }),
-  exampleCurrency: fields.text({ label: "Currency format (use {n} for amount)", localized: true }),
-  examplePeople: fields.textarea({ label: "Demo: people (2 lines)", localized: true }),
-  exampleMagazine: fields.text({ label: "Demo: magazine", localized: true }),
-  travelExamples: fields.repeater({label:"Demo: language previews",localized:true,itemSchema:{
-    code: fields.text({label:"Language code"}),guide: fields.text({label:"Guide"}),title: fields.text({label:"Title"}),subtitle: fields.text({label:"Subtitle"}),
-  }}),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({
@@ -52,7 +17,8 @@ export const featuresProps = {
     placeholder: "Enter description",
   }),
   features: fields.repeater({
-    label: "Features",
+    label: "Feature cards",
+    collapsible: true,
     itemSchema: {
       title: fields.text({
         label: "Title",
@@ -71,6 +37,89 @@ export const featuresProps = {
       demo: fields.select({
         label: "Interactive example",
         options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages"],
+      }),
+      history: fields.object({
+        label: "Version history",
+        showWhen: { field: "demo", equals: "history" },
+        itemSchema: {
+          magazine: fields.text({ label: "Magazine name" }),
+          city: fields.text({ label: "City cover title" }),
+          sky: fields.text({ label: "City cover subtitle" }),
+          house: fields.text({ label: "House cover title" }),
+          sand: fields.text({ label: "House cover subtitle" }),
+          cityLabel: fields.text({ label: "City version" }),
+          houseLabel: fields.text({ label: "House version" }),
+          current: fields.text({ label: "Current version" }),
+          restore: fields.text({ label: "Restore action" }),
+        },
+      }),
+      commerce: fields.object({
+        label: "Shopping cart",
+        showWhen: { field: "demo", equals: "commerce" },
+        itemSchema: {
+          currency: fields.text({ label: "Price format (use {n} for amount)" }),
+          decrease: fields.text({ label: "Decrease quantity" }),
+          increase: fields.text({ label: "Increase quantity" }),
+          total: fields.text({ label: "Total" }),
+          products: fields.repeater({
+            label: "Products", minItems: 2, maxItems: 2,
+            itemSchema: {
+              name: fields.text({ label: "Product" }),
+              size: fields.text({ label: "Pack size" }),
+              price: fields.number({ label: "Unit price" }),
+            },
+          }),
+        },
+      }),
+      forms: fields.object({
+        label: "Contact form",
+        showWhen: { field: "demo", equals: "forms" },
+        itemSchema: {
+          topic: fields.text({ label: "Topic selector" }),
+          test: fields.text({ label: "Message field label" }),
+          message: fields.text({ label: "Message placeholder" }),
+          send: fields.text({ label: "Submit action" }),
+          again: fields.text({ label: "Reset action" }),
+          receipt: fields.text({ label: "Confirmation" }),
+          options: fields.repeater({
+            label: "Sample messages", minItems: 2,
+            itemSchema: {
+              topic: fields.text({ label: "Topic" }),
+              message: fields.textarea({ label: "Message" }),
+            },
+          }),
+        },
+      }),
+      webhooks: fields.object({
+        label: "Webhook",
+        showWhen: { field: "demo", equals: "webhooks" },
+        itemSchema: {
+          ready: fields.text({ label: "Ready status" }),
+          simulate: fields.text({ label: "Simulate action" }),
+        },
+      }),
+      permissions: fields.object({
+        label: "Team permissions",
+        showWhen: { field: "demo", equals: "permissions" },
+        itemSchema: {
+          team: fields.text({ label: "Team selector" }),
+          editorName: fields.text({ label: "Editor name" }),
+          editor: fields.text({ label: "Editor role" }),
+          publisherName: fields.text({ label: "Publisher name" }),
+          publisher: fields.text({ label: "Publisher role" }),
+          editLabel: fields.text({ label: "Edit permission" }),
+          publishLabel: fields.text({ label: "Publish permission" }),
+        },
+      }),
+      languages: fields.object({
+        label: "Guide cover",
+        showWhen: { field: "demo", equals: "languages" },
+        itemSchema: {
+          language: fields.text({ label: "Language selector" }),
+          guide: fields.text({ label: "Guide label" }),
+          title: fields.text({ label: "Cover title" }),
+          subtitle: fields.text({ label: "Cover subtitle" }),
+        },
       }),
       color: fields.color({ label: "Color" }),
       hoverColor: fields.color({ label: "Hover Color" }),

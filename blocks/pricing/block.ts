@@ -2,8 +2,6 @@ import { defineBlock, fields } from "@cmssy/react";
 import Pricing from "./Pricing";
 
 export const pricingProps = {
-  monthlyLabel: fields.text({ label: "Monthly label", localized: true }),
-  savingLabel: fields.text({ label: "Annual saving (use $n for amount)", localized: true }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({
@@ -69,6 +67,8 @@ export const pricingProps = {
       href: fields.link({ label: "Link", defaultValue: "#", required: true }),
     },
   }),
+  monthlyLabel: fields.text({ label: "Monthly label", localized: true }),
+  savingLabel: fields.text({ label: "Annual saving (use $n for amount)", localized: true }),
 };
 
 export const pricingBlock = defineBlock({

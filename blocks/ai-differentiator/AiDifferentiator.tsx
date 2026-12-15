@@ -30,7 +30,7 @@ export default function AiDifferentiator({
   } = content;
 
   const locale = useCmssyLocale()?.current;
-  if (content.ardelDemo && content.demoPrompt) {
+  if (content.variant === "Interactive" && content.assistant?.prompt) {
     return (
       <section id="ai" className="bg-ink py-section text-paper">
         <Container>
@@ -46,7 +46,7 @@ export default function AiDifferentiator({
           </div>
           <LaunchDemo key={locale} content={content} />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
-            <span className="text-paper-dim">{content.demoNote}</span>
+            <span className="text-paper-dim">{content.controls?.note}</span>
             {linkLabel && linkUrl && (
               <CmssyLink href={linkUrl} className="font-medium text-elektryk-300 hover:underline">
                 {linkLabel}

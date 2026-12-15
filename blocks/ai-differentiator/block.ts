@@ -1,32 +1,10 @@
 import { defineBlock, fields } from "@cmssy/react";
 import AiDifferentiator from "./AiDifferentiator";
 
+const INTERACTIVE = { field: "variant", equals: "Interactive" };
+const CONVERSATION = { field: "variant", notEquals: "Interactive" };
+
 export const aiDifferentiatorProps = {
-  demoNote: fields.text({ label: "Demo note", localized: true }),
-  demoPrompt: fields.textarea({ label: "Demo prompt", localized: true }),
-  demoSteps: fields.textarea({ label: "Demo steps (3 lines)", localized: true }),
-  demoReady: fields.text({ label: "Demo ready", localized: true }),
-  demoTyping: fields.text({ label: "Demo typing", localized: true }),
-  demoRunning: fields.text({ label: "Demo running", localized: true }),
-  demoWaiting: fields.text({ label: "Demo waiting", localized: true }),
-  demoViews: fields.textarea({ label: "Demo views (2 lines)", localized: true }),
-  demoCompare: fields.text({ label: "Demo compare", localized: true }),
-  demoPreview: fields.text({ label: "Demo preview", localized: true }),
-  demoControls: fields.textarea({ label: "Demo controls (3 lines)", localized: true }),
-  demoLabel: fields.text({ label: "Demo label", localized: true }),
-  demoHeadlines: fields.textarea({ label: "Demo headlines (2 lines)", localized: true }),
-  demoDescriptions: fields.textarea({ label: "Demo descriptions (2 lines)", localized: true }),
-  demoActions: fields.textarea({ label: "Demo actions (2 lines)", localized: true }),
-  demoNav: fields.textarea({ label: "Demo nav (3 lines)", localized: true }),
-  demoViewsLabel: fields.textarea({ label: "Demo views label (2 lines)", localized: true }),
-  demoDays: fields.textarea({ label: "Demo days (5 lines)", localized: true }),
-  demoTasks: fields.textarea({ label: "Demo tasks (4 lines)", localized: true }),
-  demoColumns: fields.textarea({ label: "Demo columns (3 lines)", localized: true }),
-  demoBrand: fields.text({ label: "Demo brand", localized: true }),
-  demoWorkspace: fields.text({ label: "Demo workspace", localized: true }),
-  demoMembers: fields.textarea({ label: "Demo members (3 lines)", localized: true }),
-  demoAssistant: fields.text({ label: "Demo assistant", localized: true }),
-  demoServer: fields.text({ label: "Demo server", localized: true }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({
     label: "Eyebrow",
@@ -39,31 +17,104 @@ export const aiDifferentiatorProps = {
   description: fields.textarea({
     label: "Description",
   }),
+  linkLabel: fields.text({
+    label: "Link Label",
+  }),
+  linkUrl: fields.text({ label: "Link URL" }),
+  variant: fields.select({
+    label: "Preview", options: ["Conversation", "Interactive"], localized: true,
+  }),
+  assistant: fields.object({
+    label: "Assistant conversation",
+    showWhen: INTERACTIVE,
+    itemSchema: {
+      prompt: fields.textarea({ label: "Prompt" }),
+      assistant: fields.text({ label: "Assistant name" }),
+      server: fields.text({ label: "Server name" }),
+      read: fields.text({ label: "Read page" }),
+      inspect: fields.text({ label: "Inspect schema" }),
+      update: fields.text({ label: "Update block" }),
+      ready: fields.text({ label: "Draft ready" }),
+      typing: fields.text({ label: "Typing" }),
+      running: fields.text({ label: "Running" }),
+      waiting: fields.text({ label: "Paused" }),
+    },
+  }),
+  controls: fields.object({
+    label: "Playback and labels",
+    showWhen: INTERACTIVE,
+    itemSchema: {
+      label: fields.text({ label: "Demo label" }),
+      play: fields.text({ label: "Play" }),
+      pause: fields.text({ label: "Pause" }),
+      replay: fields.text({ label: "Replay" }),
+      compare: fields.text({ label: "Compare versions" }),
+      preview: fields.text({ label: "Site preview" }),
+      note: fields.text({ label: "Note below demo" }),
+    },
+  }),
+  site: fields.object({
+    label: "Sample workspace",
+    showWhen: INTERACTIVE,
+    itemSchema: {
+      brand: fields.text({ label: "Brand" }),
+      workspace: fields.text({ label: "Workspace" }),
+      product: fields.text({ label: "Product link" }),
+      pricing: fields.text({ label: "Pricing link" }),
+      login: fields.text({ label: "Login link" }),
+      members: fields.textarea({ label: "Member initials (3 lines)" }),
+      days: fields.textarea({ label: "Weekday labels (5 lines)" }),
+      tasks: fields.textarea({ label: "Tasks (4 lines)" }),
+      columns: fields.textarea({ label: "Board columns (3 lines)" }),
+    },
+  }),
+  published: fields.object({
+    label: "Published version",
+    showWhen: INTERACTIVE,
+    itemSchema: {
+      view: fields.text({ label: "Tab" }),
+      headline: fields.text({ label: "Headline" }),
+      description: fields.textarea({ label: "Description" }),
+      action: fields.text({ label: "Button" }),
+      viewLabel: fields.text({ label: "Board name" }),
+    },
+  }),
+  draft: fields.object({
+    label: "Draft version",
+    showWhen: INTERACTIVE,
+    itemSchema: {
+      view: fields.text({ label: "Tab" }),
+      headline: fields.text({ label: "Headline" }),
+      description: fields.textarea({ label: "Description" }),
+      action: fields.text({ label: "Button" }),
+      viewLabel: fields.text({ label: "Timeline name" }),
+    },
+  }),
   bullets: fields.repeater({
+    showWhen: CONVERSATION,
     label: "Bullets",
     itemSchema: {
       strong: fields.text({ label: "Bold Lead", required: true }),
       rest: fields.text({ label: "Rest of Sentence" }),
     },
   }),
-  linkLabel: fields.text({
-    label: "Link Label",
-  }),
-  linkUrl: fields.text({ label: "Link URL" }),
-  ardelDemo: fields.boolean({ label: "Show interactive SaaS demo" }),
   chatUser: fields.text({
+    showWhen: CONVERSATION,
     label: "Chat: User Message",
   }),
   chatReply: fields.text({
+    showWhen: CONVERSATION,
     label: "Chat: Assistant Reply",
   }),
   chatTools: fields.repeater({
+    showWhen: CONVERSATION,
     label: "Chat: Tool Calls",
     itemSchema: {
       call: fields.text({ label: "Tool Call", required: true }),
     },
   }),
   chatBadge: fields.text({
+    showWhen: CONVERSATION,
     label: "Chat: Badge",
   }),
 };

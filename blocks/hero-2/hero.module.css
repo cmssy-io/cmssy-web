@@ -213,6 +213,12 @@
   .hero[data-playing="true"] .pipe::before { animation: deliver .45s ease-in; }
 }
 
+/* Generated text reserves both line wraps without adding hidden text nodes
+   to the editor's visible-copy measurement. Match the live accent's box. */
+.sizer { visibility: hidden; }
+.sizer::before, .sizer > span::before { content: attr(data-size); }
+.sizer[data-tail]::after { content: attr(data-tail); }
+
 /* Keep the copy below the animated title in its final position. */
 .title { display: grid; }
 .title > * { grid-area: 1 / 1; }
@@ -249,8 +255,6 @@
   overflow-wrap: anywhere;
   font: 13px/1.5rem var(--font-mono);
 }
-
-.response > div { visibility: hidden; }
 
 :global(html[data-theme="dark"]) .studio,
 :global(html[data-theme="dark"]) .api {

@@ -4,9 +4,6 @@ import type { Plan } from "@/lib/plans";
 import type { DeliveryLimits } from "@/lib/limits";
 
 export const planComparisonProps = {
-  detailLabel: fields.text({ label: "Detail label", localized: true }),
-  differenceLabel: fields.text({ label: "Difference label", localized: true }),
-  metricLabel: fields.text({ label: "Metric label", localized: true }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({
@@ -79,6 +76,9 @@ options: [
     label: "Delivery rate limit note",
     placeholder: "e.g., Every read counts, cached or not",
   }),
+  detailLabel: fields.text({ label: "Limit details", localized: true }),
+  differenceLabel: fields.text({ label: "Differences toggle", localized: true }),
+  metricLabel: fields.text({ label: "Feature column", localized: true }),
 };
 
 export const planComparisonBlock = defineBlock({

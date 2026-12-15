@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { BlockProps } from "@cmssy/react";
 import { useCmssyLocale } from "@/components/cmssy-locale";
-import type { featuresProps } from "./block";
 import { BlockStudy } from "./BlockStudy";
-import type { ExampleCopy } from "./example-copy";
+import type { ExampleCopy, Feature } from "./example-copy";
 import { demos } from "./examples";
 import css from "./features.module.css";
-
-type Feature = NonNullable<BlockProps<typeof featuresProps>["content"]["features"]>[number];
 
 // Play one short preview on entry. The first interaction gives the visitor control.
 function usePreview(delay: number, enabled: boolean) {
@@ -54,7 +50,11 @@ function usePreview(delay: number, enabled: boolean) {
 export function FeatureCard({ feature, index, copy }: { copy: ExampleCopy; feature: Feature; index: number }) {
   const language = useCmssyLocale()?.current;
   const kind = feature.demo;
-  const Demo = kind && kind !== "auto" && kind !== "none" ? demos[kind] : null;
+  const available = kind && kind !== "auto" && kind !== "none" && feature[kind]
+    && (kind !== "commerce" || (copy.productPrices.length === 2 && copy.productPrices.every(Number.isFinite)))
+    && (kind !== "forms" || copy.topics.length >= 2)
+    && (kind !== "languages" || copy.travel.length > 0);
+  const Demo = available ? demos[kind] : null;
   const { card, cue, takeControl } = usePreview(850 + (index % 3) * 520, !!Demo);
 
   return (

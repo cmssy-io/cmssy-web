@@ -155,8 +155,17 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
             </BlockHeading>
             {canPlay && !changed && (
               <>
-                <div aria-hidden="true" className={`invisible ${headingStyle}`}>{fullTitle}</div>
-                <div aria-hidden="true" className={`invisible ${headingStyle}`}>{alternate}</div>
+                <div
+                  aria-hidden="true"
+                  className={`${styles.sizer} ${headingStyle}`}
+                  data-size={content.headlineAccent ? `${content.headlineLead ?? ""} ` : title}
+                  data-tail={content.headlineAccent && content.headlineTail ? ` ${content.headlineTail}` : undefined}
+                >
+                  {content.headlineAccent && (
+                    <span className="inline-block max-w-full" data-size={content.headlineAccent} />
+                  )}
+                </div>
+                <div aria-hidden="true" className={`${styles.sizer} ${headingStyle}`} data-size={alternate} />
               </>
             )}
           </div>
@@ -268,7 +277,8 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
             </div>
             <div className={styles.response}>
               {canPlay && !changed && [title, alternate].map((text) => (
-                <div key={text} aria-hidden="true">{JSON.stringify({ ...fields, heading: text }, null, 2)}</div>
+                <div key={text} aria-hidden="true" className={styles.sizer}
+                  data-size={JSON.stringify({ ...fields, heading: text }, null, 2)} />
               ))}
               <pre>
                 {"{\n"}

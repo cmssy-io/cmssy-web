@@ -5,13 +5,6 @@ import Header from "./Header";
 import { headerIconNames } from "./icons";
 
 export const headerProps = {
-  uiOpen: fields.text({ label: "open", localized: true }),
-  uiClose: fields.text({ label: "close", localized: true }),
-  uiLight: fields.text({ label: "light", localized: true }),
-  uiDark: fields.text({ label: "dark", localized: true }),
-  uiLanguage: fields.text({ label: "language", localized: true }),
-  uiDemoName: fields.text({ label: "demo name", localized: true }),
-  uiDismiss: fields.text({ label: "dismiss", localized: true }),
     logo: fields.media({
       label: "Logo",
       placeholder: "Recommended: SVG or PNG with transparent background",
@@ -132,6 +125,13 @@ tab: "style",
       label: "Dismissible",
 localized: false,
     }),
+  uiOpen: fields.text({ label: "Open menu", localized: true }),
+  uiClose: fields.text({ label: "Close", localized: true }),
+  uiLight: fields.text({ label: "Switch to light theme", localized: true }),
+  uiDark: fields.text({ label: "Switch to dark theme", localized: true }),
+  uiLanguage: fields.text({ label: "Language switcher", localized: true, showWhen: { field: "showLanguageSwitcher", equals: true } }),
+  uiDemoName: fields.text({ label: "Preview name", localized: true }),
+  uiDismiss: fields.text({ label: "Dismiss announcement", localized: true, showWhen: { field: "showAnnouncement", equals: true } }),
 };
 
 export const headerBlock = defineBlock({

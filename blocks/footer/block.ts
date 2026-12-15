@@ -2,16 +2,6 @@ import { defineBlock, fields } from "@cmssy/react";
 import Footer from "./Footer";
 
 export const footerProps = {
-  uiNavigation: fields.text({ label: "navigation", localized: true }),
-  uiTop: fields.text({ label: "top", localized: true }),
-  uiClose: fields.text({ label: "close", localized: true }),
-  uiInspect: fields.text({ label: "inspect", localized: true }),
-  uiLanguage: fields.text({ label: "language", localized: true }),
-  statusOperational: fields.text({ label: "Status operational", localized: true }),
-  statusDegraded: fields.text({ label: "Status degraded", localized: true }),
-  statusDowntime: fields.text({ label: "Status downtime", localized: true }),
-  statusMaintenance: fields.text({ label: "Status maintenance", localized: true }),
-  statusUnknown: fields.text({ label: "Status unknown", localized: true }),
   resourceLinks: fields.repeater({label:"Technical links",localized:true,itemSchema:{
     name:fields.text({label:"Label"}),href:fields.link({label:"URL"}),
   }}),
@@ -33,7 +23,17 @@ export const footerProps = {
   "metaLine": fields.text({ label: "Meta Line (mono)", placeholder: "This site ships llms.txt + schema.org" }),
   "builtOnText": fields.text({ label: "Built-on Text (mono)", placeholder: "Built on cmssy" }),
   "copyrightText": fields.text({ label: "Copyright Text" }),
-  "showLanguageSwitcher": fields.boolean({ label: "Show Language Switcher" })
+  "showLanguageSwitcher": fields.boolean({ label: "Show Language Switcher" }),
+  uiNavigation: fields.text({ label: "Footer navigation", localized: true }),
+  uiTop: fields.text({ label: "Back to top", localized: true }),
+  uiClose: fields.text({ label: "Close", localized: true }),
+  uiInspect: fields.text({ label: "Inspect footer data", localized: true }),
+  uiLanguage: fields.text({ label: "Language switcher", localized: true }),
+  statusOperational: fields.text({ label: "Status operational", localized: true }),
+  statusDegraded: fields.text({ label: "Status degraded", localized: true }),
+  statusDowntime: fields.text({ label: "Status downtime", localized: true }),
+  statusMaintenance: fields.text({ label: "Status maintenance", localized: true }),
+  statusUnknown: fields.text({ label: "Status unknown", localized: true }),
 };
 
 export const footerBlock = defineBlock({

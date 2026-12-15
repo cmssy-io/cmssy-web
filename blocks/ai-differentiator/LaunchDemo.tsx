@@ -108,32 +108,25 @@ function usePlayback() {
 }
 
 export function LaunchDemo({ content }: Pick<BlockProps<typeof aiDifferentiatorProps>, "content">) {
+  const { assistant, controls, site, published, draft } = content;
+  const versions = [published, draft];
   const copy = {
-    note: content.demoNote ?? "",
-    prompt: content.demoPrompt ?? "",
-    steps: (content.demoSteps ?? "").split(/\r?\n/).slice(0, 3),
-    ready: content.demoReady ?? "",
-    typing: content.demoTyping ?? "",
-    running: content.demoRunning ?? "",
-    waiting: content.demoWaiting ?? "",
-    views: (content.demoViews ?? "").split(/\r?\n/).slice(0, 2),
-    compare: content.demoCompare ?? "",
-    preview: content.demoPreview ?? "",
-    controls: (content.demoControls ?? "").split(/\r?\n/).slice(0, 3),
-    label: content.demoLabel ?? "",
-    headlines: (content.demoHeadlines ?? "").split(/\r?\n/).slice(0, 2),
-    descriptions: (content.demoDescriptions ?? "").split(/\r?\n/).slice(0, 2),
-    actions: (content.demoActions ?? "").split(/\r?\n/).slice(0, 2),
-    nav: (content.demoNav ?? "").split(/\r?\n/).slice(0, 3),
-    viewsLabel: (content.demoViewsLabel ?? "").split(/\r?\n/).slice(0, 2),
-    days: (content.demoDays ?? "").split(/\r?\n/).slice(0, 5),
-    tasks: (content.demoTasks ?? "").split(/\r?\n/).slice(0, 4),
-    columns: (content.demoColumns ?? "").split(/\r?\n/).slice(0, 3),
-    brand: content.demoBrand ?? "",
-    workspace: content.demoWorkspace ?? "",
-    members: (content.demoMembers ?? "").split(/\r?\n/).slice(0, 3),
-    assistant: content.demoAssistant ?? "",
-    server: content.demoServer ?? "",
+    ...assistant,
+    ...controls,
+    ...site,
+    prompt: assistant?.prompt ?? "",
+    steps: [assistant?.read, assistant?.inspect, assistant?.update],
+    controls: [controls?.play, controls?.pause, controls?.replay],
+    views: versions.map(version => version?.view),
+    headlines: versions.map(version => version?.headline),
+    descriptions: versions.map(version => version?.description),
+    actions: versions.map(version => version?.action),
+    viewsLabel: versions.map(version => version?.viewLabel),
+    nav: [site?.product, site?.pricing, site?.login],
+    days: site?.days?.split(/\r?\n/).slice(0, 5) ?? [],
+    tasks: site?.tasks?.split(/\r?\n/).slice(0, 4) ?? [],
+    columns: site?.columns?.split(/\r?\n/).slice(0, 3) ?? [],
+    members: site?.members?.split(/\r?\n/).slice(0, 3) ?? [],
   };
   const { frame, time, seek, done, playing, play, pause, reduced } = usePlayback();
   const [showPublished, setShowPublished] = useState(false);

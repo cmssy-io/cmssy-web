@@ -53,7 +53,7 @@ function Commerce({ copy, cue }: Props) {
   const counts = cart ?? [cue === 1 ? 2 : 1, 1];
   const prices = copy.productPrices.map(Number);
   const names = copy.names;
-  const money = (n: number) => copy.currency.replace("{n}", String(n));
+  const money = (n: number) => (copy.currency || "{n}").replace("{n}", String(n));
   function adjust(index: number, amount: number) {
     setCart(counts.map((n, i) => i === index ? n + amount : n));
   }
@@ -85,7 +85,7 @@ function Forms({ copy, cue }: Props) {
   const [message, setMessage] = useState<string>();
   const [sent, setSent] = useState(false);
   const topics = copy.topics;
-  const selected = choice ?? cue;
+  const selected = (choice ?? cue) % topics.length;
   const topic = topics[selected];
   const suggestions = copy.suggestions;
   const body = message ?? suggestions[selected];
@@ -178,20 +178,20 @@ function Permissions({ copy, cue }: Props) {
 
 function Languages({ copy, lang, cue }: Props) {
   const [language, setLanguage] = useState<string>();
-  const choices = copy.travel.map(item => item.code).filter((code): code is string => !!code);
+  const choices = copy.travel.map(item => item.code);
   const primary = Math.max(0, choices.indexOf(lang ?? ""));
-  const locale = language ?? choices[(primary + Number(cue === 1)) % choices.length];
+  const locale = language && choices.includes(language) ? language : choices[(primary + Number(cue === 1)) % choices.length];
   const active = copy.travel.find(item => item.code === locale);
   if (!active) return null;
   const { guide, title, subtitle: ending } = active;
   return (
     <>
-      <div className={css.languages} role="group" aria-label={copy.language}>
+      {choices.length > 1 && <div className={css.languages} role="group" aria-label={copy.language}>
         {choices.map(option => (
           <button key={option} type="button" aria-pressed={option === locale}
             onClick={() => setLanguage(option)}>{option.toUpperCase()}</button>
         ))}
-      </div>
+      </div>}
       <div className={css.editorial}>
         <Image src={japan} alt="" fill unoptimized />
         <div key={locale} lang={locale}><small>{guide} / 01</small>

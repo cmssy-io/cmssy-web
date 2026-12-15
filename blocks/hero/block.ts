@@ -2,17 +2,9 @@ import { defineBlock, fields } from "@cmssy/react";
 import Hero from "./Hero";
 import { SCENE_TARGETS } from "./scene/types";
 
-const SCENE_ON = { field: "showScene", notEquals: false };
+const SCENE_ON = { field: "variant", notEquals: "Hero 2" };
 
 export const heroProps = {
-  homeLabel: fields.text({ label: "Home label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  resetLabel: fields.text({ label: "Reset label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  pauseLabel: fields.text({ label: "Pause label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  resumeLabel: fields.text({ label: "Resume label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  editLabel: fields.text({ label: "Edit label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  buttonLabel: fields.text({ label: "Button label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  responseLabel: fields.text({ label: "Response label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
-  demoLabel: fields.text({ label: "Demo label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
   variant: fields.select({
     label: "Hero variant",
     options: ["Classic", "Hero 2"],
@@ -51,7 +43,16 @@ export const heroProps = {
     label: "Trust Line (mono)",
   }),
 
+  homeLabel: fields.text({ label: "Home label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  resetLabel: fields.text({ label: "Reset label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  pauseLabel: fields.text({ label: "Pause label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  resumeLabel: fields.text({ label: "Resume label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  editLabel: fields.text({ label: "Headline input label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  buttonLabel: fields.text({ label: "Button input label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  responseLabel: fields.text({ label: "API panel label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  demoLabel: fields.text({ label: "Demo label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
   showScene: fields.boolean({
+    showWhen: SCENE_ON,
     label: "Show Animated Scene",
 localized: false,
   }),
@@ -212,7 +213,7 @@ export const heroBlock = defineBlock({
   category: "Marketing",
   label: "Hero",
   description:
-    "Homepage hero: short headline above a looping scene where an AI agent in a phone chat edits a demo store over MCP (copy, style, layout) and changes product data in the cmssy panel (a new variant, a new model field, a new discount code that lands as a label on the product), then shows the API returning the update, over an animated flow field.",
+    "Classic hero with an optional store scene or an interactive headline and API preview.",
   component: Hero,
   props: heroProps,
 });

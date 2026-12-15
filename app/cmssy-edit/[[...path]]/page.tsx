@@ -1,3 +1,5 @@
+import { resolveSiteLocales } from "@/services/site";
+import { featureContext } from "@/blocks/features/example-copy";
 import nextDynamic from "next/dynamic";
 import { createCmssyEditPage, resolveCmssyLayout } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy/config";
@@ -16,6 +18,7 @@ const CmssyEditor = nextDynamic(() =>
 
 const renderEditPage = createCmssyEditPage(cmssy, blocks, {
   editor: CmssyEditor,
+  appContext: async ({ page }) => featureContext(page.blocks, (await resolveSiteLocales()).locales),
 });
 
 type PageProps = {
