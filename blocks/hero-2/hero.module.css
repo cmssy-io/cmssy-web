@@ -1,0 +1,272 @@
+.selection {
+  position: relative;
+  outline: 1px solid var(--elektryk-500);
+  outline-offset: 9px;
+}
+
+.selection::before,
+.selection::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -14px;
+  background:
+    linear-gradient(currentColor 0 0) top left,
+    linear-gradient(currentColor 0 0) top right,
+    linear-gradient(currentColor 0 0) bottom left,
+    linear-gradient(currentColor 0 0) bottom right;
+  background-size: 9px 9px;
+  background-repeat: no-repeat;
+  color: var(--elektryk-500);
+}
+
+.selection::after {
+  inset: -12px;
+  color: var(--background);
+  background-size: 5px 5px;
+}
+
+.wire {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--elektryk-500);
+}
+
+.signal {
+  stroke-linecap: round;
+  stroke-width: 3;
+  stroke-dasharray: .15 1;
+  stroke-dashoffset: .16;
+}
+
+
+.hero {
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--foreground);
+  background: var(--background);
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+
+.layout {
+  display: grid;
+  align-items: center;
+  gap: 3rem;
+}
+
+.scene {
+  --bridge: 2.5rem;
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: var(--bridge);
+}
+
+.scene::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -35% -65% -35% -25%;
+  background:
+    radial-gradient(circle, rgb(0 119 182 / 33%) 1px, transparent 1.3px) center / 16px 16px,
+    rgb(0 168 240 / 10%);
+  mask-image: radial-gradient(ellipse, black 25%, transparent 72%);
+}
+
+.studio, .api {
+  position: relative;
+  min-width: 0;
+  border-radius: .875rem;
+  box-shadow: 0 25px 48px -20px rgb(13 44 66 / 25%), 0 4px 10px -4px rgb(13 44 66 / 12%);
+}
+
+.studio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  gap: 1.6rem;
+  border-right: 1px solid var(--border);
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+  border-radius: .875rem 0 0 .875rem;
+}
+
+.rail svg:first-child { color: var(--foreground); }
+.rail svg:nth-child(2) { color: var(--elektryk-500); }
+
+.control {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: .5rem;
+  gap: .375rem;
+  cursor: pointer;
+  border-radius: .375rem;
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.control:hover { background: var(--muted); }
+
+.field {
+  display: grid;
+  gap: .4rem;
+  font-weight: 500;
+  font-size: .875rem;
+}
+
+.field > span {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  padding: .6rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  background: var(--background);
+}
+
+.field input[data-active="true"] {
+  border-color: var(--elektryk-500);
+  box-shadow: 0 0 0 3px rgb(0 168 240 / 10%);
+}
+
+.field input:focus { outline: 2px solid var(--elektryk-500); }
+
+.api {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 30px 45px -22px rgb(7 34 61 / 48%), inset 0 0 0 1px rgb(255 255 255 / 10%);
+}
+
+.pipe {
+  position: absolute;
+  bottom: 100%;
+  left: 60%;
+  height: var(--bridge);
+  width: 1px;
+  background: var(--elektryk-500);
+}
+
+.pipe::before, .pipe::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--elektryk-500);
+  background: var(--card);
+  border-radius: 50%;
+}
+
+.pipe::before { top: -4px; }
+.pipe::after { bottom: -4px; }
+
+.active { background: rgb(0 168 240 / 12%); }
+.value { color: var(--mint); }
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    gap: 8%;
+  }
+  .studio { margin-right: 12%; }
+  .api { margin-left: 12%; }
+}
+
+@media (max-width: 63.999rem) {
+  .wire { display: none; }
+  .scene { --bridge: 1.75rem; }
+}
+
+@media (max-width: 39.999rem) {
+  .rail { display: none; }
+  .studio { grid-template-columns: minmax(0, 1fr); }
+}
+
+.control[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .value { animation: update .45s ease-out; }
+  .signal { animation: transmit .65s ease-out; }
+  .selection { animation: select .45s ease-out; }
+  .hero[data-playing="true"] .pipe::before { animation: deliver .45s ease-in; }
+}
+
+/* Keep the copy below the animated title in its final position. */
+.title { display: grid; }
+.title > * { grid-area: 1 / 1; }
+
+@keyframes deliver {
+  to { transform: translateY(var(--bridge)); background: var(--elektryk-500); }
+}
+
+@keyframes transmit {
+  from { stroke-dashoffset: .16; }
+  to { stroke-dashoffset: -1; }
+}
+
+@keyframes select {
+  from { outline-color: transparent; background: transparent; }
+  30% { background: rgb(0 168 240 / 12%); }
+  to { outline-color: var(--elektryk-500); background: transparent; }
+}
+
+@keyframes update {
+  from { color: white; background: var(--elektryk-700); }
+}
+
+/* Reserve the final line wraps while the simulated API is catching up. */
+.response {
+  display: grid;
+  padding: 1rem clamp(1rem, 2vw, 1.25rem);
+}
+
+.response > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.5rem var(--font-mono);
+}
+
+.response > div { visibility: hidden; }
+
+:global(html[data-theme="dark"]) .studio,
+:global(html[data-theme="dark"]) .api {
+  outline: 1px solid rgb(147 199 233 / 23%);
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 55%);
+}
+
+:global(html[data-theme="dark"]) .api {
+  background: var(--ink-deep);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action { transition: transform .22s, box-shadow .22s, background-color .22s; }
+  .action:is(:hover, :focus-visible) {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 0 var(--elektryk-700);
+  }
+  .action:active { transform: none; box-shadow: none; }
+}

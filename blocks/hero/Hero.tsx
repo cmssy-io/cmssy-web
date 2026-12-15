@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import HeroTwo from "../hero-2/HeroTwo";
 import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
@@ -11,6 +12,10 @@ export default function Hero({
   content,
   context,
 }: BlockProps<typeof heroProps>) {
+  if (content.variant === "Hero 2") {
+    return <HeroTwo blockType="hero" content={content} context={context} />;
+  }
+
   const {
     headlineLead = "",
     headlineAccent = "",

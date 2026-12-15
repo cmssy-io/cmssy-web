@@ -5,6 +5,15 @@ import { SCENE_TARGETS } from "./scene/types";
 const SCENE_ON = { field: "showScene", notEquals: false };
 
 export const heroProps = {
+  variant: fields.select({
+    label: "Hero variant",
+    options: ["Classic", "Hero 2"],
+    localized: true,
+  }),
+  alternateEnding: fields.text({
+    label: "Alternate heading ending",
+    showWhen: { field: "variant", equals: "Hero 2" },
+  }),
   headlineLead: fields.text({
     label: "Heading (before accent)",
     required: true,

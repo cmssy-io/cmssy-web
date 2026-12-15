@@ -27,6 +27,15 @@ describe("selectPageTitle", () => {
     ).toEqual({ blockId: "b1", type: "pricing", text: "Pay for what you use" });
   });
 
+  it("uses the full split headline for Hero 2", () => {
+    const content = { headlineLead: "Headless", headlineAccent: "CMS", headlineTail: "and commerce" };
+    expect(pick([block("h", "hero-2", { en: content })])).toEqual({
+      blockId: "h",
+      type: "hero-2",
+      text: "Headless CMS and commerce",
+    });
+  });
+
   it("skips a block whose heading is empty", () => {
     expect(
       pick([

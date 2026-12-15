@@ -25,6 +25,7 @@ import { featuresBlock } from "@/blocks/features/block";
 import { footerBlock } from "@/blocks/footer/block";
 import { headerBlock } from "@/blocks/header/block";
 import { heroBlock } from "@/blocks/hero/block";
+import { heroTwoBlock } from "@/blocks/hero-2/block";
 import { legalBlock } from "@/blocks/legal/block";
 import { notFoundBlock } from "@/blocks/not-found/block";
 import { planComparisonBlock } from "@/blocks/plan-comparison/block";
@@ -61,6 +62,7 @@ export const blocks = [
   footerBlock,
   headerBlock,
   heroBlock,
+  heroTwoBlock,
   legalBlock,
   notFoundBlock,
   planComparisonBlock,
