@@ -12,6 +12,9 @@ export const contactProps = {
     description: fields.textarea({
       label: "Description",
     }),
+    copyLabel: fields.text({ label: "Copy email label" }),
+    copiedLabel: fields.text({ label: "Email copied confirmation" }),
+    copyError: fields.text({ label: "Copy failed message" }),
     infoCards: fields.repeater({
       label: "Info Cards",
 itemSchema: {

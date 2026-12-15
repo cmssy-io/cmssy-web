@@ -88,6 +88,7 @@ export function ContactForm({
   if (state.status === "success") {
     return (
       <SuccessMessage
+        letter={letter}
         heading={successHeading}
         message={getLocalized(
           formDef.settings?.successMessage,
@@ -112,6 +113,10 @@ export function ContactForm({
   return (
     <form
       action={formAction}
+      aria-busy={isPending}
+      // React resets uncontrolled inputs even after a handled error.
+      // Success unmounts the form. Keep the draft for retries.
+      onReset={event => event.preventDefault()}
       className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-6"
       onChange={(event) =>
         setFieldValues(

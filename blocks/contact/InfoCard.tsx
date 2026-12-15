@@ -1,3 +1,4 @@
+import { CopyAddress, type CopyLabels } from "./CopyAddress";
 import {
   Clock,
   Globe,
@@ -25,12 +26,14 @@ interface InfoCardProps {
   description?: string;
   index: number;
   linkEmail?: boolean;
+  copyLabels?: CopyLabels;
 }
 
-export function InfoCard({ icon, title, description, index, linkEmail }: InfoCardProps) {
+export function InfoCard({ icon, title, description, index, linkEmail, copyLabels }: InfoCardProps) {
   const Icon =
     (icon && ICON_MAP[icon]) || FALLBACK_ICONS[index % FALLBACK_ICONS.length];
 
+  const email = linkEmail && description && /^[^\s@]+@[^\s@]+$/.test(description) ? description : null;
   return (
     <div className="flex items-start gap-4">
       <Icon
@@ -39,10 +42,11 @@ export function InfoCard({ icon, title, description, index, linkEmail }: InfoCar
       />
       <div className="min-w-0">
         <h3 className="mb-1 font-heading text-body font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground">{linkEmail && /^[^\s@]+@[^\s@]+$/.test(description ?? "")
+        <p className="text-sm text-muted-foreground">{email
           ? <a className="underline underline-offset-4" href={`mailto:${description}`}>{description}</a>
           : description}</p>
       </div>
+      {email && copyLabels && <CopyAddress email={email} labels={copyLabels} />}
     </div>
   );
 }

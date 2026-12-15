@@ -86,6 +86,11 @@ export default function Contact({
                 <InfoCard
                   key={index}
                   icon={card.icon}
+                  copyLabels={content.brief ? undefined : {
+                    copy: content.copyLabel,
+                    copied: content.copiedLabel,
+                    failed: content.copyError,
+                  }}
                   linkEmail
                   title={card.title}
                   description={card.description}

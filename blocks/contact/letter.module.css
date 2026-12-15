@@ -7,7 +7,7 @@
 .layout {
   display:grid;
   grid-template-columns:minmax(0, .92fr) minmax(0, 1.08fr);
-  gap:2.5rem 8%;
+  gap:1.75rem 6%;
   align-items:center;
 }
 .layout>div:first-child { align-self:end; gap:1.55rem }
@@ -17,7 +17,7 @@
   letter-spacing:-.063em;
   text-wrap:balance;
 }
-.details { align-self:start; max-width:26rem }
+.details { align-self:start; max-width:28rem }
 .details>div>div { border-top:1px solid var(--border); padding-top:1.25rem }
 .details h3 { font:500 .9rem var(--font-sans); color:var(--muted-foreground) }
 .details a {
@@ -41,7 +41,7 @@
 }
 .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; min-height:4rem }
 .top h2 { font:600 clamp(1.5rem,2.1vw,2rem)/1.1 var(--font-heading); letter-spacing:-.045em; max-width:65% }
-.postmark { position:relative; width:4.25rem; height:5rem; transform:rotate(9deg); transition:transform .45s cubic-bezier(.2,.8,.25,1.4) }
+.postmark { position:relative; width:4.375rem; height:5rem; transform:rotate(9deg); transition:transform .45s cubic-bezier(.2,.8,.25,1.4) }
 .sheet:focus-within .postmark { transform:rotate(2deg) translateY(-4px) }
 .stamp {
   position:absolute; inset:0; display:grid; place-items:center;
@@ -55,7 +55,7 @@
 .stamp::after { content:""; position:absolute; inset:7px; border:1px solid #fff9 }
 .mark { width:48%; color:white }
 .mark rect:last-child { fill:#102441 }
-.postmark>svg { position:absolute; width:6rem; max-width:none; right:52%; bottom:0; transform:rotate(-19deg); opacity:.38 }
+.waves { position:absolute; width:6rem; max-width:none; right:52%; bottom:0; transform:rotate(-19deg); opacity:.38 }
 .sheet form { row-gap:1.4rem }
 .sheet form input:not([aria-hidden]),.sheet form textarea { font-size:1rem; border-radius:.65rem; padding-inline:1rem }
 .sheet form input:not([aria-hidden]) { height:3.15rem }
@@ -84,3 +84,82 @@
   .sheet:focus-within .postmark { transform:rotate(9deg) }
   .sheet button:is(:hover,:focus-visible) svg { transform:none }
 }
+
+.details>div>div { align-items:center; gap:.8rem }
+.details>div>div>svg { align-self:flex-start }
+.details a { overflow-wrap:anywhere; display:inline }
+.details p { line-height:1.6 }
+.copy {
+  flex:none; margin-left:auto; position:relative; cursor:pointer;
+  width:2.75rem; height:2.75rem; display:grid; place-items:center;
+  border-radius:.75rem; color:var(--muted-foreground); border:1px solid var(--border);
+}
+.copy:is(:hover,:focus-visible) { color:var(--primary); background:var(--muted) }
+.copy span:not(:empty) {
+  position:absolute; bottom:calc(100% + .4rem); right:0; z-index:1;
+  background:var(--foreground); color:var(--background);
+  padding:.42rem .7rem; font-size:.8rem; border-radius:.5rem; white-space:nowrap;
+}
+.copy:not(:hover,:focus-visible) span[aria-hidden] { display:none }
+.postmark { filter:drop-shadow(1px 3px 3px #0e23482b) }
+.stamp::before {
+  content:""; position:absolute; inset:0; opacity:.34;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='110'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23paper)' d='M0 0h105v110H0z'/%3E%3C/svg%3E");
+  mix-blend-mode:luminosity;
+}
+.cancel {
+  position:absolute; width:3.35rem; bottom:-.5rem; left:-1.6rem;
+  color:#112b43; background:#ecf8ffdd; border-radius:50%; opacity:0;
+}
+.sheet:has(.success) .cancel { opacity:1 }
+.sheet form label { transition:color .18s }
+.sheet form div:focus-within>label { color:var(--primary) }
+.sheet form :is(input,textarea):focus-visible {
+  border-color:var(--elektryk-500);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--elektryk-500) 14%,transparent);
+}
+.sheet form textarea { line-height:1.55 }
+.sheet form :is(input,textarea) { transition:border-color .2s,box-shadow .2s }
+.success { display:grid; justify-items:center; align-content:center; min-height:21rem; text-align:center }
+.success p { max-width:32ch }
+.envelope {
+  position:relative; width:9rem; height:6rem; margin:3rem auto 2rem;
+  background:#036aa1; border-radius:.55rem; perspective:500px;
+  filter:drop-shadow(0 10px 12px #006a9f29);
+}
+.flap,.note,.pocket { position:absolute; inset:0; border-radius:inherit }
+.flap {
+  transform-origin:top; clip-path:polygon(0 0,100% 0,50% 70%);
+  background:linear-gradient(#8ce3ff,#19a6f2); z-index:3;
+}
+.note { inset:7% 7% 10%; background:#f5fbff; color:#152944; display:grid; justify-items:center; padding-top:.7rem }
+.pocket { background:linear-gradient(145deg,#36c9ff,#0076cc); clip-path:polygon(0 0,50% 64%,100% 0,100% 100%,0 100%) }
+.pocket::after { content:""; position:absolute; inset:0; background:linear-gradient(#0098ed,#36ceff); clip-path:polygon(0 100%,50% 46%,100% 100%) }
+.seal {
+  position:absolute; z-index:4; inset:55% auto auto 50%; translate:-50% -50%;
+  display:grid; place-items:center; border-radius:50%; width:2.5rem; height:2.5rem;
+  color:#005485; background:white; box-shadow:0 2px 6px #00355933;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .note { animation:insert .65s ease-in-out both }
+  .flap { animation:fold .52s .48s ease-in-out both }
+  .seal { animation:press .34s .92s both }
+  .sheet:has(.success) .cancel { animation:press .35s 1.15s both }
+  .sheet form[aria-busy=true] button svg { animation:send .6s ease-in both }
+}
+@keyframes insert {
+  from { transform:translateY(-65%) rotate(-7deg) }
+  to { transform:none }
+}
+@keyframes fold {
+  0% { transform:rotateX(175deg); z-index:0 }
+  49% { z-index:0 }
+  50% { z-index:3 }
+  100% { transform:rotateX(0); z-index:3 }
+}
+@keyframes press {
+  from { opacity:0; transform:scale(1.7) rotate(-12deg) }
+  65% { opacity:1; transform:scale(.88) }
+  to { opacity:1; transform:none }
+}
+@keyframes send { to { transform:translate(1rem,-1rem); opacity:0 } }
