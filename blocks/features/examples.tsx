@@ -9,9 +9,12 @@ import japan from "./japan.webp";
 import mug from "./mug.webp";
 import css from "./features.module.css";
 
-type Props = { pl: boolean; cue: number };
+import { examples, type Language } from "./example-copy";
 
-function History({ pl, cue }: Props) {
+type Props = { lang: Language; cue: number };
+
+function History({ lang, cue }: Props) {
+  const copy = examples[lang];
   const [current, setCurrent] = useState(13);
   const [selection, select] = useState<number>();
   const version = selection ?? (cue === 1 ? 12 : 13);
@@ -24,34 +27,35 @@ function History({ pl, cue }: Props) {
         <Image src={city} alt="" fill unoptimized data-active={latest} />
         <div key={version}>
           <small>FORMA / {version}</small>
-          {latest ? (pl ? "Miasto" : "Urban") : (pl ? "Dom" : "Desert")}
-          <i>{latest ? (pl ? "w pionie" : "heights") : (pl ? "na pustyni" : "house")}</i>
+          {latest ? copy.city : copy.house}
+          <i>{latest ? copy.sky : copy.sand}</i>
         </div>
       </div>
       <div className={css.versions}>
         {[13, 12].map(v => (
           <button key={v} type="button" aria-pressed={version === v} onClick={() => select(v)}>
             <span>v{v}</span>
-            <small>{v === current ? (pl ? "Aktualna" : "Current") : (v === 13 ? (pl ? "Miasto" : "City") : (pl ? "Dom" : "House"))}</small>
+            <small>{v === current ? copy.current : (v === 13 ? copy.cityLabel : copy.houseLabel)}</small>
           </button>
         ))}
         <button type="button" className={css.restore} onClick={() => {
           setCurrent(restore);
           select(restore);
         }}>
-          <RotateCcw size={14} />{pl ? "Przywróć" : "Restore"} v{restore}
+          <RotateCcw size={14} />{copy.restore} v{restore}
         </button>
       </div>
     </div>
   );
 }
 
-function Commerce({ pl, cue }: Props) {
+function Commerce({ lang, cue }: Props) {
+  const copy = examples[lang];
   const [cart, setCart] = useState<number[]>();
   const counts = cart ?? [cue === 1 ? 2 : 1, 1];
-  const prices = pl ? [59, 89] : [14, 21];
-  const names = pl ? ["Etiopia Guji", "Kubek Kiln"] : ["Ethiopia Guji", "Kiln mug"];
-  const money = (n: number) => pl ? `${n} zł` : `€${n}`;
+  const prices = lang === "pl" ? [59, 89] : [14, 21];
+  const names = copy.names;
+  const money = (n: number) => lang === "pl" ? `${n} zł` : `€${n}`;
   function adjust(index: number, amount: number) {
     setCart(counts.map((n, i) => i === index ? n + amount : n));
   }
@@ -62,45 +66,44 @@ function Commerce({ pl, cue }: Props) {
           <Image src={image} alt="" width={52} height={52} unoptimized />
           <div>{names[i]}<small>{i ? "300 ml" : "250 g"} · {money(prices[i])}</small></div>
           <div className={css.quantity}>
-            <button type="button" aria-label={`${pl ? "Odejmij" : "Decrease"} - ${names[i]}`}
+            <button type="button" aria-label={`${copy.decrease} - ${names[i]}`}
               disabled={counts[i] === 1} onClick={() => adjust(i, -1)}><Minus size={14}/></button>
             <span key={counts[i]}>{counts[i]}</span>
-            <button type="button" aria-label={`${pl ? "Dodaj" : "Increase"} - ${names[i]}`}
+            <button type="button" aria-label={`${copy.increase} - ${names[i]}`}
               disabled={counts[i] === 99} onClick={() => adjust(i, 1)}><Plus size={14}/></button>
           </div>
         </div>
       ))}
       <div className={css.total}>
-        <ShoppingBag size={16}/> {pl ? "Razem" : "Total"}
+        <ShoppingBag size={16}/> {copy.total}
         <output><span key={counts.join("-")}>{money(counts[0]*prices[0] + counts[1]*prices[1])}</span></output>
       </div>
     </div>
   );
 }
 
-function Forms({ pl, cue }: Props) {
+function Forms({ lang, cue }: Props) {
+  const copy = examples[lang];
   const [choice, setChoice] = useState<number>();
   const [message, setMessage] = useState<string>();
   const [sent, setSent] = useState(false);
-  const topics = pl ? ["Oferta", "Współpraca", "Wsparcie"] : ["Quote", "Partnership", "Support"];
+  const topics = copy.topics;
   const selected = choice ?? cue;
   const topic = topics[selected];
-  const suggestions = pl
-    ? ["Proszę o wycenę projektu.", "Zaprośmy architekta na spotkanie.", "Jak zmienić adres e-mail?"]
-    : ["Could you send a quote?", "Can we schedule a meeting?", "How do I change my email?"];
+  const suggestions = copy.suggestions;
   const body = message ?? suggestions[selected];
   return (
     <div className={css.form}>
       {sent ? (
         <div className={css.receipt} role="status">
-          <Check size={18}/>{pl ? "Zgłoszenie testowe" : "Test submission"}
+          <Check size={18}/>{copy.receipt}
           <code>contact.topic = {topic}</code>
           <span>{body}</span>
         </div>
       ) : (
         <div className={css.fields}>
         <label data-cue={cue}>
-          {pl ? "Temat wiadomości" : "Contact us about"}
+          {copy.topic}
           <span>
             <select value={topic} onChange={event => setChoice(event.target.selectedIndex)}>
               {topics.map(t => <option key={t}>{t}</option>)}
@@ -108,20 +111,21 @@ function Forms({ pl, cue }: Props) {
             <ChevronDown size={16}/>
           </span>
         </label>
-        <input aria-label={pl ? "Wiadomość testowa" : "Test message"} maxLength={100}
+        <input aria-label={copy.test} maxLength={100}
           value={body} onChange={event => setMessage(event.target.value)}
-          placeholder={pl ? "Wiadomość" : "Message"} />
+          placeholder={copy.message} />
         </div>
       )}
       <button type="button" className={css.action} disabled={!body.trim()} onClick={() => setSent(!sent)}>
         {sent ? <RotateCcw size={15}/> : <Send size={15}/>}
-        {sent ? (pl ? "Spróbuj ponownie" : "Try again") : (pl ? "Wyślij testowo" : "Simulate submission")}
+        {sent ? copy.again : copy.send}
       </button>
     </div>
   );
 }
 
-function Webhooks({ pl, cue }: Props) {
+function Webhooks({ lang, cue }: Props) {
+  const copy = examples[lang];
   const [request, setRequest] = useState<number>();
   const stage = request ?? cue;
   useEffect(() => {
@@ -134,27 +138,28 @@ function Webhooks({ pl, cue }: Props) {
       <code><b>POST</b> /hooks/articles</code>
       <code>{'{'}<br/>&nbsp; "slug": <em>"/journal/forma-13"</em><br/>{'}'}</code>
       <div>
-        <code key={stage} role="status">{stage === 2 ? "← 200 OK" : stage === 1 ? "→ POST …" : (pl ? "Gotowe" : "Ready")}</code>
+        <code key={stage} role="status">{stage === 2 ? "← 200 OK" : stage === 1 ? "→ POST …" : copy.ready}</code>
         <button type="button" disabled={stage === 1} onClick={() => setRequest(1)}>
-          <RotateCcw size={14}/>{pl ? "Symuluj" : "Simulate"}
+          <RotateCcw size={14}/>{copy.simulate}
         </button>
       </div>
     </div>
   );
 }
 
-function Permissions({ pl, cue }: Props) {
+function Permissions({ lang, cue }: Props) {
+  const copy = examples[lang];
   const people = [
-    { name: "Maja Lis", initials: "ML", role: pl ? "Redaktorka" : "Editor" },
-    { name: "Jan Nowak", initials: "JN", role: pl ? "Wydawca" : "Publisher" },
+    { name: "Maja Lis", initials: "ML", role: copy.editor },
+    { name: "Jan Nowak", initials: "JN", role: copy.publisher },
   ];
   const [selected, setSelected] = useState<number>();
   const [rights, setRights] = useState([[true, false], [true, true]]);
   const active = selected ?? (cue === 1 ? 1 : 0);
-  const labels = pl ? ["Edycja treści", "Publikowanie"] : ["Edit content", "Publish pages"];
+  const labels = copy.rights;
   return (
     <div className={css.rights}>
-      <div className={css.people} role="group" aria-label={pl ? "Zespół" : "Team"}>
+      <div className={css.people} role="group" aria-label={copy.team}>
         {people.map((person, i) => (
           <button key={person.name} type="button" aria-pressed={i === active}
             onClick={() => setSelected(i)}>
@@ -176,22 +181,24 @@ function Permissions({ pl, cue }: Props) {
   );
 }
 
-function Languages({ pl, cue }: Props) {
-  const [language, setLanguage] = useState<string>();
-  const locale = language ?? (pl ? ["PL","EN","PL"] : ["EN","DE","EN"])[cue];
+function Languages({ lang, cue }: Props) {
+  const copy = examples[lang];
+  const [language, setLanguage] = useState<Language>();
+  const choices: Language[] = lang === "en" || lang === "pl" || lang === "de" ? ["pl", "en", "de"] : [lang,"en","de"];
+  const locale = language ?? (cue === 1 ? (lang === "en" ? "de" : "en") : lang);
+  const [guide, title, ending] = examples[locale].travel;
   return (
     <>
-      <div className={css.languages} role="group" aria-label={pl ? "Język strony" : "Page language"}>
-        {["PL", "EN", "DE"].map(lang => (
-          <button key={lang} type="button" aria-pressed={lang === locale}
-            onClick={() => setLanguage(lang)}>{lang}</button>
+      <div className={css.languages} role="group" aria-label={copy.language}>
+        {choices.map(option => (
+          <button key={option} type="button" aria-pressed={option === locale}
+            onClick={() => setLanguage(option)}>{option.toUpperCase()}</button>
         ))}
       </div>
       <div className={css.editorial}>
         <Image src={japan} alt="" fill unoptimized />
-        <div key={locale} lang={locale.toLowerCase()}><small>{locale === "PL" ? "PRZEWODNIK" : locale === "DE" ? "REISEFÜHRER" : "TRAVEL GUIDE"} / 01</small>
-          {locale === "PL" ? <>Japonia <i>o zmierzchu</i></> :
-            locale === "DE" ? <>Japan <i>am Abend</i></> : <>Japan <i>at dusk</i></>}
+        <div key={locale} lang={locale}><small>{guide} / 01</small>
+          {title} <i>{ending}</i>
         </div>
       </div>
     </>

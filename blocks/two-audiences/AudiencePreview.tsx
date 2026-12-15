@@ -27,13 +27,52 @@ const compactCopy = new Map([
     "Wyświetl opublikowane bloki w Next.js. Wdróż stronę, gdzie chcesz."],
 ]);
 
+const labels = {
+  "en": {
+    "view": "Choose view",
+    "fullscreen": "Full screen",
+    "exit": "Exit full screen",
+    "play": "Play",
+    "pause": "Pause"
+  },
+  "pl": {
+    "view": "Wybierz widok",
+    "fullscreen": "Pełny ekran",
+    "exit": "Zamknij pełny ekran",
+    "play": "Odtwórz",
+    "pause": "Pauza"
+  },
+  "de": {
+    "view": "Ansicht wählen",
+    "fullscreen": "Vollbild",
+    "exit": "Vollbild verlassen",
+    "play": "Abspielen",
+    "pause": "Pause"
+  },
+  "fr": {
+    "view": "Choisir la vue",
+    "fullscreen": "Plein écran",
+    "exit": "Quitter le plein écran",
+    "play": "Lire",
+    "pause": "Pause"
+  },
+  "es": {
+    "view": "Elegir vista",
+    "fullscreen": "Pantalla completa",
+    "exit": "Salir de pantalla completa",
+    "play": "Reproducir",
+    "pause": "Pausar"
+  }
+};
+
 export function AudiencePreview({ cards, poster, video }: {
   cards: Cards;
   poster?: string;
   video?: string;
 }) {
   const [active, setActive] = useState(0);
-  const pl = useCmssyLocale()?.current === "pl";
+  const language = useCmssyLocale()?.current;
+  const ui = labels[language as keyof typeof labels] ?? labels.en;
   const panelId = useId();
   const selected = cards[active] ? active : 0;
   const card = cards[selected];
@@ -45,7 +84,7 @@ export function AudiencePreview({ cards, poster, video }: {
       <div className="lg:pt-4">
         <div
           role="group"
-          aria-label={pl ? "Wybierz widok" : "Choose view"}
+          aria-label={ui.view}
           className="relative isolate flex rounded-xl border border-border bg-muted p-1"
         >
           <div className="pointer-events-none absolute inset-1 -z-10" aria-hidden="true">
@@ -91,10 +130,10 @@ export function AudiencePreview({ cards, poster, video }: {
               mp4={video || "/ardel-editor.mp4"}
               poster={poster || (video ? undefined : "/ardel-editor.webp")}
               label={alt}
-              fullscreenLabel={pl ? "Pełny ekran" : "Full screen"}
-              exitLabel={pl ? "Zamknij pełny ekran" : "Exit full screen"}
-              playLabel={pl ? "Odtwórz" : "Play"}
-              pauseLabel={pl ? "Pauza" : "Pause"}
+              fullscreenLabel={ui.fullscreen}
+              exitLabel={ui.exit}
+              playLabel={ui.play}
+              pauseLabel={ui.pause}
               className="aspect-[3/2] w-full bg-ink object-contain"
             />
           )}

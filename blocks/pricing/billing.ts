@@ -20,7 +20,7 @@ export function annualSaving(price?: string, monthly?: string, period?: string) 
   if (!rate || !base) return;
   const yearly = Number(rate[1] ?? rate[2]) * 12;
   const saved = Number(base[1] ?? base[2]) * 12 - yearly;
-  const invoice = period.match(/\(([^)]+)\)/)?.[1].replace(/[,\s\u202f]/g, "");
+  const invoice = period.match(/\(([^)]+)\)/)?.[1].replace(/[.,](?=\d{3}\s*\$?\/)|\s/g, "");
   if (!invoice || !Number.isSafeInteger(saved) || saved <= 0 ||
     !invoice.startsWith(rate[1] ? `$${yearly}/` : `${yearly}$/`)) return;
   return price.replace(/\d+/, String(saved));

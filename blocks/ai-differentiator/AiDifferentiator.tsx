@@ -8,7 +8,7 @@ import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { FigurePlate, plateNumber } from "@/components/figure-plate";
 import { Reveal } from "@/components/motion/reveal";
-import { ArdelDemo, demoText } from "./ArdelDemo";
+import { LaunchDemo, demoText } from "./LaunchDemo";
 import type { aiDifferentiatorProps } from "./block";
 
 export default function AiDifferentiator({
@@ -30,11 +30,11 @@ export default function AiDifferentiator({
   } = content;
 
   const locale = useCmssyLocale()?.current;
-  const language = locale === "pl" ? "pl" : "en";
+  const language = locale as keyof typeof demoText;
   const copy = demoText[language];
-  // Keep author-defined chat examples and untranslated pages intact.
-  const legacy = chatUser === copy.originalPrompt;
-  if ((locale === "en" || locale === "pl") && (content.ardelDemo ?? legacy)) {
+  // EN and PL homepage entries predate the demo switch.
+  const legacy = copy && "originalPrompt" in copy && chatUser === copy.originalPrompt;
+  if (copy && (content.ardelDemo ?? legacy)) {
     return (
       <section id="ai" className="bg-ink py-section text-paper">
         <Container>
@@ -42,13 +42,13 @@ export default function AiDifferentiator({
           <div className="mt-4 grid items-end gap-5 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
             <BlockHeading block="ai-differentiator" content={content} context={context}
               className="font-heading text-h2 font-semibold text-balance">
-              {heading === copy.originalTitle ? copy.title : heading}
+              {"originalTitle" in copy && heading === copy.originalTitle ? copy.title : heading}
             </BlockHeading>
             <p className="text-lg leading-relaxed text-paper-soft">
-              {description === copy.originalLead ? copy.lead : description}
+              {"originalLead" in copy && description === copy.originalLead ? copy.lead : description}
             </p>
           </div>
-          <ArdelDemo key={language} language={language} />
+          <LaunchDemo key={language} language={language} />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
             <span className="text-paper-dim">{copy.note}</span>
             {linkLabel && linkUrl && (

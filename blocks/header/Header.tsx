@@ -269,6 +269,29 @@ function MegaMenuItem({ child }: { child: NavChild }) {
   );
 }
 
+const labels = {
+  "en": {
+    "open": "Open menu",
+    "close": "Close menu"
+  },
+  "pl": {
+    "open": "Otwórz menu",
+    "close": "Zamknij menu"
+  },
+  "de": {
+    "open": "Menü öffnen",
+    "close": "Menü schließen"
+  },
+  "fr": {
+    "open": "Ouvrir le menu",
+    "close": "Fermer le menu"
+  },
+  "es": {
+    "open": "Abrir menú",
+    "close": "Cerrar menú"
+  }
+};
+
 export default function Header({ content, context, style = {} }: HeaderProps) {
   const {
     logo,
@@ -306,7 +329,8 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
   const navItems = navigation as NavItem[];
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
-  const pl = context?.locale?.current === "pl";
+  const language = context?.locale?.current;
+  const ui = labels[language as keyof typeof labels] ?? labels.en;
   const pinned = useRef<number | null>(null);
   const i18n = context?.locale
     ? {
@@ -833,7 +857,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                 <button
                   className="p-2 -mr-2"
                   onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label={pl ? "Otwórz menu" : "Open menu"}
+                  aria-label={ui.open}
                   aria-expanded={isMobileMenuOpen}
                 >
                   <Menu size={24} />
@@ -863,7 +887,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               <button
                 className="p-2 -mr-2"
                 onClick={() => setIsMobileMenuOpen(false)}
-                aria-label={pl ? "Zamknij menu" : "Close menu"}
+                aria-label={ui.close}
               >
                 <X />
               </button>

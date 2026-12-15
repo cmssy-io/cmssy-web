@@ -59,7 +59,16 @@ export function LanguageSwitcher({
           size="sm"
           data-slot="language-switcher"
           className={cn("gap-1.5", className)}
-          aria-label="Select language"
+          aria-label={
+            (
+              {
+                pl: "Wybierz język",
+                fr: "Choisir la langue",
+                es: "Elegir idioma",
+                de: "Sprache wählen",
+              } as Record<string, string>
+            )[currentLanguage] ?? "Select language"
+          }
         >
           <Globe className="size-4" />
           <span className="text-xs uppercase">{currentLanguage}</span>

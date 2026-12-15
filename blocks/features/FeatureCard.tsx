@@ -5,6 +5,7 @@ import type { BlockProps } from "@cmssy/react";
 import { useCmssyLocale } from "@/components/cmssy-locale";
 import type { featuresProps } from "./block";
 import { BlockStudy } from "./BlockStudy";
+import { examples, type Language } from "./example-copy";
 import { demos } from "./examples";
 import css from "./features.module.css";
 
@@ -61,9 +62,9 @@ function usePreview(delay: number, enabled: boolean) {
 }
 
 export function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
-  const language = useCmssyLocale()?.current;
+  const language = useCmssyLocale()?.current as Language;
   const kind = !feature.demo || feature.demo === "auto" ? byTitle.get(feature.title) : feature.demo;
-  const Demo = (language === "pl" || language === "en") && kind && kind !== "none" ? demos[kind] : null;
+  const Demo = examples[language] && kind && kind !== "none" ? demos[kind] : null;
   const { card, cue, takeControl } = usePreview(850 + (index % 3) * 520, !!Demo);
 
   return (
@@ -75,7 +76,7 @@ export function FeatureCard({ feature, index }: { feature: Feature; index: numbe
         <p>{feature.description}</p>
         {!Demo && feature.stat && <small>{feature.stat}</small>}
       </div>
-      {Demo && <Demo pl={language === "pl"} cue={cue} />}
+      {Demo && <Demo lang={language} cue={cue} />}
     </li>
   );
 }

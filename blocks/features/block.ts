@@ -34,7 +34,7 @@ export const featuresProps = {
         placeholder: "e.g. 15 field types",
       }),
       demo: fields.select({
-        label: "Interactive example (PL/EN)",
+        label: "Interactive example",
         options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages"],
       }),
       color: fields.color({ label: "Color" }),
