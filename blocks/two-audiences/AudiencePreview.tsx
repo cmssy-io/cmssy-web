@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import { Code2, Layers } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
-import { useCmssyLocale } from "@/components/cmssy-locale";
 import { CodeSnippet } from "@/components/code-snippet";
 import { DocsClip } from "@/components/docs-clip";
 import { ScrollHint } from "@/components/scroll-hint";
@@ -11,68 +10,13 @@ import type { twoAudiencesProps } from "./block";
 
 type Cards = NonNullable<BlockProps<typeof twoAudiencesProps>["content"]["cards"]>;
 
-// Only shorten the original homepage copy. Keep custom CMS text verbatim.
-const compactCopy = new Map([
-  ["FOR CONTENT TEAMS", "Editor"],
-  ["FOR DEVELOPERS", "Developer"],
-  ["DLA ZESPOŁÓW TREŚCI", "Edytor"],
-  ["DLA DEWELOPERÓW", "Deweloper"],
-  ["Marketers and editors change content and see exactly what ships. No tickets, no redeploys, no touching code.",
-    "Edit a headline and check it on desktop and mobile before you publish."],
-  ["cmssy never hosts your site. Render published content in your own Next.js app with the SDK and deploy it anywhere.",
-    "Render published blocks in Next.js. Deploy wherever you like."],
-  ["Marketing i redakcja zmieniają treść i widzą dokładnie to, co pójdzie na produkcję. Bez zgłoszeń, bez redeployów, bez dotykania kodu.",
-    "Zmień nagłówek i sprawdź go na komputerze i telefonie przed publikacją."],
-  ["cmssy nigdy nie hostuje twojej strony. Renderujesz opublikowaną treść we własnej aplikacji Next.js przez SDK i wdrażasz gdzie chcesz.",
-    "Wyświetl opublikowane bloki w Next.js. Wdróż stronę, gdzie chcesz."],
-]);
-
-const labels = {
-  "en": {
-    "view": "Choose view",
-    "fullscreen": "Full screen",
-    "exit": "Exit full screen",
-    "play": "Play",
-    "pause": "Pause"
-  },
-  "pl": {
-    "view": "Wybierz widok",
-    "fullscreen": "Pełny ekran",
-    "exit": "Zamknij pełny ekran",
-    "play": "Odtwórz",
-    "pause": "Pauza"
-  },
-  "de": {
-    "view": "Ansicht wählen",
-    "fullscreen": "Vollbild",
-    "exit": "Vollbild verlassen",
-    "play": "Abspielen",
-    "pause": "Pause"
-  },
-  "fr": {
-    "view": "Choisir la vue",
-    "fullscreen": "Plein écran",
-    "exit": "Quitter le plein écran",
-    "play": "Lire",
-    "pause": "Pause"
-  },
-  "es": {
-    "view": "Elegir vista",
-    "fullscreen": "Pantalla completa",
-    "exit": "Salir de pantalla completa",
-    "play": "Reproducir",
-    "pause": "Pausar"
-  }
-};
-
-export function AudiencePreview({ cards, poster, video }: {
+export function AudiencePreview({ cards, poster, video, controls }: {
+  controls: BlockProps<typeof twoAudiencesProps>["content"];
   cards: Cards;
   poster?: string;
   video?: string;
 }) {
   const [active, setActive] = useState(0);
-  const language = useCmssyLocale()?.current;
-  const ui = labels[language as keyof typeof labels] ?? labels.en;
   const panelId = useId();
   const selected = cards[active] ? active : 0;
   const card = cards[selected];
@@ -84,7 +28,7 @@ export function AudiencePreview({ cards, poster, video }: {
       <div className="lg:pt-4">
         <div
           role="group"
-          aria-label={ui.view}
+          aria-label={controls.controlView}
           className="relative isolate flex rounded-xl border border-border bg-muted p-1"
         >
           <div className="pointer-events-none absolute inset-1 -z-10" aria-hidden="true">
@@ -100,17 +44,17 @@ export function AudiencePreview({ cards, poster, video }: {
               aria-controls={panelId}
               aria-pressed={selected === index}
               onClick={() => setActive(index)}
-              className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-1 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-elektryk aria-pressed:text-background motion-safe:transition-colors"
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-1 text-[13px] min-[375px]:text-sm max-[359px]:[&>svg]:hidden font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-elektryk aria-pressed:text-background motion-safe:transition-colors"
             >
               {item.code ? <Code2 size={17} /> : <Layers size={17} />}
-              <span className="wrap-anywhere">{compactCopy.get(item.kicker) ?? item.kicker}</span>
+              <span className="wrap-anywhere">{item.kicker}</span>
             </button>
           ))}
         </div>
         <div key={selected} className="mt-5 motion-safe:animate-[hero-scene-in_260ms_ease-out] lg:mt-9">
           <h3 className="font-heading text-h3 font-semibold leading-tight text-balance">{card.title}</h3>
           <p className="mt-3 leading-relaxed text-muted-foreground">
-            {compactCopy.get(card.description) ?? card.description}
+            {card.description}
           </p>
         </div>
       </div>
@@ -130,10 +74,10 @@ export function AudiencePreview({ cards, poster, video }: {
               mp4={video || "/ardel-editor.mp4"}
               poster={poster || (video ? undefined : "/ardel-editor.webp")}
               label={alt}
-              fullscreenLabel={ui.fullscreen}
-              exitLabel={ui.exit}
-              playLabel={ui.play}
-              pauseLabel={ui.pause}
+              fullscreenLabel={controls.controlFullscreen}
+              exitLabel={controls.controlExit}
+              playLabel={controls.controlPlay ?? ""}
+              pauseLabel={controls.controlPause ?? ""}
               className="aspect-[3/2] w-full bg-ink object-contain"
             />
           )}

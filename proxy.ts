@@ -3,7 +3,7 @@ import { resolveCmssyLocale } from "@cmssy/core";
 import { applyCmssyCsp, cmssyEditRewrite } from "@cmssy/next/middleware";
 import { cmssy } from "@/cmssy/config";
 import { docsMarkdownRewrite } from "@/lib/docs-negotiation";
-import { localeRoutePath } from "@/lib/locale-route";
+import { localeRoutePath, retiredLocaleTarget } from "@/lib/locale-route";
 
 // The locale lookup runs on every page request, so it must never hold one up:
 // no retries, a short deadline, and on failure the "unknown" route, which
@@ -40,6 +40,12 @@ export async function proxy(request: NextRequest) {
     lookupLocale([]),
     lookupLocale(segments),
   ]);
+  const destination = retiredLocaleTarget(segments, locale, defaultLocale);
+  if (destination) {
+    const redirect = request.nextUrl.clone();
+    redirect.pathname = destination;
+    return NextResponse.redirect(redirect, 307);
+  }
   const target = localeRoutePath(pathname, locale, defaultLocale);
   if (target === pathname) return NextResponse.next();
   const url = request.nextUrl.clone();

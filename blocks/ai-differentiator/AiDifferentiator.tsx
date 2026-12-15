@@ -8,7 +8,7 @@ import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import { FigurePlate, plateNumber } from "@/components/figure-plate";
 import { Reveal } from "@/components/motion/reveal";
-import { LaunchDemo, demoText } from "./LaunchDemo";
+import { LaunchDemo } from "./LaunchDemo";
 import type { aiDifferentiatorProps } from "./block";
 
 export default function AiDifferentiator({
@@ -30,11 +30,7 @@ export default function AiDifferentiator({
   } = content;
 
   const locale = useCmssyLocale()?.current;
-  const language = locale as keyof typeof demoText;
-  const copy = demoText[language];
-  // EN and PL homepage entries predate the demo switch.
-  const legacy = copy && "originalPrompt" in copy && chatUser === copy.originalPrompt;
-  if (copy && (content.ardelDemo ?? legacy)) {
+  if (content.ardelDemo && content.demoPrompt) {
     return (
       <section id="ai" className="bg-ink py-section text-paper">
         <Container>
@@ -42,15 +38,15 @@ export default function AiDifferentiator({
           <div className="mt-4 grid items-end gap-5 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
             <BlockHeading block="ai-differentiator" content={content} context={context}
               className="font-heading text-h2 font-semibold text-balance">
-              {"originalTitle" in copy && heading === copy.originalTitle ? copy.title : heading}
+              {heading}
             </BlockHeading>
             <p className="text-lg leading-relaxed text-paper-soft">
-              {"originalLead" in copy && description === copy.originalLead ? copy.lead : description}
+              {description}
             </p>
           </div>
-          <LaunchDemo key={language} language={language} />
+          <LaunchDemo key={locale} content={content} />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
-            <span className="text-paper-dim">{copy.note}</span>
+            <span className="text-paper-dim">{content.demoNote}</span>
             {linkLabel && linkUrl && (
               <CmssyLink href={linkUrl} className="font-medium text-elektryk-300 hover:underline">
                 {linkLabel}

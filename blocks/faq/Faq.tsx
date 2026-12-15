@@ -5,7 +5,7 @@ import { ArrowUpRight, Search, X, ChevronsDownUp, ChevronsUpDown } from "lucide-
 import type { BlockProps } from "@cmssy/react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { BlockHeading } from "@/components/block-heading";
-import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
+import { CmssyLink } from "@/components/cmssy-locale";
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { FigEyebrow } from "@/components/fig-eyebrow";
@@ -13,22 +13,6 @@ import type { faqProps } from "./block";
 import { QuestionMark } from "./QuestionMark";
 import StandardFaq from "./StandardFaq";
 import css from "./faq.module.css";
-
-const labels = {
-  pl: ["Szukaj w pytaniach i odpowiedziach", "Wyczyść", "Rozwiń wszystkie", "Zwiń wszystkie", "Brak wyników", "Wyniki"],
-  en: ["Search questions and answers", "Clear", "Expand all", "Collapse all", "No matches", "Results"],
-  de: ["Fragen und Antworten durchsuchen", "Löschen", "Alle öffnen", "Alle schließen", "Keine Treffer", "Ergebnisse"],
-  fr: ["Rechercher dans la FAQ", "Effacer", "Tout ouvrir", "Tout fermer", "Aucun résultat", "Résultats"],
-  es: ["Buscar en preguntas y respuestas", "Borrar", "Expandir todo", "Contraer todo", "Sin resultados", "Resultados"],
-};
-
-const contact = {
-  pl: ["Masz inne pytanie?", "Porozmawiajmy"],
-  en: ["Still have questions?", "Talk to us"],
-  de: ["Noch Fragen?", "Kontaktiere uns"],
-  fr: ["D’autres questions ?", "Contactez-nous"],
-  es: ["¿Tienes más preguntas?", "Hablemos"],
-};
 
 function highlight(text: string, query: string) {
   if (!query) return text;
@@ -47,16 +31,15 @@ function Answer({ text }: { text: string }) {
 type Props = BlockProps<typeof faqProps>;
 
 export default function Faq(props: Props) {
-  return props.content.fig?.replace(/^fig\s*/i, "") === "6.0"
-    ? <HomepageFaq {...props} />
+  return props.content.variant === "Interactive"
+    ? <InteractiveFaq {...props} />
     : <StandardFaq {...props} />;
 }
 
-function HomepageFaq({ content, context }: Props) {
+function InteractiveFaq({ content, context }: Props) {
   const { fig = "", eyebrow = "", heading, headingHighlight, description, faqs = [] } = content;
-  const locale = useCmssyLocale()?.current;
-  const [search, clear, expand, collapse, empty, results] = labels[locale as keyof typeof labels] ?? labels.en;
-  const [prompt, action] = contact[locale as keyof typeof contact] ?? contact.en;
+  const { uiSearch: search, uiClear: clear, uiExpand: expand, uiCollapse: collapse,
+    uiEmpty: empty, uiResults: results, uiContactPrompt: prompt, uiContactAction: action } = content;
   const items = faqs.flatMap(({ id, data: { question, answer } }) =>
     typeof question === "string" && question && typeof answer === "string" && answer
       ? [{ id, question, answer }] : []
@@ -147,10 +130,10 @@ function HomepageFaq({ content, context }: Props) {
               <button type="button" onClick={reset}>{clear}</button>
             </div>
           )}
-          <div className={css.contact}>
+          {content.contactUrl && action && <div className={css.contact}>
             <span>{prompt}</span>
-            <CmssyLink href="/contact">{action}<ArrowUpRight size={18} aria-hidden="true" /></CmssyLink>
-          </div>
+            <CmssyLink href={content.contactUrl}>{action}<ArrowUpRight size={18} aria-hidden="true" /></CmssyLink>
+          </div>}
         </div>
       </Container>
     </section>

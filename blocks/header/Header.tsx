@@ -269,29 +269,6 @@ function MegaMenuItem({ child }: { child: NavChild }) {
   );
 }
 
-const labels = {
-  "en": {
-    "open": "Open menu",
-    "close": "Close menu"
-  },
-  "pl": {
-    "open": "Otwórz menu",
-    "close": "Zamknij menu"
-  },
-  "de": {
-    "open": "Menü öffnen",
-    "close": "Menü schließen"
-  },
-  "fr": {
-    "open": "Ouvrir le menu",
-    "close": "Fermer le menu"
-  },
-  "es": {
-    "open": "Abrir menú",
-    "close": "Cerrar menú"
-  }
-};
-
 export default function Header({ content, context, style = {} }: HeaderProps) {
   const {
     logo,
@@ -329,8 +306,6 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
   const navItems = navigation as NavItem[];
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
-  const language = context?.locale?.current;
-  const ui = labels[language as keyof typeof labels] ?? labels.en;
   const pinned = useRef<number | null>(null);
   const i18n = context?.locale
     ? {
@@ -605,7 +580,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               <button
                 onClick={() => setAnnouncementDismissed(true)}
                 className="justify-self-end hover:opacity-70"
-                aria-label="Dismiss announcement"
+                aria-label={content.uiDismiss}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -787,7 +762,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                                 <EditorPreview />
                               </div>
                               <span>
-                                {preview.label} <span>MACHTEC</span>
+                                {preview.label} <span>{content.uiDemoName}</span>
                                 <ArrowRight size={18} />
                               </span>
                             </CmssyLink>
@@ -800,9 +775,9 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               </div>
 
               <div className="hidden lg:flex items-center gap-1 xl:gap-3">
-                <ThemeToggle />
+                <ThemeToggle light={content.uiLight} dark={content.uiDark} />
                 {hasLanguageSwitcher && (
-                  <LanguageSwitcher
+                  <LanguageSwitcher label={content.uiLanguage}
                     enabledLanguages={i18n.enabledLanguages}
                     defaultLanguage={i18n.defaultLanguage}
                     currentLanguage={i18n.currentLanguage}
@@ -857,7 +832,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                 <button
                   className="p-2 -mr-2"
                   onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label={ui.open}
+                  aria-label={content.uiOpen}
                   aria-expanded={isMobileMenuOpen}
                 >
                   <Menu size={24} />
@@ -887,7 +862,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               <button
                 className="p-2 -mr-2"
                 onClick={() => setIsMobileMenuOpen(false)}
-                aria-label={ui.close}
+                aria-label={content.uiClose}
               >
                 <X />
               </button>
@@ -917,7 +892,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
               )}
             </nav>
             <div className="flex items-center justify-between px-4 py-2">
-              <ThemeToggle />
+              <ThemeToggle light={content.uiLight} dark={content.uiDark} />
               {hasLanguageSwitcher && (
                 <div className="flex gap-1">
                   {i18n.enabledLanguages.map((lang) => (

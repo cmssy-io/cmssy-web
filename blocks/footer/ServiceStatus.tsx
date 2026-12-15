@@ -2,57 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import styles from "./footer.module.css";
 
-const labels = {
-  en: {
-    operational: "All systems operational",
-    degraded: "Degraded performance",
-    downtime: "Service disruption",
-    maintenance: "Under maintenance",
-    unknown: "Check service status",
-  },
-  pl: {
-    operational: "Wszystkie usługi działają",
-    degraded: "Obniżona wydajność",
-    downtime: "Przerwa w działaniu usług",
-    maintenance: "Prace serwisowe",
-    unknown: "Sprawdź stan usług",
-  },
-  de: {
-    operational: "Alle Systeme verfügbar",
-    degraded: "Eingeschränkte Leistung",
-    downtime: "Dienststörung",
-    maintenance: "Wartungsarbeiten",
-    unknown: "Systemstatus prüfen",
-  },
-  fr: {
-    operational: "Tous les services fonctionnent",
-    degraded: "Performances réduites",
-    downtime: "Interruption de service",
-    maintenance: "Maintenance en cours",
-    unknown: "Voir l’état des services",
-  },
-  es: {
-    operational: "Todos los servicios operativos",
-    degraded: "Rendimiento reducido",
-    downtime: "Interrupción del servicio",
-    maintenance: "En mantenimiento",
-    unknown: "Ver estado de los servicios",
-  },
-};
-
-type State = keyof typeof labels.en;
+const states = ["operational", "degraded", "downtime", "maintenance", "unknown"] as const;
+type State = typeof states[number];
 
 export function ServiceStatus({
-  locale,
+  messages,
   href,
 }: {
-  locale: string;
+  messages: Record<State, string | undefined>;
   href: string;
 }) {
   const link = useRef<HTMLAnchorElement>(null);
   const [state, setState] = useState<State>("unknown");
-  const messages = labels[locale as keyof typeof labels] ?? labels.en;
-
   useEffect(() => {
     const element = link.current;
     if (!element) return;
@@ -77,7 +38,7 @@ export function ServiceStatus({
           signal: controller.signal,
         });
         const data = response.ok && (await response.json());
-        if (Object.prototype.hasOwnProperty.call(labels.en, data.state))
+        if (states.includes(data.state))
           next = data.state;
       } catch {
         // Keep the link usable even when the status cannot be verified.

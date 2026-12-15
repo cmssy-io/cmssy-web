@@ -11,177 +11,8 @@ import {
 import { CmssyMark } from "@/components/cmssy-mark";
 import styles from "./demo.module.css";
 
-export const demoText = {
-  de: {
-    title: "Bitte Claude um eine Änderung. Prüfe den Entwurf im CMS.",
-    lead: "Claude bearbeitet die Blöcke deiner Seite über die MCP-Tools von Cmssy. Du prüfst den Entwurf und entscheidest, wann er veröffentlicht wird.",
-    note: "Interaktive SaaS-Demo. Änderungen bleiben in deinem Browser.",
-    prompt:
-      "Kündige die Zeitleiste auf der Startseite an. Zeige die neue Ansicht und ändere den Button in „Zeitleiste testen“. Speichere den Entwurf.",
-    steps: [
-      "Startseite lesen",
-      "Hero-Felder prüfen",
-      "Hero-Block aktualisieren",
-    ],
-    ready: "Entwurf bereit zur Prüfung",
-    typing: "Anfrage eingeben",
-    running: "Entwurf wird erstellt",
-    waiting: "Pausiert",
-    views: ["Veröffentlicht", "Entwurf"],
-    compare: "Versionen vergleichen",
-    preview: "Vorschau der Startseite",
-    controls: ["Abspielen", "Pause", "Wiederholen"],
-    label: "Interaktive Demo",
-    headlines: ["Ein Teamboard", "Ein Zeitplan"],
-    descriptions: [
-      "Alle Aufgaben auf einem Board.",
-      "Alle Termine von der Recherche bis zum Start.",
-    ],
-    actions: ["Board erstellen", "Zeitleiste testen"],
-    nav: ["Produkt", "Preise", "Anmelden"],
-    viewsLabel: ["Board", "Zeitleiste"],
-    days: ["Mo", "Di", "Mi", "Do", "Fr"],
-    tasks: ["Analyse", "Design", "Code", "Start"],
-    columns: ["Offen", "In Arbeit", "Fertig"],
-  },
-  fr: {
-    title:
-      "Demandez une modification à Claude. Vérifiez le brouillon dans le CMS.",
-    lead: "Claude utilise les outils MCP de Cmssy pour modifier les blocs de votre page. Vous vérifiez le brouillon et décidez quand le publier.",
-    note: "Démo SaaS interactive. Les modifications restent dans votre navigateur.",
-    prompt:
-      "Annonce la chronologie sur la page d’accueil. Affiche la nouvelle vue et remplace le bouton par « Tester la chronologie ». Enregistre un brouillon.",
-    steps: [
-      "Lire la page d’accueil",
-      "Vérifier les champs du bloc Hero",
-      "Modifier le bloc Hero",
-    ],
-    ready: "Brouillon prêt à relire",
-    typing: "Saisie de la demande",
-    running: "Création du brouillon",
-    waiting: "En pause",
-    views: ["En ligne", "Brouillon"],
-    compare: "Comparer les versions",
-    preview: "Aperçu de l’accueil",
-    controls: ["Lire", "Pause", "Rejouer"],
-    label: "Démo interactive",
-    headlines: ["Un tableau partagé", "Un plan commun"],
-    descriptions: [
-      "Toutes les tâches de l’équipe au même endroit.",
-      "Visualisez les délais, de l’étude au lancement.",
-    ],
-    actions: ["Créer un tableau", "Tester la chronologie"],
-    nav: ["Produit", "Tarifs", "Connexion"],
-    viewsLabel: ["Tableau", "Chronologie"],
-    days: ["Lun", "Mar", "Mer", "Jeu", "Ven"],
-    tasks: ["Étude", "Design", "Code", "Sortie"],
-    columns: ["À faire", "En cours", "Terminé"],
-  },
-  es: {
-    title: "Pide un cambio a Claude. Revisa el borrador en el CMS.",
-    lead: "Claude usa las herramientas MCP de Cmssy para editar los bloques de tu página. Tú revisas el borrador y decides cuándo publicarlo.",
-    note: "Demo interactiva de SaaS. Los cambios se quedan en tu navegador.",
-    prompt:
-      "Anuncia el cronograma en la página de inicio. Muestra la nueva vista y cambia el botón a «Probar el cronograma». Guarda un borrador.",
-    steps: [
-      "Leer la página de inicio",
-      "Revisar los campos del bloque Hero",
-      "Actualizar el bloque Hero",
-    ],
-    ready: "Borrador listo para revisar",
-    typing: "Escribiendo la solicitud",
-    running: "Preparando el borrador",
-    waiting: "En pausa",
-    views: ["Publicado", "Borrador"],
-    compare: "Comparar versiones",
-    preview: "Vista previa del inicio",
-    controls: ["Reproducir", "Pausar", "Repetir"],
-    label: "Demo interactiva",
-    headlines: ["Un solo tablero", "Un plan común"],
-    descriptions: [
-      "Organiza las tareas de todo el equipo.",
-      "Consulta cada fecha, del estudio al lanzamiento.",
-    ],
-    actions: ["Crear tablero", "Probar el cronograma"],
-    nav: ["Producto", "Precios", "Entrar"],
-    viewsLabel: ["Tablero", "Cronograma"],
-    days: ["Lun", "Mar", "Mié", "Jue", "Vie"],
-    tasks: ["Estudio", "Diseño", "Código", "Estreno"],
-    columns: ["Pendiente", "En curso", "Listo"],
-  },
-  en: {
-    originalPrompt: "Add a pricing section in German to the home page.",
-    originalTitle: "AI that edits your content. Never code you paste.",
-    originalLead:
-      "Connect Claude, Cursor or any other MCP client to cmssy's MCP server and it works inside your workspace - creating pages, writing copy, and translating. It edits structured content directly, so nothing lands in your repo unreviewed.",
-    title: "Ask Claude for a change. Review it in your CMS.",
-    lead: "Claude uses Cmssy’s MCP tools to edit your page blocks. You preview the draft and decide when to publish.",
-    note: "Interactive SaaS demo. Changes stay in your browser.",
-    prompt:
-      "Announce Timeline on the homepage. Show the new view and change the button to “Try Timeline”. Save a draft.",
-    steps: [
-      "Read the homepage",
-      "Check the hero fields",
-      "Update the hero block",
-    ],
-    ready: "Draft ready for review",
-    typing: "Writing request",
-    running: "Preparing draft",
-    waiting: "Paused",
-    views: ["Published", "Draft"],
-    compare: "Compare versions",
-    preview: "Homepage preview",
-    controls: ["Play", "Pause", "Replay"],
-    label: "Interactive demo",
-    headlines: ["One team board", "One shared timeline"],
-    descriptions: [
-      "Organize your team’s work on one shared board.",
-      "See every deadline from research to launch.",
-    ],
-    actions: ["Create a board", "Try Timeline"],
-    nav: ["Product", "Pricing", "Sign in"],
-    viewsLabel: ["Board", "Timeline"],
-    days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-    tasks: ["Research", "Design", "Build", "Launch"],
-    columns: ["To do", "In progress", "Done"],
-  },
-  pl: {
-    originalPrompt: "Dodaj sekcję z cennikiem po niemiecku na stronie głównej.",
-    originalTitle: "AI, które edytuje twój content. Nigdy kod, który wklejasz.",
-    originalLead:
-      "Podłącz Claude'a, Cursora albo dowolnego innego klienta MCP do serwera MCP cmssy, a będzie pracował wewnątrz twojego workspace'u - tworząc strony, pisząc teksty i tłumacząc. Edytuje ustrukturyzowaną treść bezpośrednio, więc nic nie ląduje w twoim repo bez przeglądu.",
-    title: "Poproś Claude’a o zmianę. Oceń szkic w CMS.",
-    lead: "Przez MCP Claude edytuje bloki strony w Cmssy. Ty sprawdzasz szkic i decydujesz o publikacji.",
-    note: "Interaktywne demo SaaS. Zmiany zostają w przeglądarce.",
-    prompt:
-      "Ogłoś premierę osi czasu na stronie głównej. Pokaż nowy widok i zmień przycisk na „Wypróbuj oś czasu”. Zapisz szkic.",
-    steps: [
-      "Odczyt strony głównej",
-      "Sprawdzenie pól bloku hero",
-      "Aktualizacja bloku hero",
-    ],
-    ready: "Szkic gotowy do oceny",
-    typing: "Wpisywanie polecenia",
-    running: "Tworzenie szkicu",
-    waiting: "Wstrzymano",
-    views: ["Opublikowane", "Szkic"],
-    compare: "Porównaj wersje",
-    preview: "Podgląd strony głównej",
-    controls: ["Odtwórz", "Pauza", "Powtórz"],
-    label: "Interaktywne demo",
-    headlines: ["Zadania na tablicy", "Plan na osi czasu"],
-    descriptions: [
-      "Zobacz, kto nad czym pracuje.",
-      "Od pierwszych badań po dzień premiery.",
-    ],
-    actions: ["Utwórz tablicę", "Wypróbuj oś czasu"],
-    nav: ["Produkt", "Cennik", "Zaloguj się"],
-    viewsLabel: ["Tablica", "Oś czasu"],
-    days: ["Pon", "Wt", "Śr", "Czw", "Pt"],
-    tasks: ["Badania", "Projekt", "Kod", "Premiera"],
-    columns: ["Do zrobienia", "W toku", "Gotowe"],
-  },
-};
+import type { BlockProps } from "@cmssy/react";
+import type { aiDifferentiatorProps } from "./block";
 
 const tools = ["get_page", "list_block_types", "update_block_content"];
 
@@ -276,10 +107,35 @@ function usePlayback() {
   };
 }
 
-export function LaunchDemo({ language }: { language: keyof typeof demoText }) {
-  const copy = demoText[language];
-  const { frame, time, seek, done, playing, play, pause, reduced } =
-    usePlayback();
+export function LaunchDemo({ content }: Pick<BlockProps<typeof aiDifferentiatorProps>, "content">) {
+  const copy = {
+    note: content.demoNote ?? "",
+    prompt: content.demoPrompt ?? "",
+    steps: (content.demoSteps ?? "").split(/\r?\n/).slice(0, 3),
+    ready: content.demoReady ?? "",
+    typing: content.demoTyping ?? "",
+    running: content.demoRunning ?? "",
+    waiting: content.demoWaiting ?? "",
+    views: (content.demoViews ?? "").split(/\r?\n/).slice(0, 2),
+    compare: content.demoCompare ?? "",
+    preview: content.demoPreview ?? "",
+    controls: (content.demoControls ?? "").split(/\r?\n/).slice(0, 3),
+    label: content.demoLabel ?? "",
+    headlines: (content.demoHeadlines ?? "").split(/\r?\n/).slice(0, 2),
+    descriptions: (content.demoDescriptions ?? "").split(/\r?\n/).slice(0, 2),
+    actions: (content.demoActions ?? "").split(/\r?\n/).slice(0, 2),
+    nav: (content.demoNav ?? "").split(/\r?\n/).slice(0, 3),
+    viewsLabel: (content.demoViewsLabel ?? "").split(/\r?\n/).slice(0, 2),
+    days: (content.demoDays ?? "").split(/\r?\n/).slice(0, 5),
+    tasks: (content.demoTasks ?? "").split(/\r?\n/).slice(0, 4),
+    columns: (content.demoColumns ?? "").split(/\r?\n/).slice(0, 3),
+    brand: content.demoBrand ?? "",
+    workspace: content.demoWorkspace ?? "",
+    members: (content.demoMembers ?? "").split(/\r?\n/).slice(0, 3),
+    assistant: content.demoAssistant ?? "",
+    server: content.demoServer ?? "",
+  };
+  const { frame, time, seek, done, playing, play, pause, reduced } = usePlayback();
   const [showPublished, setShowPublished] = useState(false);
   const applied = time >= timing.apply;
   const version = applied && !showPublished ? 1 : 0;
@@ -359,7 +215,7 @@ export function LaunchDemo({ language }: { language: keyof typeof demoText }) {
         <div className={styles.toolbar}>
           <CmssyMark className="h-5 w-auto text-paper" />
           <strong>
-            Claude <span>×</span> Cmssy MCP
+            {copy.assistant} <span>×</span> {copy.server}
           </strong>
           <button
             type="button"
@@ -435,7 +291,7 @@ export function LaunchDemo({ language }: { language: keyof typeof demoText }) {
         <div className={styles.site}>
           <div className={styles.nav}>
             <strong>
-              <Layers /> Tempo
+              <Layers /> {copy.brand}
             </strong>
             <span>{copy.nav[0]}</span>
             <span>{copy.nav[1]}</span>
@@ -452,10 +308,8 @@ export function LaunchDemo({ language }: { language: keyof typeof demoText }) {
           </div>
           <div className={styles.app}>
             <div className={styles.appBar}>
-              <b>Studio / {copy.viewsLabel[version]}</b>
-              <span>MK</span>
-              <span>JS</span>
-              <span>AL</span>
+              <b>{copy.workspace} / {copy.viewsLabel[version]}</b>
+              {copy.members.map((member,i) => <span key={i}>{member}</span>)}
             </div>
             {version ? (
               <div className={styles.timeline}>

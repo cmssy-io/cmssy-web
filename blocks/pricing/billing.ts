@@ -1,15 +1,3 @@
-const labels = {
-  en: ["Monthly", "Save $n a year"],
-  pl: ["Miesięcznie", "$n mniej rocznie"],
-  fr: ["Mensuel", "Économisez $n par an"],
-  es: ["Mensual", "Ahorra $n al año"],
-  de: ["Monatlich", "Spare $n pro Jahr"],
-};
-
-export function billingLabels(locale?: string) {
-  return labels[locale as keyof typeof labels] ?? labels.en;
-}
-
 // CMS prices are free text. Only calculate for matching whole-dollar rates
 // when the actual yearly invoice in the description confirms the rate.
 export function annualSaving(price?: string, monthly?: string, period?: string) {

@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { ArrowRight, Check, Clock3 } from "lucide-react";
-import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
+import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import type { pricingProps } from "./block";
-import { annualSaving, billingLabels } from "./billing";
+import { annualSaving } from "./billing";
 import { PlanMark } from "./PlanMark";
 import css from "./pricing.module.css";
 
@@ -24,7 +24,7 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
     popularBadgeText, annualDiscountLabel, plans = [],
   } = content;
   const [annual, setAnnual] = useState(true);
-  const [monthlyLabel, savingLabel] = billingLabels(useCmssyLocale()?.current);
+  const { monthlyLabel, savingLabel = "" } = content;
   const trial = plans.some(plan => plan.name === "Pro")
     ? trialNotice?.match(/^[^.]*\bPro\b[^.]*\.\s+/)?.[0]
     : undefined;

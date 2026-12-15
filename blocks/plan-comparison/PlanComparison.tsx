@@ -1,3 +1,9 @@
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { PlanMark } from "../pricing/PlanMark";
+import css from "./comparison.module.css";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
@@ -32,6 +38,7 @@ export default function PlanComparison({
     rateLimitNote = "",
   } = content;
 
+  const [differences, setDifferences] = useState(false);
   const served = data?.plans ?? null;
   const delivery = data?.delivery ?? null;
   const shown = columns
@@ -51,63 +58,61 @@ export default function PlanComparison({
     excluded: excludedLabel,
   };
 
+  const metrics = rows.map(row => ({
+    ...row,
+    values: shown.map(({plan}) => cell(plan.limits, row.metric ?? "", labels) ?? labels.excluded),
+  }));
+  const filtered = metrics.filter(row => new Set(row.values).size > 1);
+  const canFilter = content.differenceLabel && filtered.length > 0 && filtered.length < metrics.length;
+
   return (
-    <section className="py-24">
+    <section id="comparison" className="bg-background pb-section text-foreground">
       <Container>
-        <div className="mx-auto max-w-3xl text-center">
-          <FigEyebrow fig={fig} label={eyebrow} />
-          <BlockHeading
-            block="plan-comparison"
-            content={content}
-            context={context}
-            className="font-heading mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground"
-          >
-            {heading}
-          </BlockHeading>
-          {description && (
-            <p className="mt-4 text-lg text-muted-foreground">{description}</p>
+        <div className="flex flex-wrap items-end justify-between gap-6 border-t pt-14">
+          <div className="max-w-2xl">
+            <FigEyebrow fig={fig} label={eyebrow} />
+            <BlockHeading block="plan-comparison" content={content} context={context}
+              className="font-heading mt-4 text-h2 font-semibold text-balance">
+              {heading}
+            </BlockHeading>
+            {description && <p className="mt-4 text-lead text-muted-foreground">{description}</p>}
+          </div>
+          {canFilter && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+              <input type="checkbox" className="peer sr-only" checked={differences}
+                onChange={event => setDifferences(event.target.checked)} />
+              <span className={css.switch} aria-hidden="true" />
+              {content.differenceLabel}
+            </label>
           )}
         </div>
-
-        <div className="mx-auto mt-12 max-w-5xl overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="py-3 pr-4 font-mono text-label tracking-[0.12em] text-muted-foreground uppercase" />
-                {shown.map((column) => (
-                  <th
-                    key={column.planId}
-                    className="font-heading py-3 pr-4 text-base font-semibold text-foreground"
-                  >
-                    {column.name}
-                  </th>
+        <table style={{ "--columns": shown.length } as CSSProperties} className={css.table} aria-label={heading}>
+          <thead>
+            <tr>
+              <th scope="col">{content.metricLabel}</th>
+              {shown.map(column => (
+                <th scope="col" key={column.planId}>
+                  <span><PlanMark level={column.planId === "pro" ? 1 : column.planId === "enterprise" ? 2 : 0} />
+                    {column.name}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(differences && canFilter ? filtered : metrics).map(row => (
+              <tr key={row.metric}>
+                <th scope="row">{row.label}</th>
+                {row.values.map((value,i) => (
+                  <td key={shown[i].planId}>
+                    {value && value === labels.included
+                      ? <><Check aria-hidden="true" size={18}/><span className="sr-only">{value}</span></>
+                      : value}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.metric} className="border-b border-border/60">
-                  <th
-                    scope="row"
-                    className="py-3 pr-4 text-sm font-normal text-muted-foreground"
-                  >
-                    {row.label}
-                  </th>
-                  {shown.map((column) => (
-                    <td
-                      key={column.planId}
-                      className="py-3 pr-4 text-sm tabular-nums text-foreground"
-                    >
-                      {cell(column.plan.limits, row.metric ?? "", labels) ??
-                        labels.excluded}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
+            ))}
+          </tbody>
+        </table>
         {delivery && rateLimitLabel && (
           <p className="mx-auto mt-6 max-w-prose text-center text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">
@@ -123,11 +128,15 @@ export default function PlanComparison({
           </p>
         )}
 
-        {footnote && (
-          <p className="mx-auto mt-6 max-w-prose text-center font-mono text-label text-muted-foreground">
-            {footnote}
-          </p>
-        )}
+        {footnote && (content.detailLabel ? (
+          <details className="group border-b py-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+              {content.detailLabel}
+              <ChevronDown className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" size={18} />
+            </summary>
+            <p className="mt-4 max-w-prose leading-relaxed text-muted-foreground">{footnote}</p>
+          </details>
+        ) : <p className="mt-4 text-muted-foreground">{footnote}</p>)}
       </Container>
     </section>
   );

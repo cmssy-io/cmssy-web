@@ -90,3 +90,15 @@ export function documentLang(
   }
   return locales.defaultLocale || undefined;
 }
+
+// Retired campaign links keep working until a locale is re-enabled in Cmssy.
+export function retiredLocaleTarget(
+  segments: string[],
+  locale?: string,
+  defaultLocale?: string,
+) {
+  if (!defaultLocale || locale !== defaultLocale || !["de", "fr", "es"].includes(segments[0])) {
+    return null;
+  }
+  return "/" + segments.slice(1).join("/");
+}

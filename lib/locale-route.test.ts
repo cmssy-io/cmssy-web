@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   UNKNOWN_LOCALE_SEGMENT,
+  retiredLocaleTarget,
   documentLang,
   localeRoutePath,
   visitorPath,
@@ -93,4 +94,14 @@ describe("documentLang", () => {
   it("renders no lang when the default is unknown", () => {
     expect(documentLang("pl", { defaultLocale: "", locales: [] })).toBeUndefined();
   });
+});
+
+it("redirects retired prefixes only while disabled in Cmssy", () => {
+  for (const prefix of ["de", "fr", "es"]) {
+    expect(retiredLocaleTarget([prefix], "en", "en")).toBe("/");
+    expect(retiredLocaleTarget([prefix, "pricing"], "en", "en")).toBe("/pricing");
+    expect(retiredLocaleTarget([prefix], prefix, "en")).toBeNull();
+    expect(retiredLocaleTarget([prefix], undefined, "en")).toBeNull();
+  }
+  expect(retiredLocaleTarget(["design"], "en", "en")).toBeNull();
 });

@@ -5,6 +5,14 @@ import { SCENE_TARGETS } from "./scene/types";
 const SCENE_ON = { field: "showScene", notEquals: false };
 
 export const heroProps = {
+  homeLabel: fields.text({ label: "Home label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  resetLabel: fields.text({ label: "Reset label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  pauseLabel: fields.text({ label: "Pause label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  resumeLabel: fields.text({ label: "Resume label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  editLabel: fields.text({ label: "Edit label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  buttonLabel: fields.text({ label: "Button label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  responseLabel: fields.text({ label: "Response label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
+  demoLabel: fields.text({ label: "Demo label", localized: true, showWhen: { field: "variant", equals: "Hero 2" } }),
   variant: fields.select({
     label: "Hero variant",
     options: ["Classic", "Hero 2"],

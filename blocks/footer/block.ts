@@ -2,6 +2,19 @@ import { defineBlock, fields } from "@cmssy/react";
 import Footer from "./Footer";
 
 export const footerProps = {
+  uiNavigation: fields.text({ label: "navigation", localized: true }),
+  uiTop: fields.text({ label: "top", localized: true }),
+  uiClose: fields.text({ label: "close", localized: true }),
+  uiInspect: fields.text({ label: "inspect", localized: true }),
+  uiLanguage: fields.text({ label: "language", localized: true }),
+  statusOperational: fields.text({ label: "Status operational", localized: true }),
+  statusDegraded: fields.text({ label: "Status degraded", localized: true }),
+  statusDowntime: fields.text({ label: "Status downtime", localized: true }),
+  statusMaintenance: fields.text({ label: "Status maintenance", localized: true }),
+  statusUnknown: fields.text({ label: "Status unknown", localized: true }),
+  resourceLinks: fields.repeater({label:"Technical links",localized:true,itemSchema:{
+    name:fields.text({label:"Label"}),href:fields.link({label:"URL"}),
+  }}),
   "logo": fields.media({ label: "Logo" }),
   "logoText": fields.text({ label: "Logo Text" }),
   "tagline": fields.textarea({ label: "Tagline" }),

@@ -9,12 +9,11 @@ import japan from "./japan.webp";
 import mug from "./mug.webp";
 import css from "./features.module.css";
 
-import { examples, type Language } from "./example-copy";
+import type { ExampleCopy } from "./example-copy";
 
-type Props = { lang: Language; cue: number };
+type Props = { copy: ExampleCopy; lang?: string; cue: number };
 
-function History({ lang, cue }: Props) {
-  const copy = examples[lang];
+function History({ copy, cue }: Props) {
   const [current, setCurrent] = useState(13);
   const [selection, select] = useState<number>();
   const version = selection ?? (cue === 1 ? 12 : 13);
@@ -26,7 +25,7 @@ function History({ lang, cue }: Props) {
         <Image src={house} alt="" fill unoptimized />
         <Image src={city} alt="" fill unoptimized data-active={latest} />
         <div key={version}>
-          <small>FORMA / {version}</small>
+          <small>{copy.magazine} / {version}</small>
           {latest ? copy.city : copy.house}
           <i>{latest ? copy.sky : copy.sand}</i>
         </div>
@@ -49,13 +48,12 @@ function History({ lang, cue }: Props) {
   );
 }
 
-function Commerce({ lang, cue }: Props) {
-  const copy = examples[lang];
+function Commerce({ copy, cue }: Props) {
   const [cart, setCart] = useState<number[]>();
   const counts = cart ?? [cue === 1 ? 2 : 1, 1];
-  const prices = lang === "pl" ? [59, 89] : [14, 21];
+  const prices = copy.productPrices.map(Number);
   const names = copy.names;
-  const money = (n: number) => lang === "pl" ? `${n} zł` : `€${n}`;
+  const money = (n: number) => copy.currency.replace("{n}", String(n));
   function adjust(index: number, amount: number) {
     setCart(counts.map((n, i) => i === index ? n + amount : n));
   }
@@ -64,7 +62,7 @@ function Commerce({ lang, cue }: Props) {
       {[guji, mug].map((image, i) => (
         <div className={css.item} key={names[i]}>
           <Image src={image} alt="" width={52} height={52} unoptimized />
-          <div>{names[i]}<small>{i ? "300 ml" : "250 g"} · {money(prices[i])}</small></div>
+          <div>{names[i]}<small>{copy.sizes[i]} · {money(prices[i])}</small></div>
           <div className={css.quantity}>
             <button type="button" aria-label={`${copy.decrease} - ${names[i]}`}
               disabled={counts[i] === 1} onClick={() => adjust(i, -1)}><Minus size={14}/></button>
@@ -82,8 +80,7 @@ function Commerce({ lang, cue }: Props) {
   );
 }
 
-function Forms({ lang, cue }: Props) {
-  const copy = examples[lang];
+function Forms({ copy, cue }: Props) {
   const [choice, setChoice] = useState<number>();
   const [message, setMessage] = useState<string>();
   const [sent, setSent] = useState(false);
@@ -124,8 +121,7 @@ function Forms({ lang, cue }: Props) {
   );
 }
 
-function Webhooks({ lang, cue }: Props) {
-  const copy = examples[lang];
+function Webhooks({ copy, cue }: Props) {
   const [request, setRequest] = useState<number>();
   const stage = request ?? cue;
   useEffect(() => {
@@ -147,12 +143,11 @@ function Webhooks({ lang, cue }: Props) {
   );
 }
 
-function Permissions({ lang, cue }: Props) {
-  const copy = examples[lang];
-  const people = [
-    { name: "Maja Lis", initials: "ML", role: copy.editor },
-    { name: "Jan Nowak", initials: "JN", role: copy.publisher },
-  ];
+function Permissions({ copy, cue }: Props) {
+  const people = copy.people.map((name,i) => ({
+    name, initials: name.split(" ").map(part => part[0]).join(""),
+    role: i ? copy.publisher : copy.editor,
+  }));
   const [selected, setSelected] = useState<number>();
   const [rights, setRights] = useState([[true, false], [true, true]]);
   const active = selected ?? (cue === 1 ? 1 : 0);
@@ -170,7 +165,7 @@ function Permissions({ lang, cue }: Props) {
       </div>
       {labels.map((label, i) => (
         <button key={label} type="button" className={css.permission} role="switch"
-          aria-label={label + " - " + people[active].name} aria-checked={rights[active][i]}
+          aria-label={label + " - " + people[active]?.name} aria-checked={rights[active][i]}
           onClick={() => setRights(rows => rows.map((row, j) => j !== active ? row :
             row.map((value, k) => k === i ? !value : value)))}>
           {i === 0 ? <PenLine size={16}/> : <Globe2 size={16}/>}
@@ -181,12 +176,14 @@ function Permissions({ lang, cue }: Props) {
   );
 }
 
-function Languages({ lang, cue }: Props) {
-  const copy = examples[lang];
-  const [language, setLanguage] = useState<Language>();
-  const choices: Language[] = lang === "en" || lang === "pl" || lang === "de" ? ["pl", "en", "de"] : [lang,"en","de"];
-  const locale = language ?? (cue === 1 ? (lang === "en" ? "de" : "en") : lang);
-  const [guide, title, ending] = examples[locale].travel;
+function Languages({ copy, lang, cue }: Props) {
+  const [language, setLanguage] = useState<string>();
+  const choices = copy.travel.map(item => item.code).filter((code): code is string => !!code);
+  const primary = Math.max(0, choices.indexOf(lang ?? ""));
+  const locale = language ?? choices[(primary + Number(cue === 1)) % choices.length];
+  const active = copy.travel.find(item => item.code === locale);
+  if (!active) return null;
+  const { guide, title, subtitle: ending } = active;
   return (
     <>
       <div className={css.languages} role="group" aria-label={copy.language}>

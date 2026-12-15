@@ -5,6 +5,13 @@ import Header from "./Header";
 import { headerIconNames } from "./icons";
 
 export const headerProps = {
+  uiOpen: fields.text({ label: "open", localized: true }),
+  uiClose: fields.text({ label: "close", localized: true }),
+  uiLight: fields.text({ label: "light", localized: true }),
+  uiDark: fields.text({ label: "dark", localized: true }),
+  uiLanguage: fields.text({ label: "language", localized: true }),
+  uiDemoName: fields.text({ label: "demo name", localized: true }),
+  uiDismiss: fields.text({ label: "dismiss", localized: true }),
     logo: fields.media({
       label: "Logo",
       placeholder: "Recommended: SVG or PNG with transparent background",

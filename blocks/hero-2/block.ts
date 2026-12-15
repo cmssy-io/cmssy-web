@@ -2,6 +2,12 @@ import { defineBlock, fields } from "@cmssy/react";
 import HeroTwo from "./HeroTwo";
 
 export const heroTwoProps = {
+  homeLabel: fields.text({ label: "Home label", localized: true }),
+  resetLabel: fields.text({ label: "Reset label", localized: true }),
+  pauseLabel: fields.text({ label: "Pause label", localized: true }),
+  resumeLabel: fields.text({ label: "Resume label", localized: true }),
+  responseLabel: fields.text({ label: "Response label", localized: true }),
+  demoLabel: fields.text({ label: "Demo label", localized: true }),
   headlineLead: fields.text({ label: "Heading", required: true }),
   headlineAccent: fields.text({ label: "Heading middle" }),
   headlineTail: fields.text({ label: "Heading end" }),

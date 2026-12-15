@@ -5,21 +5,11 @@ import type { BlockProps } from "@cmssy/react";
 import { useCmssyLocale } from "@/components/cmssy-locale";
 import type { featuresProps } from "./block";
 import { BlockStudy } from "./BlockStudy";
-import { examples, type Language } from "./example-copy";
+import type { ExampleCopy } from "./example-copy";
 import { demos } from "./examples";
 import css from "./features.module.css";
 
 type Feature = NonNullable<BlockProps<typeof featuresProps>["content"]["features"]>[number];
-
-// Existing homepage entries predate the selector. Never tie a demo to its position.
-const byTitle = new Map<string, keyof typeof demos>([
-  ["Version history", "history"], ["Historia wersji", "history"],
-  ["Native commerce", "commerce"], ["Natywny commerce", "commerce"],
-  ["Forms & submissions", "forms"], ["Formularze i zgłoszenia", "forms"],
-  ["Webhooks & typed API", "webhooks"], ["Webhooki i otypowane API", "webhooks"],
-  ["Roles & permissions", "permissions"], ["Role i uprawnienia", "permissions"],
-  ["Multilingual by default", "languages"], ["Wielojęzyczność domyślnie", "languages"],
-]);
 
 // Play one short preview on entry. The first interaction gives the visitor control.
 function usePreview(delay: number, enabled: boolean) {
@@ -61,10 +51,10 @@ function usePreview(delay: number, enabled: boolean) {
   return { card, cue, takeControl: () => setManual(true) };
 }
 
-export function FeatureCard({ feature, index }: { feature: Feature; index: number }) {
-  const language = useCmssyLocale()?.current as Language;
-  const kind = !feature.demo || feature.demo === "auto" ? byTitle.get(feature.title) : feature.demo;
-  const Demo = examples[language] && kind && kind !== "none" ? demos[kind] : null;
+export function FeatureCard({ feature, index, copy }: { copy: ExampleCopy; feature: Feature; index: number }) {
+  const language = useCmssyLocale()?.current;
+  const kind = feature.demo;
+  const Demo = kind && kind !== "auto" && kind !== "none" ? demos[kind] : null;
   const { card, cue, takeControl } = usePreview(850 + (index % 3) * 520, !!Demo);
 
   return (
@@ -76,7 +66,7 @@ export function FeatureCard({ feature, index }: { feature: Feature; index: numbe
         <p>{feature.description}</p>
         {!Demo && feature.stat && <small>{feature.stat}</small>}
       </div>
-      {Demo && <Demo lang={language} cue={cue} />}
+      {Demo && <Demo copy={copy} lang={language} cue={cue} />}
     </li>
   );
 }

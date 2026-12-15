@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import styles from "./footer.module.css";
 
-export function Wordmark() {
+export function Wordmark({ text }: { text: string }) {
   const id = useId();
   const light = useRef<SVGRadialGradientElement>(null);
   return (
@@ -38,7 +38,7 @@ export function Wordmark() {
           fontWeight="700"
           letterSpacing="-20"
         >
-          cmssy
+          {text}
         </text>
         <linearGradient id={id + "ink"} x2="0" y2="1">
           <stop stopColor="#253952" />

@@ -23,59 +23,6 @@ import { Container } from "@/components/container";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { footerProps } from "./block";
 
-const translations: Record<
-  string,
-  {
-    top: string;
-    built: string;
-    rights: string;
-    close: string;
-    inspect: string;
-    navigation: string;
-  }
-> = {
-  en: {
-    navigation: "Footer",
-    top: "Back to top",
-    built: "Built on cmssy",
-    rights: "All rights reserved.",
-    close: "Close",
-    inspect: "View footer JSON",
-  },
-  pl: {
-    navigation: "Stopka",
-    top: "Wróć na górę",
-    built: "Zbudowano na cmssy",
-    rights: "Wszelkie prawa zastrzeżone.",
-    close: "Zamknij",
-    inspect: "Pokaż JSON stopki",
-  },
-  de: {
-    navigation: "Fußzeile",
-    top: "Nach oben",
-    built: "Erstellt mit cmssy",
-    rights: "Alle Rechte vorbehalten.",
-    close: "Schließen",
-    inspect: "Footer als JSON anzeigen",
-  },
-  es: {
-    navigation: "Pie de página",
-    top: "Volver arriba",
-    built: "Creado con cmssy",
-    rights: "Todos los derechos reservados.",
-    close: "Cerrar",
-    inspect: "Ver JSON del pie de página",
-  },
-  fr: {
-    navigation: "Pied de page",
-    top: "Haut de page",
-    built: "Créé avec cmssy",
-    rights: "Tous droits réservés.",
-    close: "Fermer",
-    inspect: "Voir le JSON du pied de page",
-  },
-};
-
 function XLogo({ className }: { className?: string }) {
   return (
     <svg
@@ -104,8 +51,6 @@ export default function Footer({
     linkedinUrl,
     youtubeUrl,
     metaLine,
-    builtOnText,
-    copyrightText,
     showLanguageSwitcher = false,
   } = content;
   const logoUrl = mediaUrl(logo);
@@ -131,13 +76,10 @@ export default function Footer({
     { url: youtubeUrl, Icon: Youtube, label: "YouTube" },
   ].filter((s) => s.url);
 
-  const copy = translations[i18n?.currentLanguage ?? "en"] ?? translations.en;
   const [expanded, setExpanded] = useState<number | null>(null);
   const id = useId();
   const inspector = useRef<HTMLDialogElement>(null);
-  const built = builtOnText === "Built on cmssy" ? copy.built : builtOnText;
-  const rights = copyrightText?.replace(/All rights reserved\.$/, copy.rights);
-  const technicalLinks = metaLine === "This site ships llms.txt + schema.org";
+  const { builtOnText: built, copyrightText: rights, resourceLinks = [] } = content;
   const [inspectOpen, setInspectOpen] = useState(false);
 
   return (
@@ -191,12 +133,18 @@ export default function Footer({
             )}
             {statusLink && (
               <ServiceStatus
-                locale={i18n?.currentLanguage ?? "en"}
+                messages={{
+                  operational: content.statusOperational,
+                  degraded: content.statusDegraded,
+                  downtime: content.statusDowntime,
+                  maintenance: content.statusMaintenance,
+                  unknown: content.statusUnknown,
+                }}
                 href={statusLink.href}
               />
             )}
           </div>
-          <nav className={styles.columns} aria-label={copy.navigation}>
+          <nav className={styles.columns} aria-label={content.uiNavigation}>
             {linkColumns.map((column, index) => (
               <div
                 key={column.title}
@@ -235,41 +183,31 @@ export default function Footer({
             ))}
           </nav>
         </div>
-        {logoText?.toLowerCase() === "cmssy" && <Wordmark />}
+        {logoText?.toLowerCase() === "cmssy" && <Wordmark text={logoText} />}
         <div className={styles.base}>
           {rights && (
             <small>
               © {currentYear} {rights}
             </small>
           )}
-          {metaLine && (
+          {(metaLine || resourceLinks.length > 0) && (
             <div className={styles.meta}>
-              {technicalLinks ? (
-                <>
-                  <a href="/llms.txt" data-no-localize>
-                    llms.txt
-                  </a>
-                  <a
-                    href="https://schema.org/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    schema.org <ArrowUpRight size={13} />
-                  </a>
-                </>
-              ) : (
-                metaLine
-              )}
+              {metaLine}
+              {resourceLinks.map(({name,href}) => href && (
+                <a key={href} href={href} data-no-localize>
+                  {name} {href.startsWith("https://") && <ArrowUpRight size={13} />}
+                </a>
+              ))}
             </div>
           )}
-          {hasLanguageSwitcher && i18n && <LanguageSwitcher {...i18n} />}
+          {hasLanguageSwitcher && i18n && <LanguageSwitcher label={content.uiLanguage} {...i18n} />}
           {built && (
             <>
               <button
                 type="button"
                 className={styles.built}
                 aria-haspopup="dialog"
-                aria-label={built + " - " + copy.inspect}
+                aria-label={built + " - " + content.uiInspect}
                 onClick={() => {
                   setInspectOpen(true);
                   inspector.current?.showModal();
@@ -294,7 +232,7 @@ export default function Footer({
                     footer.json
                     <button
                       type="button"
-                      aria-label={copy.close}
+                      aria-label={content.uiClose}
                       onClick={() => inspector.current?.close()}
                     >
                       <X size={19} />
@@ -336,8 +274,8 @@ export default function Footer({
           <button
             type="button"
             className={styles.top}
-            aria-label={copy.top}
-            title={copy.top}
+            aria-label={content.uiTop}
+            title={content.uiTop}
             onClick={() => {
               document
                 .querySelector<HTMLElement>("header a")

@@ -30,6 +30,7 @@ interface LanguageSwitcherProps {
   currentLanguage: string;
   /** Additional class names for the root element */
   className?: string;
+  label?: string;
 }
 
 export function LanguageSwitcher({
@@ -37,6 +38,7 @@ export function LanguageSwitcher({
   defaultLanguage,
   currentLanguage,
   className,
+  label,
 }: LanguageSwitcherProps) {
   const pathname = usePathname();
   const ctx = useCmssyLocale();
@@ -59,16 +61,7 @@ export function LanguageSwitcher({
           size="sm"
           data-slot="language-switcher"
           className={cn("gap-1.5", className)}
-          aria-label={
-            (
-              {
-                pl: "Wybierz język",
-                fr: "Choisir la langue",
-                es: "Elegir idioma",
-                de: "Sprache wählen",
-              } as Record<string, string>
-            )[currentLanguage] ?? "Select language"
-          }
+          aria-label={label || getLanguageName(currentLanguage)}
         >
           <Globe className="size-4" />
           <span className="text-xs uppercase">{currentLanguage}</span>

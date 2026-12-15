@@ -8,70 +8,12 @@ import {
 import type { BlockProps } from "@cmssy/react";
 import { ActionLink } from "@/components/action-link";
 import { BlockHeading } from "@/components/block-heading";
-import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
+import { CmssyLink } from "@/components/cmssy-locale";
 import { CmssyMark } from "@/components/cmssy-mark";
 import type { heroTwoProps } from "./block";
 import styles from "./hero.module.css";
 
 type Props = BlockProps<typeof heroTwoProps> & { blockType?: "hero" | "hero-2" };
-
-const labels = {
-  "en": {
-    "home": "Home",
-    "reset": "Reset",
-    "pause": "Pause",
-    "resume": "Resume",
-    "edit": "Edit this page’s headline",
-    "button": "Button text",
-    "response": "API response",
-    "demo": "Local demo",
-    "ending": "for Next.js and Astro."
-  },
-  "pl": {
-    "home": "Strona główna",
-    "reset": "Przywróć",
-    "pause": "Pauza",
-    "resume": "Wznów",
-    "edit": "Zmień nagłówek tej strony",
-    "button": "Tekst przycisku",
-    "response": "Odpowiedź API",
-    "demo": "Demo lokalne",
-    "ending": "dla Next.js i Astro."
-  },
-  "de": {
-    "home": "Startseite",
-    "reset": "Zurücksetzen",
-    "pause": "Pause",
-    "resume": "Fortsetzen",
-    "edit": "Überschrift bearbeiten",
-    "button": "Buttontext",
-    "response": "API-Antwort",
-    "demo": "Lokale Demo",
-    "ending": "für Next.js und Astro."
-  },
-  "fr": {
-    "home": "Accueil",
-    "reset": "Réinitialiser",
-    "pause": "Pause",
-    "resume": "Reprendre",
-    "edit": "Modifier le titre de la page",
-    "button": "Texte du bouton",
-    "response": "Réponse de l’API",
-    "demo": "Démo locale",
-    "ending": "pour Next.js et Astro."
-  },
-  "es": {
-    "home": "Inicio",
-    "reset": "Restablecer",
-    "pause": "Pausa",
-    "resume": "Reanudar",
-    "edit": "Edita el título de la página",
-    "button": "Texto del botón",
-    "response": "Respuesta de la API",
-    "demo": "Demo local",
-    "ending": "para Next.js y Astro."
-  }
-};
 
 export default function HeroTwo(props: Props) {
   const { headlineLead, headlineAccent, headlineTail, primaryButtonText } = props.content;
@@ -123,8 +65,6 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
     subheading, trustNote, primaryButtonText: rawAction, primaryButtonUrl,
     secondaryButtonText, secondaryButtonUrl, editLabel, buttonLabel,
   } = content;
-  const language = useCmssyLocale()?.current;
-  const ui = labels[language as keyof typeof labels] ?? labels.en;
   const [heading, setHeading] = useState<string>();
   const primaryButtonText = (rawAction ?? "").replace(/\s*[→↗]\s*$/u, "");
   const [action, setAction] = useState(primaryButtonText);
@@ -137,9 +77,8 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
   const prefix = lead && lead !== title
     ? lead
     : title.split(/\s+/).slice(0, -1).join(" ");
-  const ending = content.alternateEnding?.trim() ||
-    ui.ending;
-  const alternate = `${prefix} ${ending}`;
+  const ending = content.alternateEnding?.trim();
+  const alternate = ending ? `${prefix} ${ending}` : title;
   const canPlay = Boolean(prefix && title.startsWith(prefix) && alternate !== title && !reduced);
   const playing = canPlay && visible && !paused;
   const [frame, setFrame] = useState({ text: title, deleting: true, toAlternate: true });
@@ -252,7 +191,7 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
             <div className="min-w-0">
               <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-sm sm:px-5">
                 <CmssyMark className="h-5 sm:hidden" />
-                <span className="text-muted-foreground">{ui.home}</span>
+                <span className="text-muted-foreground">{content.homeLabel}</span>
                 <ChevronRight className="text-muted-foreground" size={14} />
                 <strong>Hero</strong>
                 <button
@@ -272,12 +211,12 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
                   }}
                 >
                   {changed ? <RotateCcw size={14} /> : playing ? <Pause size={14} /> : <Play size={14} />}
-                  {changed ? ui.reset : playing ? ui.pause : ui.resume}
+                  {changed ? content.resetLabel : playing ? content.pauseLabel : content.resumeLabel}
                 </button>
               </div>
               <div className="grid gap-4 p-4 sm:p-5" onPointerDown={() => setPaused(true)}>
                 <label className={styles.field}>
-                  <span><Type size={15} />{editLabel || ui.edit}</span>
+                  <span><Type size={15} />{editLabel}</span>
                   <input
                     data-active={!editingAction}
                     value={heading ?? previewTitle}
@@ -293,7 +232,7 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
                 </label>
                 {hasAction && (
                   <label className={styles.field}>
-                    <span><MousePointer2 size={15} />{buttonLabel || ui.button}</span>
+                    <span><MousePointer2 size={15} />{buttonLabel}</span>
                     <input
                       data-active={editingAction}
                       value={action}
@@ -322,9 +261,9 @@ function Demo({ content, context, title, blockType = "hero-2" }: Props & { title
             )}
             <div className="flex items-center gap-2 border-b border-paper/10 px-4 py-3.5 text-sm text-paper-soft sm:px-5">
               <Braces size={17} className="text-elektryk-300" />
-              {ui.response}
+              {content.responseLabel}
               <span className="ml-auto text-xs text-paper-dim">
-                {ui.demo}
+                {content.demoLabel}
               </span>
             </div>
             <div className={styles.response}>

@@ -9,7 +9,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
-import { useCmssyLocale } from "./cmssy-locale";
+
 import { THEME_STORAGE_KEY } from "@/lib/theme-script";
 
 export type Theme = "light" | "dark";
@@ -80,18 +80,8 @@ export function useTheme() {
   return context;
 }
 
-const themeLabels: Record<string, [string,string]> = {
-  en: ["Switch to light theme", "Switch to dark theme"],
-  pl: ["Włącz jasny motyw", "Włącz ciemny motyw"],
-  de: ["Helles Design aktivieren", "Dunkles Design aktivieren"],
-  fr: ["Activer le thème clair", "Activer le thème sombre"],
-  es: ["Activar tema claro", "Activar tema oscuro"],
-};
-
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({ className = "", light, dark }: { className?: string; light?: string; dark?: string }) {
   const { theme, toggle } = useTheme();
-  const labels = themeLabels[useCmssyLocale()?.current ?? "en"] ?? themeLabels.en;
-
   // Until the first layout effect runs the icon would be a guess, and a wrong
   // one flashes on every load. An empty button of the right size does not.
   return (
@@ -99,7 +89,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={
-        labels[theme === "dark" ? 0 : 1]
+        theme === "dark" ? light : dark
       }
       className={`inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${className}`}
     >

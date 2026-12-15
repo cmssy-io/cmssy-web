@@ -25,7 +25,7 @@ export default function TwoAudiences({
           {description && <p className="text-lead text-muted-foreground">{description}</p>}
         </div>
         {cards.length > 0 && (
-          <AudiencePreview
+          <AudiencePreview controls={content}
             cards={cards}
             poster={mediaUrl(content.editorPoster) || undefined}
             video={mediaUrl(content.editorVideo) || undefined}

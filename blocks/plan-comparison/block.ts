@@ -4,6 +4,9 @@ import type { Plan } from "@/lib/plans";
 import type { DeliveryLimits } from "@/lib/limits";
 
 export const planComparisonProps = {
+  detailLabel: fields.text({ label: "Detail label", localized: true }),
+  differenceLabel: fields.text({ label: "Difference label", localized: true }),
+  metricLabel: fields.text({ label: "Metric label", localized: true }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({

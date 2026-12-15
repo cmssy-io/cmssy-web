@@ -2,6 +2,11 @@ import { defineBlock, fields } from "@cmssy/react";
 import TwoAudiences from "./TwoAudiences";
 
 export const twoAudiencesProps = {
+  controlView: fields.text({ label: "Control view", localized: true }),
+  controlFullscreen: fields.text({ label: "Control fullscreen", localized: true }),
+  controlExit: fields.text({ label: "Control exit", localized: true }),
+  controlPlay: fields.text({ label: "Control play", localized: true }),
+  controlPause: fields.text({ label: "Control pause", localized: true }),
   fig: fields.text({ label: "Fig Number" }),
   eyebrow: fields.text({
     label: "Eyebrow",

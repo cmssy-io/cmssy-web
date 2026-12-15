@@ -12,35 +12,6 @@ import { Reveal } from "@/components/motion/reveal";
 import { ScrollHint } from "@/components/scroll-hint";
 import type { codeTabsProps } from "./block";
 
-const FALLBACK_RESULTS: { label: string; body: string }[] = [
-  {
-    label: "renders",
-    body: `GET /                 200 · static
-  hero
-  code-tabs
-  ai-differentiator
-  features
-  pricing
-  faq
-revalidate            ISR + webhook`,
-  },
-  {
-    label: "response",
-    body: `"name": "Homepage",
-"seoTitle": {
-  "en": "Cmssy - Headless CMS and commerce your AI agent can run",
-  "pl": "Cmssy - treści i sklep w rękach twojego agenta AI"
-},
-"publishedBlocks": [ ... ]`,
-  },
-  {
-    label: "result",
-    body: `block          features · created
-translations   en ✓  de ✓
-published      no redeploy`,
-  },
-];
-
 export default function CodeTabs({
   content,
   context,
@@ -80,10 +51,9 @@ export default function CodeTabs({
 
   const resultFor = (i: number) => {
     const tab = tabs[i];
-    const fallback = FALLBACK_RESULTS[i];
-    const body = tab.result || fallback?.body;
+    const body = tab.result;
     if (!body) return null;
-    return { label: tab.resultLabel || fallback?.label || "result", body };
+    return { label: tab.resultLabel, body };
   };
 
   const renderTab = (t: (typeof tabs)[number], i: number) => {
