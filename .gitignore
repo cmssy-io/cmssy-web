@@ -1,6 +1,8 @@
 node_modules/
 dist/
-public/
+public/*
+!/public/ardel-editor.mp4
+!/public/ardel-editor.webp
 .env
 .DS_Store
 *.log

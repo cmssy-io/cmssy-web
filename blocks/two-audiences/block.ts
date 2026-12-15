@@ -15,6 +15,8 @@ export const twoAudiencesProps = {
   description: fields.textarea({
     label: "Description",
   }),
+  editorPoster: fields.media({ label: "Editor screenshot or video poster" }),
+  editorVideo: fields.media({ label: "Editor recording (MP4)" }),
   cards: fields.repeater({
     label: "Cards",
     itemSchema: {
@@ -23,13 +25,13 @@ export const twoAudiencesProps = {
       description: fields.textarea({ label: "Description", required: true }),
       code: fields.textarea({
         label: "Code Snippet",
-        placeholder: "Optional - dark card shows code instead of wireframe",
+        placeholder: "Optional - opens the developer view",
       }),
       codeLabel: fields.text({
         label: "Code Panel Label",
       }),
       wireframeCaption: fields.text({
-        label: "Wireframe Caption",
+        label: "Editor caption",
       }),
       dark: fields.boolean({ label: "Dark Card" }),
     },
@@ -41,7 +43,7 @@ export const twoAudiencesBlock = defineBlock({
   category: "Marketing",
   label: "Two Audiences",
   description:
-    "Two side-by-side persona cards (content teams vs developers) - light editor wireframe and dark code card.",
+    "Editor screenshot or recording alongside the developer integration.",
   component: TwoAudiences,
   props: twoAudiencesProps,
 });
