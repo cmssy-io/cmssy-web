@@ -14,7 +14,7 @@ export const featuresProps = {
   }),
   description: fields.textarea({
     label: "Description",
-placeholder: "Enter description",
+    placeholder: "Enter description",
   }),
   features: fields.repeater({
     label: "Features",
@@ -32,6 +32,10 @@ placeholder: "Enter description",
       stat: fields.text({
         label: "Mono Stat",
         placeholder: "e.g. 15 field types",
+      }),
+      demo: fields.select({
+        label: "Interactive example (PL/EN)",
+        options: ["auto", "none", "history", "commerce", "forms", "webhooks", "permissions", "languages"],
       }),
       color: fields.color({ label: "Color" }),
       hoverColor: fields.color({ label: "Hover Color" }),
@@ -63,7 +67,7 @@ export const featuresBlock = defineBlock({
   category: "Marketing",
   label: "Features",
   description:
-    "Spec-sheet grid of feature cards with a mono stat line each; a supporting section below the hero.",
+    "Feature grid with optional interactive examples for publishing, commerce, contact forms, integrations, access and localization.",
   component: Features,
   props: featuresProps,
 });
