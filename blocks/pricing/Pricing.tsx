@@ -1,154 +1,106 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
-import { CmssyLink } from "@/components/cmssy-locale";
+import { ArrowRight, Check, Clock3 } from "lucide-react";
+import { CmssyLink, useCmssyLocale } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
 import type { pricingProps } from "./block";
+import { annualSaving, billingLabels } from "./billing";
+import { PlanMark } from "./PlanMark";
+import css from "./pricing.module.css";
 
-export default function Pricing({
-  content,
-  context,
-}: BlockProps<typeof pricingProps>) {
+function Feature({ text }: { text: string }) {
+  return text.split(/(\+?\d+(?:[.,]\d+)?(?:\s?(?:GB|MB|TB|mln|M|\$))?)/g).map((part, i) =>
+    i % 2 ? <b key={i}>{part}</b> : part
+  );
+}
+
+export default function Pricing({ content, context }: BlockProps<typeof pricingProps>) {
   const {
-    fig = "",
-    eyebrow = "",
-    heading = "",
-    description = "",
-    trialNotice = "",
-    popularBadgeText = "",
-    annualDiscountLabel = "",
-    plans = [],
+    fig = "", eyebrow = "", heading = "", description, trialNotice,
+    popularBadgeText, annualDiscountLabel, plans = [],
   } = content;
   const [annual, setAnnual] = useState(true);
+  const [monthlyLabel, savingLabel] = billingLabels(useCmssyLocale()?.current);
+  const trial = plans.some(plan => plan.name === "Pro")
+    ? trialNotice?.match(/^[^.]*\bPro\b[^.]*\.\s+/)?.[0]
+    : undefined;
+  const notice = trialNotice?.slice(trial?.length ?? 0);
+  const switchable = annualDiscountLabel && plans.some(plan => plan.priceMonthly);
+  const [annualLabel, discount] = (annualDiscountLabel ?? "").split(/\s*·\s*/, 2);
 
   return (
-    <section id="pricing" className="bg-muted py-24">
+    <section id="pricing" className="bg-background py-section text-foreground">
       <Container>
-        <div className="mx-auto max-w-3xl text-center">
-          <FigEyebrow fig={fig} label={eyebrow} />
-          <BlockHeading
-            block="pricing"
-            content={content}
-            context={context}
-            className="font-heading mt-5 text-4xl font-semibold tracking-tight text-foreground text-balance"
-          >
-            {heading}
-          </BlockHeading>
-          {description && (
-            <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
-              {description}
-            </p>
-          )}
-          {annualDiscountLabel && (
-            <div className="mt-8 inline-flex rounded-full border border-border bg-card p-1">
-              {[
-                { label: "Monthly", value: false },
-                { label: annualDiscountLabel, value: true },
-              ].map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => setAnnual(opt.value)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    annual === opt.value
-                      ? "bg-ink text-paper"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+        <FigEyebrow fig={fig} label={eyebrow} />
+        <div className={css.intro}>
+          <div>
+            <BlockHeading block="pricing" content={content} context={context}
+              className="font-heading text-h2 font-semibold text-balance">
+              {heading}
+            </BlockHeading>
+            {description && <p className="mt-4 text-lead text-muted-foreground">{description}</p>}
+          </div>
+          {switchable && (
+            <div className={css.billing} role="group" aria-label={eyebrow || heading} data-annual={annual}>
+              <button type="button" aria-pressed={!annual} onClick={() => setAnnual(false)}>{monthlyLabel}</button>
+              <button type="button" aria-pressed={annual} onClick={() => setAnnual(true)}>
+                {annualLabel}{discount && <span>{discount}</span>}
+              </button>
             </div>
           )}
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-6 lg:grid-cols-3">
-          {plans.map((plan) => {
-            const price =
-              !annual && plan.priceMonthly ? plan.priceMonthly : plan.price;
-            const period =
-              !annual && plan.periodMonthly ? plan.periodMonthly : plan.period;
+        <div className={css.grid}>
+          {plans.map((plan, index) => {
+            const monthly = switchable && !annual && plan.priceMonthly;
+            const price = monthly || plan.price;
+            const period = monthly ? plan.periodMonthly : plan.period;
+            const saving = annual && annualSaving(plan.price, plan.priceMonthly, plan.period);
             return (
-              <div
-                key={plan.name}
-                className={`relative flex flex-col rounded-2xl border p-7 ${
-                  plan.popular
-                    ? "border-elektryk/40 bg-ink text-paper shadow-xl shadow-elektryk/15 lg:scale-[1.03]"
-                    : "border-border bg-card text-foreground"
-                }`}
-              >
-                {plan.popular && popularBadgeText && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-elektryk px-3 py-1 font-mono text-label font-semibold tracking-[0.12em] text-ink uppercase">
-                    {popularBadgeText}
-                  </span>
-                )}
-                <h3 className="font-heading text-xl font-semibold">
-                  {plan.name}
-                </h3>
-                <p
-                  className={`mt-2 text-sm ${
-                    plan.popular ? "text-paper/60" : "text-muted-foreground"
-                  }`}
-                >
-                  {plan.description}
-                </p>
-                <div className="mt-6 flex items-baseline gap-2">
-                  {price && (
-                    <span className="font-heading text-4xl font-semibold">
-                      {price}
-                    </span>
-                  )}
-                  {price && period && (
-                    <span
-                      className={`font-mono text-caption ${
-                        plan.popular ? "text-paper/50" : "text-muted-foreground"
-                      }`}
-                    >
-                      {period}
-                    </span>
-                  )}
-                </div>
-                <ul className="mt-6 flex-1 space-y-2.5">
-                  {(plan.features ?? []).map((f) => (
-                    <li key={f.feature} className="flex items-start gap-2.5">
-                      <Check
-                        className={`mt-0.5 size-4 shrink-0 ${
-                          plan.popular ? "text-elektryk" : "text-primary"
-                        }`}
-                      />
-                      <span
-                        className={`text-sm ${
-                          plan.popular ? "text-paper/80" : "text-foreground/75"
-                        }`}
-                      >
-                        {f.feature}
+              <article key={plan.name} className={css.plan} data-popular={!!plan.popular}>
+                <header>
+                  <PlanMark level={Math.min(index, 2)} />
+                  <h3>{plan.name}</h3>
+                  {plan.popular && popularBadgeText && <span>{popularBadgeText}</span>}
+                </header>
+                <p>{plan.description}</p>
+                <div className={css.rate} aria-live="polite" aria-atomic="true">
+                  <div key={price}>
+                    <strong>{price}</strong>
+                    {saving && (
+                      <span>
+                        <s><span className="sr-only">{monthlyLabel} </span>{plan.priceMonthly}</s>
+                        {savingLabel.replace("$n", () => saving)}
                       </span>
-                    </li>
-                  ))}
-                </ul>
-                <CmssyLink
-                  href={plan.href || "#"}
-                  className={`mt-7 block rounded-lg px-5 py-2.5 text-center text-sm font-medium transition-colors ${
-                    plan.popular
-                      ? "bg-elektryk font-semibold text-ink hover:bg-elektryk/85"
-                      : "border border-border text-foreground hover:border-border"
-                  }`}
-                >
-                  {plan.cta}
+                    )}
+                  </div>
+                  {period && <small>{period}</small>}
+                </div>
+                <CmssyLink href={plan.href || "#"} className={css.action}>
+                  {plan.cta}<ArrowRight size={17} aria-hidden="true" />
                 </CmssyLink>
-              </div>
+                <div className={css.details}>
+                  {trial && plan.name === "Pro" && (
+                    <div className={css.trial}><Clock3 size={15} aria-hidden="true" />{trial}</div>
+                  )}
+                  <ul>
+                    {(plan.features ?? []).map(f => (
+                      <li key={f.feature}>
+                        <Check size={16} aria-hidden="true" />
+                        <span><Feature text={f.feature} /></span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
             );
           })}
         </div>
-        {trialNotice && (
-          <p className="mt-8 text-center font-mono text-caption text-muted-foreground">
-            {trialNotice}
-          </p>
-        )}
+        {notice && <p className={css.notice}>{notice}</p>}
       </Container>
     </section>
   );
