@@ -1,0 +1,51 @@
+.layout {border-top:1px solid var(--border);padding-block:clamp(2rem,4vw,4rem) 5rem;display:grid;grid-template-columns:minmax(0,46rem) minmax(0,18rem);gap:8%;justify-content:center;align-items:start}
+.article {grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+.layout:not(:has(.rail)) {grid-template-columns:minmax(0,46rem)}
+.body {max-width:none;font-size:clamp(1.05rem,1.35vw,1.17rem);line-height:1.78;color:color-mix(in srgb,var(--foreground) 90%,var(--background))}
+.body :is(h2,h3,h4),.article>h2 {font-family:var(--font-heading);font-weight:600;letter-spacing:-.036em;line-height:1.2;scroll-margin-top:calc(var(--site-chrome,4rem) + 2rem);text-wrap:pretty}
+.body h2,.article>h2 {font-size:clamp(1.6rem,2.4vw,2.17rem);margin-block:2.1em .6em}
+.body h3 {font-size:1.35em}
+.body>:first-child,.article>h2:first-child {margin-top:0}
+.body a {color:var(--primary);text-underline-offset:.18em;text-decoration-thickness:1px}
+.body a:hover {text-decoration-thickness:2px}
+.body li::marker {color:var(--primary)}
+.body :not(pre)>code {font-size:.87em;overflow-wrap:anywhere}
+.body :global(.cb),.body :global(.docs-table),.body img {max-width:100%;margin-block:2rem;border-radius:.9rem}
+.body :global(.cb) {font-size:1rem;overflow-wrap:normal}
+.body :global(.docs-table) {overflow:auto;border:1px solid var(--border)}
+.body table {margin:0;font-size:.88em;overflow-wrap:normal}
+.body table :is(th,td) {padding:.85rem 1rem;min-width:8rem}
+.body table th {background:var(--muted)}
+.body tbody tr:hover {background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.body blockquote {border-color:var(--primary);font-style:normal}
+.progress {position:fixed;top:var(--site-chrome,4rem);left:0;right:0;height:3px;z-index:29;background:var(--elektryk-500);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.rail {grid-area:1/2;position:sticky;top:calc(var(--site-chrome,4rem) + 2rem);max-height:calc(100dvh - var(--site-chrome,4rem) - 4rem);overflow:auto;scrollbar-width:thin}
+.rail strong {position:sticky;top:0;background:var(--background);padding-bottom:.8rem}
+.rail nav {margin-top:0}
+.rail strong,.mobile summary {display:block;font:600 1.05rem var(--font-heading);letter-spacing:-.025em}
+.mobile nav {margin-top:1rem}
+.layout nav a {display:block;padding:.48rem .7rem .48rem 1rem;border-left:2px solid var(--border);color:var(--muted-foreground);font-size:.925rem;line-height:1.42;overflow-wrap:anywhere}
+.layout nav a[aria-current] {background:linear-gradient(90deg,color-mix(in srgb,var(--elektryk-500) 9%,transparent),transparent)}
+.layout nav a[aria-current],.layout nav a:hover {border-color:var(--elektryk-500);color:var(--foreground)}
+.mobile {display:none}
+.verified {font-size:.875rem;color:var(--muted-foreground);margin-bottom:1.25rem}
+.next {display:grid;grid-template-columns:24% 1fr auto;align-items:center;gap:4%;margin-top:4rem;padding:1.5rem 1.5rem 1.5rem .75rem;border-block:1px solid var(--border);background:linear-gradient(105deg,var(--muted),transparent)}
+.next>div:last-of-type>span {display:block;color:var(--primary);font-weight:550;font-size:.94rem;margin-bottom:.6rem}
+.next>div:last-of-type>strong {display:block;font:600 clamp(1.4rem,2.1vw,1.9rem)/1.16 var(--font-heading);letter-spacing:-.04em;text-wrap:pretty}
+.next>svg {width:2.8rem;height:2.8rem;border:1px solid var(--border);padding:.65rem;border-radius:50%}
+.next:is(:hover,:focus-visible)>svg {background:var(--foreground);color:var(--background)}
+@media(max-width:600px){
+ .next {grid-template-columns:30% 1fr;gap:5%;padding:1.5rem .35rem;margin-top:2.5rem}
+ .next>div:last-of-type>strong {font-size:1.18rem}
+ .next>div:last-of-type>span {font-size:.82rem}
+ .next>svg {display:none}
+}
+@media(max-width:960px){
+ .layout {display:block;max-width:46rem;margin:auto;padding-block:0 3rem}
+ .rail {display:none}
+ .mobile {display:block;padding-block:1.1rem;border-bottom:1px solid var(--border)}
+ .mobile summary {display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+ .mobile summary::-webkit-details-marker {display:none}
+ .mobile[open] svg {transform:rotate(180deg)}
+ .article {padding-top:2rem}
+}

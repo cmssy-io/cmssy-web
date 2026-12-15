@@ -1,4 +1,11 @@
-import { Calendar } from "lucide-react";
+import { CmssyLink } from "@/components/cmssy-locale";
+import { CodeBlockCopy } from "@/components/code-block-copy";
+import type { Reading } from "@/lib/blog-reading";
+import { Book } from "@/blocks/blog-post-hero/Book";
+import { splitByline } from "@/lib/split-byline";
+import { ReadingNav } from "./ReadingNav";
+import css from "./reading.module.css";
+import { ArrowRight, Calendar } from "lucide-react";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "../../components/container";
@@ -40,6 +47,36 @@ export default function DocsArticle({
     ...extracted,
     html: localizeHtmlLinks(extracted.html, context?.locale),
   };
+
+  const reading = context?.app?.reading as Reading | undefined;
+  if (reading) {
+    const { ui, next } = reading;
+    const { body, verification } = splitByline(rendered.html, reading.author);
+    const items = showToc && rendered.items.length >= MIN_TOC_ITEMS ? rendered.items : [];
+    const labels = {
+      "--cb-copy": JSON.stringify(ui.copyCode),
+      "--cb-copied": JSON.stringify(ui.copied),
+    } as React.CSSProperties;
+    return (
+      <Container className={css.wrap}>
+        <div className={css.layout}>
+          <ReadingNav items={items} title={tocTitle}/>
+          <article className={css.article} style={labels}>
+            {title && title.trim() !== reading.title?.trim() && <h2>{title}</h2>}
+            {description && description.trim() !== reading.excerpt?.trim() && <p>{description}</p>}
+            {verification && <p className={css.verified}>{verification}</p>}
+            <div className={`prose ${css.body}`} dangerouslySetInnerHTML={{ __html: body }}/>
+            <CodeBlockCopy label={ui.copyCode} copiedLabel={ui.copied} manualLabel={ui.copyManual}/>
+            {next && <CmssyLink className={css.next} href={next.slug}>
+              <Book slug={next.slug} label={reading.journalTitle} cover={next.cover} palette={next.palette} miniature/>
+              <div>{next.label && <span>{next.label}</span>}<strong>{next.title}</strong></div>
+              <ArrowRight aria-hidden/>
+            </CmssyLink>}
+          </article>
+        </div>
+      </Container>
+    );
+  }
 
   return (
     <Container className="py-6 flex gap-8 lg:py-12">

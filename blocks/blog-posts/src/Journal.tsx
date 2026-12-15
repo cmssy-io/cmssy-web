@@ -12,6 +12,7 @@ import { CmssyMark } from "@/components/cmssy-mark";
 import { formatDate } from "@/lib/utils";
 import type { blogPostsProps } from "../block";
 import { customMedia, customMediaValue, customText, getLocalizedField, pageSelectorSlug } from "./utils";
+import { Artwork } from "./Artwork";
 import css from "./journal.module.css";
 
 type Props = Pick<BlockProps<typeof blogPostsProps>, "content" | "context"> & {
@@ -21,19 +22,6 @@ type Props = Pick<BlockProps<typeof blogPostsProps>, "content" | "context"> & {
 
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/ł/g,"l");
 const number = (i: number) => String(i).padStart(2, "0");
-
-function Artwork({ variant }: { variant?: string }) {
-  return (
-    <svg viewBox="0 0 300 230" fill="none" stroke="currentColor" strokeWidth="2.5">
-      {Array.from({ length: 28 }, (_, i) => {
-        if (variant === "mint") return <path key={i} d={`M-12 ${58+i*6} Q75 ${-100+i*9},150 ${105+i*3} T312 ${76+i*4}`} />;
-        if (variant === "peach") return <ellipse key={i} cx="150" cy="115" rx="122" ry="48" transform={`rotate(${i * 6.43} 150 115)`} />;
-        return <rect key={i} x={46+i*2.7} y={11+i*2.7} width={208-i*5.4} height={208-i*5.4}
-          rx={26-i*.6} transform={`rotate(${i*3.2-15} 150 115)`} />;
-      })}
-    </svg>
-  );
-}
 
 const Illustration = memo(function Illustration({ slug, palette }: { slug: string; palette: string }) {
   // Keep the print identical across languages, pagination and search results.
@@ -156,7 +144,7 @@ export function Journal({ content, context, posts, loading }: Props) {
                 <div className={css.front}>
                   <div><CmssyMark className={css.mark}/><span>{pick.topic}</span><b>{number(i+1)}</b></div>
                   <strong>{pick.cover}</strong>
-                  <Artwork variant={pick.palette}/>
+                  <Artwork variant={pick.palette} slug={post.fullSlug}/>
                   <div><span>{content.heading}</span><i/></div>
                 </div>
               </div>;

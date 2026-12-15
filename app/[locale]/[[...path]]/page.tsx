@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { readingFor } from "@/lib/blog-reading";
 import { featureContext } from "@/blocks/features/example-copy";
 import { draftMode } from "next/headers";
 import { createCmssyPage, resolveCmssyLayout } from "@cmssy/next/server";
@@ -6,6 +8,8 @@ import { blocks } from "@/cmssy/blocks";
 import { EditableLayout } from "@/cmssy/editable-layout";
 import {
   CONTENT_CACHE,
+  CONTENT_TAG,
+  getPageById,
   listChildPages,
   pageUpdatedAt,
   publishedPaths,
@@ -43,6 +47,14 @@ export async function generateStaticParams() {
   return paths.map(({ path }) => ({ locale: defaultLocale, path }));
 }
 
+const blogIndex = unstable_cache(
+  async (id: string) => {
+    const page = await getPageById(id);
+    return page?.blocks?.find((b: PageBlockLike) => b.type === "blog-posts" && b.isActive !== false) ?? null;
+  },
+  ["blog-index"], { tags: [CONTENT_TAG], revalidate: 3600 },
+);
+
 async function appContextFor(
   slug: string,
   pageBlocks: readonly PageBlockLike[],
@@ -54,9 +66,15 @@ async function appContextFor(
     pageUpdatedAt(slug),
     resolveSiteLocales(),
   ]);
+  const hero = pageBlocks.find(b => b.type === "blog-post-hero" && b.isActive !== false);
+  const roots = hero ? await listChildPages("/") : [];
+  const index = roots.find(p => p.fullSlug === parent);
+  const reading = hero && readingFor(slug, hero, index ? await blogIndex(index.id) ?? undefined : undefined,
+    siblings, roots.find(p => p.fullSlug === "/docs"), locale, defaultLocale);
   const page = siblings.find((entry) => entry.fullSlug === slug);
   const lastUpdated = customFieldText(page?.customFields, "lastUpdated");
   return {
+    ...(reading ? { reading } : {}),
     ...featureContext(pageBlocks, locales),
     ...(lastUpdated ? { lastUpdated } : {}),
     // For the BlogPosting JSON-LD dateModified (blog-post-hero).

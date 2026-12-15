@@ -21,6 +21,13 @@ export const blogPostsProps = {
       palette: fields.select({ label: "Artwork", options: ["blue", "peach", "mint"] }),
     },
   }),
+  covers: fields.repeater({
+    label: "Additional article covers",
+    itemSchema: {
+      article: fields.pageSelector({ label: "Article", multiple: false }),
+      cover: fields.text({ label: "Short cover title" }),
+    },
+  }),
   topics: fields.repeater({
     label: "Topic filters",
     itemSchema: {

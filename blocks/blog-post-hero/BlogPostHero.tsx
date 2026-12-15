@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Calendar, Clock } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
@@ -8,12 +8,16 @@ import { Container } from "../../components/container";
 import { formatDate } from "@/lib/utils";
 import { siteUrl } from "@/lib/site-url";
 import { JsonLd } from "@/components/json-ld";
+import { Book } from "./Book";
+import type { Reading } from "@/lib/blog-reading";
+import css from "./post.module.css";
 import type { blogPostHeroProps } from "./block";
 
 export default function BlogPostHero({
   content,
   context,
 }: BlockProps<typeof blogPostHeroProps>) {
+  const reading = context?.app?.reading as Reading | undefined;
   const lang = context?.locale.current;
   const {
     coverImage,
@@ -85,93 +89,30 @@ export default function BlogPostHero({
           }}
         />
       ) : null}
-      {/* The title sits on flat ink and the cover is not shown here: covers
-          carry their own headline and illustration, so a title laid over them
-          is unreadable. The cover stays the post's listing card and social
-          image (and the JSON-LD image above). */}
-      <div className="dot-grid-dark relative bg-ink">
-        <Container className="relative z-10 pb-10 sm:pb-14 pt-32">
-          <nav className="mb-5 flex items-center gap-2 text-sm text-paper/60">
+      <Container className={css.hero}>
+        <div className={css.intro}>
+          <div className={css.trail}>
             {breadcrumbLabel && breadcrumbUrl && (
-              <>
-                <CmssyLink
-                  href={breadcrumbUrl}
-                  className="text-paper/60 no-underline transition-colors hover:text-paper"
-                >
-                  {breadcrumbLabel}
-                </CmssyLink>
-                <span className="text-paper/30">/</span>
-              </>
+              <CmssyLink href={breadcrumbUrl}><ArrowLeft size={17} aria-hidden />{breadcrumbLabel}</CmssyLink>
             )}
-            {title && (
-              <span className="max-w-50 truncate text-paper/50 sm:max-w-none">
-                {title}
-              </span>
-            )}
-          </nav>
-
-          {category && (
-            <span className="mb-5 flex items-center gap-2 font-mono text-small text-paper/60">
-              <span className="inline-block size-2 rounded-[2px] bg-elektryk" />
-              {category}
-            </span>
-          )}
-
-          {title && (
-            <BlockHeading
-              block="blog-post-hero"
-              content={content}
-              context={context}
-              fallback="h1"
-              className="mb-4 max-w-4xl font-heading text-h1 font-semibold text-paper text-balance"
-            >
-              {title}
-            </BlockHeading>
-          )}
-
-          {excerpt && (
-            <p className="mb-7 max-w-2xl text-lead text-paper/70">{excerpt}</p>
-          )}
-
-          <div className="mb-5 h-px w-16 bg-paper/20" />
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-paper/60">
-            {author && (
-              <div className="flex items-center gap-2.5">
-                {authorAvatarUrl ? (
-                  <Image
-                    src={authorAvatarUrl}
-                    alt={author}
-                    width={28}
-                    height={28}
-                    className="rounded-full object-cover ring-2 ring-paper/20"
-                  />
-                ) : (
-                  <div className="flex size-7 items-center justify-center rounded-full bg-paper/15 text-label font-semibold text-paper">
-                    {author.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <span className="font-medium text-paper/90">{author}</span>
-              </div>
-            )}
-
-            {date && (
-              <time dateTime={date} className="flex items-center gap-1.5">
-                <Calendar size={14} strokeWidth={1.5} />
-                {formatDate(date, lang)}
-              </time>
-            )}
-
-            {readingTime && (
-              <span className="flex items-center gap-1.5">
-                <Clock size={14} strokeWidth={1.5} />
-                {readingTime} {content.readingTimeLabel}
-              </span>
-            )}
+            {category && <span>{category}</span>}
           </div>
-
-        </Container>
-      </div>
+          {title && <BlockHeading block="blog-post-hero" content={content} context={context}
+            fallback="h1" className={css.title}>{title}</BlockHeading>}
+          {excerpt && <p className={css.excerpt}>{excerpt}</p>}
+          <div className={css.meta}>
+            {author && <span>
+              {authorAvatarUrl ? <Image src={authorAvatarUrl} alt="" width={36} height={36}/> :
+                <b aria-hidden>{author.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase()}</b>}
+              {author}
+            </span>}
+            {date && <time dateTime={date}>{formatDate(date, lang)}</time>}
+            {readingTime && <span><Clock size={15} aria-hidden/>{readingTime} {content.readingTimeLabel}</span>}
+          </div>
+        </div>
+        <Book slug={reading?.slug} label={reading?.journalTitle || breadcrumbLabel}
+          cover={reading?.cover || category} palette={reading?.palette}/>
+      </Container>
     </section>
   );
 }
