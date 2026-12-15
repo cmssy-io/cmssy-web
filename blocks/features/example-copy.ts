@@ -1,17 +1,18 @@
+import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
 import type { PageBlockLike } from "@/lib/page-title";
 import type { featuresProps } from "./block";
 
 type Props = BlockProps<typeof featuresProps>;
 export type Feature = NonNullable<Props["content"]["features"]>[number];
-type Cover = { code: string; guide: string; title: string; subtitle: string };
+type Cover = { code: string; image?: string; guide: string; title: string; subtitle: string };
 
 function cover(code: string, value?: Feature["languages"]): Cover | undefined {
   if (!value?.title) return;
-  return { code, guide: value.guide ?? "", title: value.title, subtitle: value.subtitle ?? "" };
+  return { code, image: mediaUrl(value.coverImage) || undefined, guide: value.guide ?? "", title: value.title, subtitle: value.subtitle ?? "" };
 }
 
-// The block receives one locale. Pass only translated cover text from the same
+// The block receives one locale. Pass only translated cover data from the same
 // page through appContext, without exposing other locales or entire blocks.
 export function featureContext(blocks: readonly PageBlockLike[], locales: string[]) {
   const covers: Cover[][] = [];
@@ -56,6 +57,7 @@ export function exampleCopy(feature: Feature, context: Props["context"]) {
     ...feature.forms,
     ...feature.webhooks,
     ...roles,
+    images: products.map(item => mediaUrl(item.image)),
     names: products.map(item => item.name),
     sizes: products.map(item => item.size),
     productPrices: products.map(item => item.price),

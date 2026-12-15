@@ -19,6 +19,7 @@ export const docsImageProps = {
     label: "Diagram source (Mermaid)",
     helperText: "The source of a diagram image. Agents read it in the Markdown version.",
   }),
+  closeLabel: fields.text({ label: "Close enlarged image" }),
   playLabel: fields.text({ label: "Play Button Label", placeholder: "e.g., Play" }),
   pauseLabel: fields.text({ label: "Pause Button Label", placeholder: "e.g., Pause" }),
   width: fields.select({

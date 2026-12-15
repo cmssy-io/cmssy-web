@@ -37,3 +37,17 @@ it("keeps each product price and sample reply with its own item", () => {
   expect(copy.productPrices).toEqual([10, 15]);
   expect(copy.suggestions).toEqual(["How much?"]);
 });
+
+it("keeps product images with their rows and uses the active cover from Media", () => {
+  const image = (name: string) => ({ id: name, visibility: "public" as const, type: "image" as const, url: "https://assets.cmssy.io/" + name });
+  const copy = exampleCopy({
+    ...card("Cart"), demo: "commerce",
+    commerce: { products: [{ name: "One", image: image("one") }, { name: "Two", image: image("two") }] },
+  }, context);
+  expect(copy.images).toEqual([image("one").url, image("two").url]);
+  const covers = translatedCovers({
+    ...card("Nowa"), languages: { title: "Nowa", coverImage: image("new") },
+  }, context);
+  expect(covers.find(c => c.code === "pl")?.image).toBe(image("new").url);
+  expect(covers.find(c => c.code === "en")?.image).toBeUndefined();
+});

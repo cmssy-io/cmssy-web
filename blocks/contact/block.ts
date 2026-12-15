@@ -34,6 +34,10 @@ itemSchema: {
 options: ["h1", "h2"],
       tab: "advanced",
     }),
+    fallbackSubmit: fields.text({ label: "Default submit button" }),
+    fallbackSuccess: fields.text({ label: "Default confirmation" }),
+    fallbackError: fields.text({ label: "Default error message" }),
+    missingForm: fields.text({ label: "Form unavailable message" }),
     submitLoadingText: fields.text({
       label: "Submit Loading Text",
     }),

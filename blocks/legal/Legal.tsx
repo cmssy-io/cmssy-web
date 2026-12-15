@@ -136,7 +136,7 @@ export default function Legal({
               </p>
             )}
             {lastUpdated && (
-              <p className="font-mono text-xs">Last updated: {lastUpdated}</p>
+              <p className="font-mono text-xs">{content.updatedLabel} {lastUpdated}</p>
             )}
           </div>
         </div>

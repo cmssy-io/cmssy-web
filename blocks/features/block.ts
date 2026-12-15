@@ -43,8 +43,10 @@ export const featuresProps = {
         showWhen: { field: "demo", equals: "history" },
         itemSchema: {
           magazine: fields.text({ label: "Magazine name" }),
+          cityImage: fields.media({ label: "City cover" }),
           city: fields.text({ label: "City cover title" }),
           sky: fields.text({ label: "City cover subtitle" }),
+          houseImage: fields.media({ label: "House cover" }),
           house: fields.text({ label: "House cover title" }),
           sand: fields.text({ label: "House cover subtitle" }),
           cityLabel: fields.text({ label: "City version" }),
@@ -64,6 +66,7 @@ export const featuresProps = {
           products: fields.repeater({
             label: "Products", minItems: 2, maxItems: 2,
             itemSchema: {
+              image: fields.media({ label: "Product image" }),
               name: fields.text({ label: "Product" }),
               size: fields.text({ label: "Pack size" }),
               price: fields.number({ label: "Unit price" }),
@@ -94,6 +97,11 @@ export const featuresProps = {
         label: "Webhook",
         showWhen: { field: "demo", equals: "webhooks" },
         itemSchema: {
+          method: fields.text({ label: "HTTP method" }),
+          endpoint: fields.text({ label: "Endpoint" }),
+          payloadKey: fields.text({ label: "Payload field" }),
+          payloadValue: fields.text({ label: "Payload value" }),
+          response: fields.text({ label: "Response status" }),
           ready: fields.text({ label: "Ready status" }),
           simulate: fields.text({ label: "Simulate action" }),
         },
@@ -116,6 +124,7 @@ export const featuresProps = {
         showWhen: { field: "demo", equals: "languages" },
         itemSchema: {
           language: fields.text({ label: "Language selector" }),
+          coverImage: fields.media({ label: "Cover image" }),
           guide: fields.text({ label: "Guide label" }),
           title: fields.text({ label: "Cover title" }),
           subtitle: fields.text({ label: "Cover subtitle" }),

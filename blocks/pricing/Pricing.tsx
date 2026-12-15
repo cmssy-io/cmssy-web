@@ -25,10 +25,6 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
   } = content;
   const [annual, setAnnual] = useState(true);
   const { monthlyLabel, savingLabel = "" } = content;
-  const trial = plans.some(plan => plan.name === "Pro")
-    ? trialNotice?.match(/^[^.]*\bPro\b[^.]*\.\s+/)?.[0]
-    : undefined;
-  const notice = trialNotice?.slice(trial?.length ?? 0);
   const switchable = annualDiscountLabel && plans.some(plan => plan.priceMonthly);
   const [annualLabel, discount] = (annualDiscountLabel ?? "").split(/\s*·\s*/, 2);
 
@@ -84,8 +80,8 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
                   {plan.cta}<ArrowRight size={17} aria-hidden="true" />
                 </CmssyLink>
                 <div className={css.details}>
-                  {trial && plan.name === "Pro" && (
-                    <div className={css.trial}><Clock3 size={15} aria-hidden="true" />{trial}</div>
+                  {plan.trialText && (
+                    <div className={css.trial}><Clock3 size={15} aria-hidden="true" />{plan.trialText}</div>
                   )}
                   <ul>
                     {(plan.features ?? []).map(f => (
@@ -100,7 +96,7 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
             );
           })}
         </div>
-        {notice && <p className={css.notice}>{notice}</p>}
+        {trialNotice && <p className={css.notice}>{trialNotice}</p>}
       </Container>
     </section>
   );

@@ -24,12 +24,12 @@ interface FieldValidation {
   maxLength?: number | null;
 }
 
-function getLocalized(field: unknown, fallback = ""): string {
+function localized(locale: string | undefined, field: unknown, fallback = ""): string {
   if (!field) return fallback;
   if (typeof field === "string") return field;
   if (typeof field === "object") {
     const o = field as Record<string, string>;
-    return Object.values(o)[0] || fallback;
+    return (locale && o[locale]) || fallback || Object.values(o)[0] || "";
   }
   return fallback;
 }
@@ -37,6 +37,10 @@ function getLocalized(field: unknown, fallback = ""): string {
 interface ContactFormProps {
   formDef: CmssyFormDefinition;
   formId: string;
+  locale?: string;
+  fallbackSubmit?: string;
+  fallbackSuccess?: string;
+  fallbackError?: string;
   successHeading: string;
   submitLoadingText: string;
 }
@@ -44,6 +48,10 @@ interface ContactFormProps {
 export function ContactForm({
   formDef,
   formId,
+  locale,
+  fallbackSubmit,
+  fallbackSuccess,
+  fallbackError,
   successHeading,
   submitLoadingText,
 }: ContactFormProps) {
@@ -53,9 +61,10 @@ export function ContactForm({
   );
   const [fieldValues, setFieldValues] = useState<Record<string, unknown>>({});
 
+  const getLocalized = (field: unknown, fallback?: string) => localized(locale, field, fallback);
   const submitButtonText = getLocalized(
     formDef.settings?.submitButtonLabel,
-    "Send Message",
+    fallbackSubmit,
   );
 
   if (state.status === "success") {
@@ -64,7 +73,7 @@ export function ContactForm({
         heading={successHeading}
         message={getLocalized(
           formDef.settings?.successMessage,
-          "Thank you! Your message has been sent.",
+          fallbackSuccess,
         )}
       />
     );
@@ -74,7 +83,7 @@ export function ContactForm({
     state.message ||
     getLocalized(
       formDef.settings?.errorMessage,
-      "Something went wrong. Please try again.",
+      fallbackError,
     );
 
   const sortedFields = visibleFormFields(

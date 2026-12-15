@@ -29,6 +29,7 @@ const CHROME = new Set([
   "key",
   "playLabel",
   "pauseLabel",
+  "closeLabel",
 ]);
 
 const DATA: Record<string, BlockData> = {

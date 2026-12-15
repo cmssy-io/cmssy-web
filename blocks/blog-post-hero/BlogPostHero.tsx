@@ -23,7 +23,7 @@ export default function BlogPostHero({
     author,
     authorAvatar,
     date,
-    readingTime = 5,
+    readingTime,
     breadcrumbLabel,
     breadcrumbUrl,
   } = content;
@@ -165,7 +165,7 @@ export default function BlogPostHero({
             {readingTime && (
               <span className="flex items-center gap-1.5">
                 <Clock size={14} strokeWidth={1.5} />
-                {readingTime} min read
+                {readingTime} {content.readingTimeLabel}
               </span>
             )}
           </div>

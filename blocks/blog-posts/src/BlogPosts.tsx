@@ -113,7 +113,7 @@ export default function BlogPosts({
                       : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"
                   }`}
                 >
-                  All
+                  {content.allLabel}
                 </button>
                 {categories.map((cat) => (
                   <button

@@ -20,8 +20,8 @@ export default function DocsImage({
     srcDark,
     videoMp4,
     videoWebm,
-    playLabel = "Play",
-    pauseLabel = "Pause",
+    playLabel = "",
+    pauseLabel = "",
     alt = "",
     caption,
     zoomable = true,
@@ -137,7 +137,7 @@ export default function DocsImage({
             type="button"
             onClick={() => setZoomed(null)}
             className="absolute top-4 right-4 p-2 rounded-full bg-card/10 text-white hover:bg-card/20 transition-colors"
-            aria-label="Close"
+            aria-label={content.closeLabel}
           >
             <X className="h-5 w-5" />
           </button>

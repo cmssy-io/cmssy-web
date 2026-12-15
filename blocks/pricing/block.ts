@@ -13,7 +13,7 @@ export const pricingProps = {
     label: "Description",
   }),
   trialNotice: fields.text({
-    label: "Trial Notice",
+    label: "Note below plans",
   }),
   popularBadgeText: fields.text({
     label: "Popular Badge Text",
@@ -48,6 +48,7 @@ export const pricingProps = {
         label: "Billing Period (monthly)",
         placeholder: "/month",
       }),
+      trialText: fields.text({ label: "Trial details" }),
       popular: fields.boolean({ label: "Is Popular?" }),
       features: fields.repeater({
         label: "Features",

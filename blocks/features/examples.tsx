@@ -1,12 +1,8 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, Minus, Plus, RotateCcw, Send, ShoppingBag, PenLine, Globe2 } from "lucide-react";
-import guji from "./ethiopia-guji.webp";
+import { mediaUrl } from "@cmssy/core";
 // Unsplash photos: 0UVIZQb3BME, 9Mt_7Iq5_2Q, nmSc82Lw0Vw.
-import city from "./city.webp";
-import house from "./house.webp";
-import japan from "./japan.webp";
-import mug from "./mug.webp";
 import css from "./features.module.css";
 
 import type { ExampleCopy } from "./example-copy";
@@ -17,13 +13,15 @@ function History({ copy, cue }: Props) {
   const [current, setCurrent] = useState(13);
   const [selection, select] = useState<number>();
   const version = selection ?? (cue === 1 ? 12 : 13);
+  const house = mediaUrl(copy.houseImage);
+  const city = mediaUrl(copy.cityImage);
   const latest = version === 13;
   const restore = current === 13 ? 12 : 13;
   return (
     <div className={css.history}>
       <div className={css.page} aria-live="polite">
-        <Image src={house} alt="" fill unoptimized />
-        <Image src={city} alt="" fill unoptimized data-active={latest} />
+        {house && <Image src={house} alt="" fill unoptimized />}
+        {city && <Image src={city} alt="" fill unoptimized data-active={latest} />}
         <div key={version}>
           <small>{copy.magazine} / {version}</small>
           {latest ? copy.city : copy.house}
@@ -59,9 +57,9 @@ function Commerce({ copy, cue }: Props) {
   }
   return (
     <div className={css.cart}>
-      {[guji, mug].map((image, i) => (
+      {copy.images.map((image, i) => (
         <div className={css.item} key={names[i]}>
-          <Image src={image} alt="" width={52} height={52} unoptimized />
+          {image && <Image src={image} alt="" width={52} height={52} unoptimized />}
           <div>{names[i]}<small>{copy.sizes[i]} · {money(prices[i])}</small></div>
           <div className={css.quantity}>
             <button type="button" aria-label={`${copy.decrease} - ${names[i]}`}
@@ -131,10 +129,10 @@ function Webhooks({ copy, cue }: Props) {
   }, [stage]);
   return (
     <div className={css.console}>
-      <code><b>POST</b> /hooks/articles</code>
-      <code>{'{'}<br/>&nbsp; "slug": <em>"/journal/forma-13"</em><br/>{'}'}</code>
+      <code><b>{copy.method}</b> {copy.endpoint}</code>
+      <code>{'{'}<br/>&nbsp; {JSON.stringify(copy.payloadKey)}: <em>{JSON.stringify(copy.payloadValue)}</em><br/>{'}'}</code>
       <div>
-        <code key={stage} role="status">{stage === 2 ? "← 200 OK" : stage === 1 ? "→ POST …" : copy.ready}</code>
+        <code key={stage} role="status">{stage === 2 ? `← ${copy.response}` : stage === 1 ? `→ ${copy.method} …` : copy.ready}</code>
         <button type="button" disabled={stage === 1} onClick={() => setRequest(1)}>
           <RotateCcw size={14}/>{copy.simulate}
         </button>
@@ -193,7 +191,7 @@ function Languages({ copy, lang, cue }: Props) {
         ))}
       </div>}
       <div className={css.editorial}>
-        <Image src={japan} alt="" fill unoptimized />
+        {active.image && <Image src={active.image} alt="" fill unoptimized />}
         <div key={locale} lang={locale}><small>{guide} / 01</small>
           {title} <i>{ending}</i>
         </div>

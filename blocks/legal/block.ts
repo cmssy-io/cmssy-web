@@ -39,6 +39,7 @@ export const legalProps = {
       url: fields.link({ label: "URL", required: true }),
     },
   }),
+  updatedLabel: fields.text({ label: "Last updated label" }),
   lastUpdated: fields.text({
     label: "Last Updated Date",
   }),

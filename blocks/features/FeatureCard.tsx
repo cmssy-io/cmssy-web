@@ -52,6 +52,7 @@ export function FeatureCard({ feature, index, copy }: { copy: ExampleCopy; featu
   const kind = feature.demo;
   const available = kind && kind !== "auto" && kind !== "none" && feature[kind]
     && (kind !== "commerce" || (copy.productPrices.length === 2 && copy.productPrices.every(Number.isFinite)))
+    && (kind !== "webhooks" || !!(copy.method && copy.endpoint && copy.payloadKey && copy.payloadValue && copy.response))
     && (kind !== "forms" || copy.topics.length >= 2)
     && (kind !== "languages" || copy.travel.length > 0);
   const Demo = available ? demos[kind] : null;

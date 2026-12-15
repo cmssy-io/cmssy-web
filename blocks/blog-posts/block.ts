@@ -21,6 +21,7 @@ options: ["3", "6", "9", "12"],
   }),
   sortPageType: fields.text({ label: "Sort: post page type" }),
   sortField: fields.text({ label: "Sort: date field, newest first" }),
+  allLabel: fields.text({ label: "All categories" }),
   showSearch: fields.boolean({ label: "Show Search" }),
   layout: fields.select({
     label: "Layout",

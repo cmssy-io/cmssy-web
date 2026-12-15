@@ -110,12 +110,16 @@ export default function Contact({
                 <ContactForm
                   formDef={formDef}
                   formId={formId}
-                  successHeading={successHeading ?? "Message Sent!"}
-                  submitLoadingText={submitLoadingText ?? "Sending..."}
+                  locale={context?.locale?.current}
+                  fallbackSubmit={content.fallbackSubmit}
+                  fallbackSuccess={content.fallbackSuccess}
+                  fallbackError={content.fallbackError}
+                  successHeading={successHeading ?? ""}
+                  submitLoadingText={submitLoadingText ?? ""}
                 />
               ) : (
                 <p className="py-8 text-center text-muted-foreground">
-                  No form configured. Select a form in block settings.
+                  {content.missingForm}
                 </p>
               )}
             </div>

@@ -6,7 +6,6 @@ export const comparisonTableProps = {
   eyebrow: fields.text({ label: "Eyebrow" }),
   heading: fields.text({
     label: "Heading",
-    defaultValue: "An honest look",
     required: true,
   }),
   description: fields.textarea({

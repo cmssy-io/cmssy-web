@@ -19,6 +19,7 @@ export const blogPostHeroProps = {
   author: fields.text({ label: "Author", placeholder: "Author name" }),
   authorAvatar: fields.media({ label: "Author Avatar" }),
   date: fields.date({ label: "Publish Date" }),
+  readingTimeLabel: fields.text({ label: "Reading time unit" }),
   readingTime: fields.number({
     label: "Reading Time (minutes)",
   }),

@@ -123,6 +123,7 @@ function IconRenderer({
 }
 
 interface NavChild {
+  quickstart?: boolean;
   label: string;
   description?: string;
   url: string;
@@ -131,6 +132,8 @@ interface NavChild {
 }
 
 interface NavItem {
+  activePath?: string;
+  placement?: string;
   label: string;
   url?: string;
   openInNewTab?: boolean;
@@ -336,18 +339,10 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
     }
   }, []);
 
-  const groupFor = (href: string) =>
-    navItems.find(
-      (item) =>
-        hasDropdown(item) && item.children?.some((child) => child.url === href),
-    );
-  const product = groupFor("/docs/editor/page-builder");
-  const docs = groupFor("/docs/start");
-  const demo =
-    product &&
-    navItems.find((item) => item.url === "/demos" && !hasDropdown(item));
-  const blog =
-    docs && navItems.find((item) => item.url === "/blog" && !hasDropdown(item));
+  const product = navItems.find(item => item.placement === "product" && hasDropdown(item));
+  const docs = navItems.find(item => item.placement === "docs" && hasDropdown(item));
+  const demo = product && navItems.find(item => item.placement === "demo" && item.url && !hasDropdown(item));
+  const blog = docs && navItems.find(item => item.placement === "blog" && item.url && !hasDropdown(item));
   const desktop = navItems.filter((item) => item !== demo && item !== blog);
 
   const marker = useRef<HTMLSpanElement>(null);
@@ -360,9 +355,9 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
     !!url && (path === url || path.startsWith(url + "/"));
   const current = desktop.findIndex(
     (item) =>
-      matches(item.url) ||
+      matches(item.url) || matches(item.activePath) ||
       (item === product && matches(demo?.url)) ||
-      (item === docs && (matches(blog?.url) || matches("/docs"))) ||
+      (item === docs && matches(blog?.url)) ||
       (item !== product && item.children?.some((child) => matches(child.url))),
   );
   const selected = highlight ?? openDropdown ?? current;
@@ -653,7 +648,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                   const start =
                     item === docs
                       ? item.children?.find(
-                          (child) => child.url === "/docs/start",
+                          (child) => child.quickstart,
                         )
                       : undefined;
                   return (
@@ -723,10 +718,9 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
                                 <strong>{start.label}</strong>
                                 <span>{start.description}</span>
                               </div>
-                              <code>
-                                <span>$</span> npm i @cmssy/next @cmssy/react
-                                @cmssy/core
-                              </code>
+                              {content.installCommand && (
+                                <code><span>$</span> {content.installCommand}</code>
+                              )}
                               <ArrowRight size={18} />
                             </CmssyLink>
                           )}
@@ -852,7 +846,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
         <dialog
           ref={dialog}
           className={styles.drawer}
-          aria-label="Menu"
+          aria-label={content.menuLabel}
           onCancel={() => setIsMobileMenuOpen(false)}
           onClick={(e) => {
             if (
