@@ -3,6 +3,7 @@ import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { Reveal } from "@/components/motion/reveal";
+import { ClosingCta } from "./ClosingCta";
 import type { ctaProps } from "./block";
 
 function DockingMark() {
@@ -61,6 +62,8 @@ function DockingMark() {
 }
 
 export default function Cta({ content, context }: BlockProps<typeof ctaProps>) {
+  if (context?.page?.slug === "/") return <ClosingCta content={content} context={context} />;
+
   const {
     badgeText,
     heading,
