@@ -61,6 +61,7 @@ export const BLOCK_TITLES: Readonly<Record<string, TitleOf>> = {
   "comparison-table": fields("heading"),
   contact: fields("heading", "headingHighlight"),
   cta: fields("heading", "headingLine2"),
+  demos: fields("heading"),
   "docs-areas": fields("heading"),
   "docs-article": fields("title"),
   "docs-card-grid": fields("heading"),
