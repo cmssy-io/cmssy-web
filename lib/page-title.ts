@@ -69,6 +69,7 @@ export const BLOCK_TITLES: Readonly<Record<string, TitleOf>> = {
   "docs-steps": fields("heading"),
   faq: fields("heading", "headingHighlight"),
   features: fields("heading", "headingHighlight"),
+  help: fields("heading"),
   hero: fields("headlineLead", "headlineAccent", "headlineTail"),
   "hero-2": fields("headlineLead", "headlineAccent", "headlineTail"),
   legal: fields("heading", "headingHighlight"),
