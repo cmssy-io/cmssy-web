@@ -42,6 +42,17 @@ export function wordFor(
   return label ? label : key;
 }
 
+/** Optional plural variants in the CMS vocabulary, e.g. requests.few. */
+export function unitFor(
+  vocabulary: AuthoredLabel[] | undefined,
+  unit: string,
+  count: number,
+  rules: Intl.PluralRules,
+): string {
+  const key = unit + "." + rules.select(count);
+  return vocabulary?.find(entry => entry.key === key)?.label?.trim() || wordFor(vocabulary, unit);
+}
+
 export function limitGroups(
   published: PublishedLimits | null,
   authored: AuthoredLabel[] | undefined,

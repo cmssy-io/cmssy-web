@@ -1,11 +1,12 @@
 import { mediaUrl, type MediaLike } from "@cmssy/core";
 import type { DocsArea } from "@/lib/docs-nav";
 import { groupQuickstart } from "@/lib/docs-quickstart";
-import { limitGroups, wordFor, type AuthoredLabel, type PublishedLimits } from "@/lib/limits";
+import { limitGroups, unitFor, wordFor, type AuthoredLabel, type PublishedLimits } from "@/lib/limits";
 import { htmlToMarkdown, markdownHref } from "./html";
 
 type Content = Record<string, unknown>;
 export type BlockData = {
+  locale?: string;
   limits?: PublishedLimits | null;
   areas?: DocsArea[];
 };
@@ -142,6 +143,7 @@ const renderers: Record<string, Renderer> = {
     const families = limitGroups(data.limits ?? null, records(content.groups) as AuthoredLabel[]);
     if (families.length === 0) return "";
     const cell = (value: string) => value.replace(/\|/g, "\\|");
+    const rules = new Intl.PluralRules(data.locale ?? "en");
     const adjustable = text(content.adjustableLabel);
     return join(
       heading(text(content.title), 2),
@@ -155,7 +157,7 @@ const renderers: Record<string, Renderer> = {
             "| --- | --- | --- |",
             ...family.limits.map(
               (limit) =>
-                `| ${cell(wordFor(vocabulary, limit.resource))} | ${cell(wordFor(vocabulary, limit.scope))} | ${limit.value} ${cell(wordFor(vocabulary, limit.unit))} / ${cell(wordFor(vocabulary, limit.window))}${limit.configurable && adjustable ? ` (${cell(adjustable)})` : ""} |`,
+                `| ${cell(wordFor(vocabulary, limit.resource))} | ${cell(wordFor(vocabulary, limit.scope))} | ${limit.value} ${cell(unitFor(vocabulary, limit.unit, limit.value, rules))} / ${cell(wordFor(vocabulary, limit.window))}${limit.configurable && adjustable ? ` (${cell(adjustable)})` : ""} |`,
             ),
           ].join("\n"),
         ),

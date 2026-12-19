@@ -22,6 +22,10 @@ export const docsRateLimitsProps = {
     defaultValue: "Limit",
     required: true,
   }),
+  searchLabel: fields.text({ label: "Search placeholder", localized: true }),
+  allLabel: fields.text({ label: "All scopes", localized: true }),
+  resetLabel: fields.text({ label: "Reset filters", localized: true }),
+  emptyLabel: fields.text({ label: "No matches", localized: true }),
   groups: fields.repeater({
     label: "Families",
     itemSchema: {

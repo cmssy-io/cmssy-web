@@ -72,7 +72,7 @@ export function pageToMarkdown(
 
   const body = localized
     .map(({ type, content }, index) => {
-      const markdown = blockToMarkdown(type, content, base, fallback, data).trim();
+      const markdown = blockToMarkdown(type, content, base, fallback, { ...data, locale }).trim();
       return index === titleIndex
         ? markdown.replace(titleHeading, "").trim()
         : markdown;
