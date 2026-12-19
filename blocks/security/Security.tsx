@@ -6,6 +6,7 @@ import { Activity, ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck } from "luci
 import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { securityProps } from "./block";
+import { Diagrams } from "./Diagrams";
 import css from "./security.module.css";
 
 function Shield() {
@@ -70,7 +71,7 @@ export default function Security({content:c,context}:BlockProps<typeof securityP
         <div className={css.articles} ref={articles}>
           {sections.map((s,i)=><article id={s.anchor} key={i}>
             <h2><span aria-hidden>{String(i+1).padStart(2,'0')}</span>{s.title}</h2>
-            {!!s.steps?.length && <dl>{s.steps.map((step,j)=><div key={j}><dt>{step.time}</dt><dd>{step.detail}</dd></div>)}</dl>}
+            <Diagrams routes={s.routes} steps={s.steps} replay={c.replay}/>
             {s.content?.split(/\n\s*\n/).map((p,j)=><p key={j}>{p}</p>)}
             {s.url && <CmssyLink href={s.url}>{s.action}<ArrowRight size={17}/></CmssyLink>}
           </article>)}

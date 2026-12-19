@@ -1,0 +1,53 @@
+.diagram {container-type:inline-size;margin:1.55rem 0;border:1px solid var(--line);border-radius:1rem;background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 6%,var(--background)),var(--card));overflow:hidden}
+.diagram button {display:flex;align-items:center;gap:.45rem;margin:0 auto;padding:.85rem 1rem;font:500 .84rem var(--font-sans);color:var(--soft);cursor:pointer}
+.diagram button:hover {color:var(--blue)}
+.diagram button:focus-visible {outline:2px solid var(--blue);outline-offset:-3px}
+.route,.steps {border-bottom:1px solid var(--line)}
+.route {padding:1.45rem;display:grid;grid-template-columns:1fr .85fr 1fr;gap:1rem;text-align:center;align-items:center}
+.route>div {display:grid;place-items:center;gap:.25rem}
+.route svg,.steps span {color:var(--blue)}
+.route strong,.steps strong {display:block;font:600 1.08rem/1.26 var(--font-heading);letter-spacing:-.02em;color:var(--foreground);text-wrap:balance}
+.route strong {margin-top:.45rem}
+.route span {color:var(--soft);font-size:.92rem}
+.channel {position:relative}
+.channel span {font:500 .78rem/1.4 var(--font-mono);text-wrap:balance}
+.channel i {width:100%;height:2px;position:relative;background:color-mix(in srgb,var(--blue) 23%,transparent);margin:.35rem 0}
+.channel i::before {content:"";position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:100%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.6rem 0;list-style:none}
+.steps li {padding-inline:1.3rem;color:var(--soft);font-size:.94rem;line-height:1.55}
+.steps li+li {border-left:1px solid var(--line)}
+.steps span {display:block;font:500 .8rem/1.5 var(--font-mono)}
+.steps strong {margin:.28rem 0 .62rem}
+.operation {width:7.7rem;margin:0 auto 1.25rem}
+.dial,.check {transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference) {
+ .running .channel i::before {animation:send 1.45s ease-in-out 2 alternate forwards}
+ .running .route:nth-child(2) i::before {animation:send 1.45s .55s ease-in-out 2 forwards}
+ .running .steps li:first-child .lid {animation:lift 1.25s ease-in-out}
+ .running .dial {animation:lock 1.5s 1s ease-in-out}
+ .running .steps li:last-child .lid {animation:lift 1.25s 2.2s ease-in-out}
+ .running .check {animation:stamp .6s 3.25s backwards}
+}
+@media(prefers-reduced-motion:reduce){.diagram button {display:none}}
+@keyframes lift {50%{transform:translateY(-8px)}}
+@keyframes lock {to{transform:rotate(270deg)}}
+@keyframes stamp {from{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}}
+@keyframes send {to{left:calc(100% - 8px)}}
+@container(max-width:640px){
+ .steps {display:block;padding:0}
+ .steps li {display:grid;grid-template-columns:24% 1fr;gap:.95rem;align-items:center;padding:1.15rem .95rem}
+ .steps li+li {border-left:none;border-top:1px solid var(--line)}
+ .operation {width:100%;margin:0}
+ .route {padding:1.1rem .5rem;gap:.35rem}
+ .route strong {font-size:.94rem}
+ .route span {font-size:.8rem}
+ .channel span {font-size:.7rem}
+}
+@container(max-width:410px){
+ .route {display:flex;flex-direction:column;gap:.85rem}
+ .route>div {display:flex;flex-direction:column}
+ .route .channel {flex-direction:row;gap:.65rem}
+ .channel i {width:2.6rem;transform:rotate(90deg)}
+ .channel svg {transform:rotate(90deg)}
+ .channel span {font-size:.75rem}
+}

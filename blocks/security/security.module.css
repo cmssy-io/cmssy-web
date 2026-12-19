@@ -35,17 +35,10 @@
 .articles h2,.contact h2 {font:600 clamp(1.65rem,2.6vw,2.4rem)/1.18 var(--font-heading);letter-spacing:-.04em;text-wrap:balance}
 .articles h2 {display:flex;align-items:baseline;gap:1rem;margin-bottom:1.2rem}
 .articles h2 span {letter-spacing:0;white-space:nowrap;flex:none}
-.articles p,.articles dd {font-size:1.075rem;line-height:1.72;color:color-mix(in srgb,var(--foreground) 83%,var(--background))}
+.articles p {font-size:1.075rem;line-height:1.72;color:color-mix(in srgb,var(--foreground) 83%,var(--background))}
 .articles p+p {margin-top:.95rem}
 .articles a {margin-top:1.2rem;color:var(--blue)}
 .articles a:hover {text-decoration:underline;text-underline-offset:.25rem}
-.articles dl {padding:1.5rem;background:color-mix(in srgb,var(--blue) 5%,var(--background));border-radius:1rem;margin-bottom:1.4rem}
-.articles dl div {display:grid;grid-template-columns:9rem 1fr;gap:1rem;position:relative;padding-left:1.5rem}
-.articles dl div:not(:last-child) {padding-bottom:1.35rem}
-.articles dl div:not(:last-child)::after {content:"";position:absolute;left:4px;top:.95rem;bottom:-.9rem;border-left:1px solid color-mix(in srgb,var(--blue) 37%,transparent)}
-.articles dt {font-weight:600;line-height:1.8}
-.articles dt::before {content:"";position:absolute;left:0;top:.6rem;width:9px;height:9px;background:var(--blue);border-radius:50%}
-.articles dd {font-size:1rem}
 .contact,.related {display:flex;align-items:center;flex-wrap:wrap;gap:1.4rem}
 .contact {justify-content:space-between;padding:clamp(1.5rem,4vw,4rem);background:linear-gradient(115deg,var(--card),color-mix(in srgb,var(--blue) 13%,var(--card)));border:1px solid var(--line);border-radius:1.25rem}
 .contact a {margin:0}
@@ -78,8 +71,6 @@
  .nav {display:flex;flex-direction:column;margin-bottom:2.3rem}
  .nav a {padding:.55rem .85rem}
  .articles p {font-size:1rem}
- .articles dl div {display:block}
- .articles dl {padding:1rem}
  .related {gap:1rem}
  .related span {width:100%}
 }
