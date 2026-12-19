@@ -68,11 +68,11 @@ export default function Contact({
             </div>
           )}
           {description && (
-            <Reveal index={2}>
+            <div className={letter.description}>
               <p className="max-w-[62ch] text-lead text-muted-foreground">
                 {description}
               </p>
-            </Reveal>
+            </div>
           )}
         </div>
 

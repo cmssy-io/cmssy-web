@@ -14,9 +14,10 @@
 .layout>div:first-child p { max-width:39ch; line-height:1.58 }
 /* Start on first paint, independent of hydration and viewport observers. */
 @media (prefers-reduced-motion: no-preference) {
-  .entrance { animation: enterTitle .5s .04s cubic-bezier(.2,.9,.25,1) backwards }
+  .entrance, .description { animation: enterCopy .5s .04s cubic-bezier(.2,.9,.25,1) backwards }
+  .description { animation-delay:.08s }
 }
-@keyframes enterTitle { from { transform:translateY(12px); opacity:.85 } }
+@keyframes enterCopy { from { transform:translateY(12px); opacity:.85 } }
 .title {
   font:600 clamp(3.2rem,5.5vw,5.5rem)/1.01 var(--font-heading);
   letter-spacing:-.063em;
