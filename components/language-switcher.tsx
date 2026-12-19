@@ -61,7 +61,7 @@ export function LanguageSwitcher({
           size="sm"
           data-slot="language-switcher"
           className={cn("gap-1.5", className)}
-          aria-label={label || getLanguageName(currentLanguage)}
+          aria-label={`${currentLanguage.toUpperCase()} - ${label || getLanguageName(currentLanguage)}`}
         >
           <Globe className="size-4" />
           <span className="text-xs uppercase">{currentLanguage}</span>

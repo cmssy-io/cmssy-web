@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import type { BlockProps } from "@cmssy/react";
 import { mediaUrl } from "@cmssy/core";
 import { ArrowDown, ArrowUp, Crop, Layers, Monitor, RotateCcw, Smartphone, Type } from "lucide-react";
@@ -40,7 +41,7 @@ export function MagazineLab({ lab, articles }: { lab: Lab; articles: Feature[] }
             <div className={css.cover}>
               {cover && (
                 <div className={css.pan} style={{ top: -crop * .25 + "%" }}>
-                  <Image fill src={cover} unoptimized alt="" style={{ objectPosition: "50% " + crop + "%" }} />
+                  <CoverImage src={cover} style={{ objectPosition: "50% " + crop + "%" }} />
                 </div>
               )}
               <strong>{title}</strong>
@@ -50,7 +51,7 @@ export function MagazineLab({ lab, articles }: { lab: Lab; articles: Feature[] }
                 const item = articles[i];
                 const src = mediaUrl(item.thumbnail);
                 return <div key={i} className={css.story}>
-                  {src && <Image width={92} height={72} src={src} unoptimized alt=""/>}
+                  {src && <Image width={92} height={72} src={src} unoptimized={!src.startsWith("https://assets.cmssy.io/")} sizes="(max-width: 600px) 26vw, 92px" alt=""/>}
                   <div><small>{item.description}</small><b>{item.title}</b></div>
                 </div>;
               })}

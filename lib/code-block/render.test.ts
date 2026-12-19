@@ -67,6 +67,15 @@ describe("renderCodeBlockHtml", () => {
     expect(html).not.toContain("#D73A49");
   });
 
+  it("keeps GraphQL variables readable in light mode", async () => {
+    const html = await renderCodeBlockHtml({
+      code: "query Page($slug: String!) { page(slug: $slug) { pageId } }",
+      lang: "graphql",
+    });
+    expect(html).toContain("--shiki-light:#ad4700");
+    expect(html).toContain("--shiki-dark:#FFAB70");
+  });
+
   it("keeps a code block that is only a path comment as code", async () => {
     const html = await renderCodeBlockHtml({ code: "// cmssy/blocks.ts", lang: "ts" });
     expect(html).not.toContain("data-head");

@@ -4,7 +4,7 @@ import { PACKAGE_MANAGERS, packageManagerVariants } from "./pm";
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 const LIGHT_AA = {
-  "github-light": { "#d73a49": "#cf222e", "#6a737d": "#57606a" },
+  "github-light": { "#d73a49": "#cf222e", "#6a737d": "#57606a", "#e36209": "#ad4700" },
 };
 const PRELOADED = [
   "ts",

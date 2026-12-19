@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
@@ -23,6 +24,7 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
     fig = "", eyebrow = "", heading = "", description, trialNotice,
     popularBadgeText, annualDiscountLabel, plans = [],
   } = content;
+  const PlanHeading = pageTitleTag("pricing", content, context?.app, "h2") === "h1" ? "h2" : "h3";
   const [annual, setAnnual] = useState(true);
   const { monthlyLabel, savingLabel = "" } = content;
   const switchable = annualDiscountLabel && plans.some(plan => plan.priceMonthly);
@@ -60,7 +62,7 @@ export default function Pricing({ content, context }: BlockProps<typeof pricingP
               <article key={plan.name} className={css.plan} data-popular={!!plan.popular}>
                 <header>
                   <PlanMark level={Math.min(index, 2)} />
-                  <h3>{plan.name}</h3>
+                  <PlanHeading>{plan.name}</PlanHeading>
                   {plan.popular && popularBadgeText && <span>{popularBadgeText}</span>}
                 </header>
                 <p>{plan.description}</p>

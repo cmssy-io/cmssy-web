@@ -12,6 +12,11 @@
 }
 .layout>div:first-child { align-self:end; gap:1.55rem }
 .layout>div:first-child p { max-width:39ch; line-height:1.58 }
+/* Start on first paint, independent of hydration and viewport observers. */
+@media (prefers-reduced-motion: no-preference) {
+  .entrance { animation: enterTitle .5s .04s cubic-bezier(.2,.9,.25,1) backwards }
+}
+@keyframes enterTitle { from { transform:translateY(12px); opacity:.85 } }
 .title {
   font:600 clamp(3.2rem,5.5vw,5.5rem)/1.01 var(--font-heading);
   letter-spacing:-.063em;
@@ -19,7 +24,7 @@
 }
 .details { align-self:start; max-width:28rem }
 .details>div>div { border-top:1px solid var(--border); padding-top:1.25rem }
-.details h3 { font:500 .9rem var(--font-sans); color:var(--muted-foreground) }
+.details :is(h2,h3) { font:500 .9rem var(--font-sans); color:var(--muted-foreground) }
 .details a {
   display:inline-flex; align-items:center; gap:.6rem;
   font:600 clamp(1.18rem,1.65vw,1.55rem) var(--font-heading);

@@ -1,4 +1,5 @@
 import type { BlockProps } from "@cmssy/react";
+import { pageTitleTag } from "@/lib/page-title";
 import { BlockHeading } from "@/components/block-heading";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
@@ -35,6 +36,8 @@ export default function Contact({
   // only applies where the route made no pick (the editor). See BlockHeading.
   const fallbackLevel = headingLevel === "h2" ? "h2" : "h1";
 
+  const isTitle = pageTitleTag("contact", content, context?.app, fallbackLevel) === "h1";
+
   const formDef = formId ? (context?.forms?.[formId] ?? null) : null;
 
   const hasQuote = showQuote && quoteText;
@@ -49,7 +52,7 @@ export default function Contact({
             </Reveal>
           )}
           {(heading || headingHighlight) && (
-            <Reveal index={1}>
+            <div className={letter.entrance}>
               <BlockHeading
                 block="contact"
                 content={content}
@@ -62,7 +65,7 @@ export default function Contact({
                   <span className="text-elektryk">{headingHighlight}</span>
                 )}
               </BlockHeading>
-            </Reveal>
+            </div>
           )}
           {description && (
             <Reveal index={2}>
@@ -85,6 +88,7 @@ export default function Contact({
               ).map((card, index) => (
                 <InfoCard
                   key={index}
+                  headingTag={isTitle ? "h2" : "h3"}
                   icon={card.icon}
                   copyLabels={content.brief ? undefined : {
                     copy: content.copyLabel,

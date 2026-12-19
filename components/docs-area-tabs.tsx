@@ -51,7 +51,7 @@ export function DocsAreaTabs({
       {activeSlug && <DocsProgress key={current} />}
       <div className="container flex h-12 items-stretch gap-3 sm:gap-5">
         <button type="button" className="flex items-center gap-2 min-w-0 md:hidden"
-          aria-haspopup="dialog" aria-label={ui.navOpen ?? root.label}
+          aria-haspopup="dialog" aria-label={[section?.label ?? root.label, ui.navOpen].filter(Boolean).join(" - ")}
           onClick={() => { setVisited(true); menu.current?.showModal(); }}>
           <BookOpen size={17} className="shrink-0 text-primary"/>
           <span className="truncate text-sm font-semibold">{section?.label ?? root.label}</span>

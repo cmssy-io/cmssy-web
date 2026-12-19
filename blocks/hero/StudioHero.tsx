@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import { ArrowDown, Check, ImageIcon, RotateCcw, Type } from "lucide-react";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
@@ -63,7 +63,7 @@ function CoverStudio({ studio }: { studio: NonNullable<Props["content"]["studio"
   return (
     <div ref={root} className={css.studio} onFocusCapture={stop} onPointerDown={stop} data-typing={!interacted && !!typing}>
       <div className={css.art}>
-        <Image key={src} src={src} fill unoptimized priority alt="" />
+        <CoverImage key={src} src={src} hero />
         <div className={css.mast}><b>{studio.name}</b><span>{String(index + 1).padStart(2, "0")} / {String(covers.length).padStart(2, "0")}</span></div>
         <div key={index} className={css.cover}>
           <small>{cover.category}</small>
@@ -86,7 +86,7 @@ function CoverStudio({ studio }: { studio: NonNullable<Props["content"]["studio"
           {covers.map((item, i) => (
             <button type="button" key={i} aria-pressed={i === index} aria-label={item.title}
               onClick={() => select(i)}>
-              <Image src={mediaUrl(item.image)!} unoptimized fill alt="" />
+              <CoverImage src={mediaUrl(item.image)!} sizes="50px" />
               {i === index && <Check size={17} strokeWidth={3}/>}
             </button>
           ))}

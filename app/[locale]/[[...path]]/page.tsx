@@ -126,13 +126,13 @@ export default async function Page({ params }: PageProps) {
   ]);
 
   if (!regionHasBlocks(sidebar.groups, "sidebar_left")) {
-    if (!isDocsPath(sidebar.page.slug)) return content;
+    if (!isDocsPath(sidebar.page.slug)) return <main>{content}</main>;
     const labels = await loadDocsSection(
       sidebar.page.path,
       sidebar.locale,
       sidebar.defaultLocale,
     );
-    return <DocsCodeBlocks section={labels}>{content}</DocsCodeBlocks>;
+    return <main><DocsCodeBlocks section={labels}>{content}</DocsCodeBlocks></main>;
   }
 
   const section = await loadDocsSection(

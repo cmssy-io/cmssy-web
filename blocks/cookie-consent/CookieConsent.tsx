@@ -76,6 +76,49 @@ export default function CookieConsent({
   const auto = !inEditor && !reopened;
   const open =
     inEditor || reopened || consent === "unset" || consent === "pending";
+
+  useEffect(() => {
+    const banner = panel.current;
+    if (!banner || inEditor || !open) return;
+
+    // Let the browser finish its own focus scroll before measuring overlap.
+    let frame = 0;
+    function checkFocus() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!banner) return;
+        const panelBox = banner.getBoundingClientRect();
+        // Only reserve extra space at the end when tabbing into the footer.
+        document.documentElement.style.setProperty(
+          "--consent-clearance",
+          panelBox.height ? `${window.innerHeight - panelBox.top + 12}px` : "0px",
+        );
+        const target = document.activeElement;
+        if (!target || target === document.body || banner.contains(target)) return;
+        const box = target.getBoundingClientRect();
+        if (box.right <= panelBox.left || box.left >= panelBox.right ||
+            box.bottom <= panelBox.top || box.top >= panelBox.bottom) return;
+        const x = (Math.max(box.left, panelBox.left) + Math.min(box.right, panelBox.right)) / 2;
+        const y = (Math.max(box.top, panelBox.top) + Math.min(box.bottom, panelBox.bottom)) / 2;
+        // A modal or the mobile menu may already be above the banner.
+        if (!banner.contains(document.elementFromPoint(x, y))) return;
+        window.scrollBy({ top: box.bottom - panelBox.top + 12, behavior: "instant" });
+      });
+    }
+
+    const observer = new ResizeObserver(checkFocus);
+    observer.observe(banner);
+    document.addEventListener("focusin", checkFocus);
+    window.addEventListener("resize", checkFocus);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--consent-clearance");
+      document.removeEventListener("focusin", checkFocus);
+      window.removeEventListener("resize", checkFocus);
+    };
+  }, [inEditor, open]);
+
   if (!open || !body || !acceptLabel || !rejectLabel) return null;
 
   function dismiss() {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, PencilLine } from "lucide-react";
-import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import type { BlockProps } from "@cmssy/react";
 import { mediaUrl } from "@cmssy/core";
 import type { docsTabsProps } from "./block";
@@ -47,7 +47,7 @@ export function LiveResult({ preview, mode }: {
             </div>
           ) : (
             <div className={css.page}>
-              {src && <Image fill unoptimized alt="" src={src}/>}
+              {src && <CoverImage src={src} />}
               <strong>{title}</strong>
               {mode === "field" && <code>content.title</code>}
             </div>

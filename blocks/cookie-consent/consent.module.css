@@ -22,7 +22,7 @@
   bottom: max(var(--gap), env(safe-area-inset-bottom));
   left: max(var(--gap), env(safe-area-inset-left));
   margin-left: auto;
-  max-height: calc(100dvh - 2 * var(--gap) - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  max-height: min(60dvh, calc(100dvh - 2 * var(--gap) - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
   overflow: auto;
   overscroll-behavior: contain;
 }

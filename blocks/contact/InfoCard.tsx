@@ -21,6 +21,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
 const FALLBACK_ICONS: LucideIcon[] = [Mail, Clock, MapPin];
 
 interface InfoCardProps {
+  headingTag: "h2" | "h3";
   icon?: string;
   title?: string;
   description?: string;
@@ -29,7 +30,7 @@ interface InfoCardProps {
   copyLabels?: CopyLabels;
 }
 
-export function InfoCard({ icon, title, description, index, linkEmail, copyLabels }: InfoCardProps) {
+export function InfoCard({ headingTag: Heading, icon, title, description, index, linkEmail, copyLabels }: InfoCardProps) {
   const Icon =
     (icon && ICON_MAP[icon]) || FALLBACK_ICONS[index % FALLBACK_ICONS.length];
 
@@ -41,7 +42,7 @@ export function InfoCard({ icon, title, description, index, linkEmail, copyLabel
         aria-hidden="true"
       />
       <div className="min-w-0">
-        <h3 className="mb-1 font-heading text-body font-semibold">{title}</h3>
+        <Heading className="mb-1 font-heading text-body font-semibold">{title}</Heading>
         <p className="text-sm text-muted-foreground">{email
           ? <a className="underline underline-offset-4" href={`mailto:${description}`}>{description}</a>
           : description}</p>

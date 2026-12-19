@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import { Check, LoaderCircle, Play, RotateCcw, Workflow } from "lucide-react";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
@@ -58,8 +58,8 @@ export function AgentDemo({ title, html, simulation }: {
               ))}
             </ol>
             <div className={css.output} data-done={done} data-step={count}>
-              {initial && <Image src={initial} unoptimized fill alt=""/>}
-              {src && src !== initial && <Image key={src} className={css.reveal} src={src} unoptimized fill alt=""/>}
+              {initial && <CoverImage src={initial} />}
+              {src && src !== initial && <CoverImage key={src} className={css.reveal} src={src} />}
               {running && <i key={count} aria-hidden/>}
               {heading && <strong key={heading}>{heading}</strong>}
               <span role="status">{status}</span>

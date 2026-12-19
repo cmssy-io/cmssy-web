@@ -1,4 +1,4 @@
-.section { --accent: var(--elektryk-700); }
+.section { --accent: #006da6; }
 :global([data-theme=dark]) .section { --accent: var(--elektryk-300); }
 .layout {
   display: grid;
