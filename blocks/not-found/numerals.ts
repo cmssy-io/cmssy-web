@@ -86,11 +86,79 @@ function finish(blue: boolean) {
   });
 }
 
+// Closed solids for the brief assembly phase. Switch to the continuous
+// bevel once the parts meet, so there are no seams in the resting digits.
+function parts(zero: boolean) {
+  const profiles: Shape[] = [];
+  if (zero) {
+    const arch = new Shape();
+    arch.moveTo(-1.04,0);
+    arch.lineTo(-1.04,.47);
+    arch.absarc(-.26,.47,.78,Math.PI,Math.PI/2,true);
+    arch.lineTo(.26,1.25);
+    arch.absarc(.26,.47,.78,Math.PI/2,0,true);
+    arch.lineTo(1.04,0);
+    arch.lineTo(.56,0);
+    arch.lineTo(.56,.42);
+    arch.absarc(.20,.42,.36,0,Math.PI/2,false);
+    arch.lineTo(-.20,.78);
+    arch.absarc(-.20,.42,.36,Math.PI/2,Math.PI,false);
+    arch.lineTo(-.56,0);
+    arch.closePath();
+    profiles.push(arch, arch);
+  } else {
+    const top = new Shape();
+    top.moveTo(-1.05,-.25);
+    top.lineTo(.07,1.15);
+    top.quadraticCurveTo(.15,1.25,.27,1.25);
+    top.lineTo(.72,1.25);
+    top.quadraticCurveTo(.83,1.25,.83,1.14);
+    top.lineTo(.83,-.25);
+    top.lineTo(.23,-.25);
+    top.lineTo(.23,.64);
+    top.lineTo(-.46,-.25);
+    top.closePath();
+    const bar = new Shape();
+    roundedRect(bar,1.075,.255,.09);
+    const foot = new Shape();
+    roundedRect(foot,.305,.245,.09);
+    profiles.push(top,bar,foot);
+  }
+  return profiles.map((profile,i)=>{
+    const geometry = new ExtrudeGeometry(profile, {
+      depth:.48, bevelSize:.052, bevelThickness:.052, bevelSegments:5,curveSegments:12,
+    });
+    geometry.translate(0,0,-.24);
+    if (zero && i===1) geometry.rotateZ(Math.PI);
+    if (!zero && i===1) geometry.translate(.015,-.505,0);
+    if (!zero && i===2) geometry.translate(.525,-1.005,0);
+    if (!zero) geometry.translate(-.015,0,0);
+    return new Mesh(geometry,finish(zero));
+  });
+}
+
+function assemble(digit: Mesh<ExtrudeGeometry, ShaderMaterial>, index: number, time: number) {
+  const side = index-1;
+  digit.children.forEach((piece,i)=>{
+    const progress = Math.min(1,Math.max(0,(time-index*.08-i*.07)/.78));
+    const spread = (1-progress)**3 * (1+3*progress);
+    const sign = i===0 ? 1 : -1;
+    piece.position.set((side*.67+sign*.36)*spread,sign*(.57+i*.15)*spread,sign*spread);
+    piece.rotation.set(-sign*.75*spread,(side+sign*.5)*spread,-sign*.31*spread);
+  });
+  const joined = time >= .78+index*.08+(digit.children.length-1)*.07;
+  digit.material.visible = joined;
+  for (const piece of digit.children) piece.visible = !joined;
+}
+
 function model(){
   const group = new Group();
   const left = new Mesh(digit(false),finish(false));
-  const right = left.clone();
+  const right = new Mesh(left.geometry,finish(false));
   const center = new Mesh(digit(true),finish(true));
+  left.add(...parts(false));
+  right.add(...parts(false));
+  center.add(...parts(true));
   const cube = new Mesh(new RoundedBoxGeometry(.49,.49,.49,5,.095),finish(false));
   const chip = new Mesh(new RoundedBoxGeometry(.36,.36,.36,5,.075),finish(true));
   const other = chip.clone();
@@ -110,12 +178,15 @@ export function mount(canvas: HTMLCanvasElement, section: HTMLElement) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const aim = new Vector2();
   const pointer = new Vector2();
+  const target = new Vector2();
+  const follow = new Vector2();
+  let hover = 0, proximity = 0;
   let frame = 0, last = 0, elapsed = 0;
   let visible = false;
 
 
   function draw(now: number) {
-    if (!reduced.matches && now-last < 31 && pointer.distanceToSquared(aim)<.00001) {
+    if (!reduced.matches && elapsed>1.3 && now-last < 31 && pointer.distanceToSquared(aim)<.00001) {
       frame = requestAnimationFrame(draw);
       return;
     }
@@ -124,6 +195,13 @@ export function mount(canvas: HTMLCanvasElement, section: HTMLElement) {
     elapsed += dt;
     pointer.lerp(aim,1-Math.exp(-6*dt));
     const t = reduced.matches ? 0 : elapsed;
+    const time = reduced.matches ? 2 : t;
+    assemble(left,0,time);
+    assemble(center,1,time);
+    assemble(right,2,time);
+    const response = 1-Math.exp(-11*dt);
+    follow.lerp(target,response);
+    hover += (proximity-hover)*response;
     const drift = Math.sin(t*1.35);
     const orbit = t*1.1;
     group.rotation.set(.14+.24*pointer.y,-.11+.28*pointer.x,0);
@@ -132,8 +210,12 @@ export function mount(canvas: HTMLCanvasElement, section: HTMLElement) {
     left.rotation.set(.07,-.19,.085+.045*drift);
     right.rotation.set(.04,.32,-.085+.045*drift);
     center.rotation.set(0,.15*Math.sin(orbit),-.06*drift);
-    cube.position.set(.03,.13*drift,.96*Math.cos(orbit));
-    cube.rotation.set(.45+.3*drift,orbit,.42);
+    const arrival = Math.min(1,Math.max(0,(time-.45)/.62));
+    const lift = hover*hover*(3-2*hover);
+    cube.scale.setScalar((1-(1-arrival)**3)*(1+.26*lift));
+    cube.position.set(.03+.32*follow.x*lift,.13*drift-.42*follow.y*lift,
+      .72+.56*lift+.12*Math.cos(orbit));
+    cube.rotation.set(.45+.3*drift+follow.y*.85,orbit+follow.x*1.25,.42+.45*lift);
     chip.position.set(-4.06,1.08+.16*drift,.42);
     chip.rotation.set(.38,orbit,.52);
     other.position.set(4.03,-1.16+.13*drift,-.25);
@@ -146,7 +228,7 @@ export function mount(canvas: HTMLCanvasElement, section: HTMLElement) {
     cancelAnimationFrame(frame);
     last = 0;
     if (!visible || document.hidden || gl?.isContextLost()) return;
-    if (reduced.matches) { reset(); pointer.set(0, 0); }
+    if (reduced.matches) { reset(); pointer.set(0, 0); follow.set(0,0); hover=0; }
     frame = requestAnimationFrame(draw);
   }
   function resize() {
@@ -158,9 +240,14 @@ export function mount(canvas: HTMLCanvasElement, section: HTMLElement) {
   function move(event: PointerEvent) {
     if (event.pointerType === "touch" || reduced.matches || !visible) return;
     const rect = section.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect();
+    const x = (event.clientX-box.left-box.width/2)/box.height;
+    const y = (event.clientY-box.top-box.height/2)/box.height;
+    proximity = Math.max(0,1-Math.hypot(x,y)*1.45);
+    target.set(Math.tanh(x*6),Math.tanh(y*6));
     aim.set((event.clientX-rect.left)/rect.width-.5, (event.clientY-rect.top)/rect.height-.5);
   }
-  function reset() { aim.set(0,0); }
+  function reset() { aim.set(0,0); target.set(0,0); proximity=0; }
   function lost() { delete canvas.dataset.rendered; cancelAnimationFrame(frame); }
   const viewport = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .35;

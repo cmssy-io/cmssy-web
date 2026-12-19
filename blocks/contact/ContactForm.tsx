@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { CmssyFormDefinition } from "@cmssy/react";
 import { isFormFieldRequired, visibleFormFields } from "@cmssy/react";
 import { ChevronDown, Send } from "lucide-react";
+import { reportMessage } from "@/lib/broken-link";
 import { submitContact } from "./actions";
 import type { ContactState } from "./types";
 import { SuccessMessage } from "./SuccessMessage";
@@ -59,6 +60,16 @@ export function ContactForm({
   successHeading,
   submitLoadingText,
 }: ContactFormProps) {
+  const message = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const field = message.current;
+    if (!field) return;
+    const draft = reportMessage(window.location.hash, window.location.origin);
+    if (!draft || field.value || (field.maxLength > 0 && draft.length > field.maxLength)) return;
+    field.value = draft;
+    field.scrollIntoView({ block: "center" });
+  }, []);
+
   const [state, formAction, isPending] = useActionState(
     submitContact.bind(null, formId),
     INITIAL_STATE,
@@ -176,6 +187,7 @@ export function ContactForm({
 
             {isTextarea ? (
               <textarea
+                ref={field.name === "message" ? message : undefined}
                 id={field.name}
                 name={field.name}
                 required={isRequired}

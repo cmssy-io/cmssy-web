@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { reportHref } from "@/lib/broken-link";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, LifeBuoy, Store } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { BlockProps } from "@cmssy/react";
@@ -27,6 +29,9 @@ function Numerals() {
 }
 
 export default function NotFound({content:c, context}: BlockProps<typeof notFoundProps>) {
+  const pathname = usePathname();
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   return <section className={css.page}>
     <div className="container">
       {c.heading && <div className={css.art}>
@@ -42,7 +47,7 @@ export default function NotFound({content:c, context}: BlockProps<typeof notFoun
             {c.primaryButtonText}<ArrowUpRight size={19}/>
           </CmssyLink>}
         {c.secondaryButtonText && c.secondaryButtonUrl &&
-          <CmssyLink href={c.secondaryButtonUrl}>
+          <CmssyLink href={ready && pathname ? reportHref(c.secondaryButtonUrl, pathname) : c.secondaryButtonUrl}>
             {c.secondaryButtonText}<ArrowRight size={17}/>
           </CmssyLink>}
       </div>
