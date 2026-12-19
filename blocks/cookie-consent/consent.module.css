@@ -1,0 +1,86 @@
+.panel {
+  --link: #006a9f;
+  --line: color-mix(in srgb, var(--foreground) 15%, transparent);
+  max-width: 26rem;
+  padding: 1.1rem 1.3rem 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  color: var(--card-foreground);
+  box-shadow: 0 16px 54px -12px #06183838, 0 3px 8px #0618380a;
+  overflow-wrap: anywhere;
+}
+:global(html[data-theme="dark"]) .panel {
+  --link: var(--elektryk-300);
+  box-shadow: 0 16px 54px -12px #0009;
+}
+.floating {
+  position: fixed;
+  z-index: 90;
+  --gap: clamp(.625rem, 2vw, 1.5rem);
+  right: max(var(--gap), env(safe-area-inset-right));
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
+  left: max(var(--gap), env(safe-area-inset-left));
+  margin-left: auto;
+  max-height: calc(100dvh - 2 * var(--gap) - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.preview {margin: 1.5rem auto}
+.heading, .policy, .actions button {display:flex;align-items:center}
+.heading {gap:.65rem;flex-wrap:wrap}
+.mark {width:2.55rem;transform:rotate(-8deg)}
+.heading h2 {font:700 1.25rem/1.15 var(--font-heading);letter-spacing:-.04em}
+.policy {
+  margin-left:auto;
+  color:var(--link);
+  gap:.15rem;
+  font-size:.84rem;
+  font-weight:550;
+  min-height:2.5rem;
+}
+.policy:hover {text-decoration:underline;text-underline-offset:.2em}
+.panel p {
+  margin:.72rem 0 1.05rem;
+  color:color-mix(in srgb,var(--card-foreground) 78%,var(--card));
+  font-size:.9375rem;
+  line-height:1.5;
+}
+.actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem}
+.actions button {
+  justify-content:center;
+  gap:.35rem;
+  cursor:pointer;
+  min-height:2.85rem;
+  padding:.45rem;
+  font-size:.9375rem;
+  font-weight:600;
+  background:var(--secondary);
+  border:1px solid var(--line);
+  border-radius:.72rem;
+}
+.actions button:is(:hover,[aria-pressed=true]) {
+  color:var(--link);
+  border-color:currentColor;
+  background:color-mix(in srgb,var(--elektryk-500) 9%,var(--card));
+}
+.panel:focus-visible,.panel :focus-visible {outline:2px solid var(--link);outline-offset:2px}
+@media (max-width: 440px) {
+  .panel {padding:.85rem 1rem 1rem}
+  .heading {gap:.4rem}
+  .heading h2 {font-size:1.1rem}
+  .mark {width:2rem}
+  .policy {font-size:.8rem}
+  .panel p {font-size:.875rem;margin:.45rem 0 .85rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .mark {transition:transform .35s ease}
+  .panel:hover .mark {transform:rotate(5deg)}
+  .crumbs {animation:scatter .72s ease-out}
+  .actions button {transition:background-color .16s,border-color .16s,color .16s}
+}
+@keyframes scatter {
+  0% {transform:translate(-9px,9px);opacity:0}
+  55% {transform:translate(2px,-3px)}
+}
+@media print {.panel {display:none}}

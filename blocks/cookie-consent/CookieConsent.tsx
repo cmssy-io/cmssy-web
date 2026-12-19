@@ -1,13 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { BlockProps } from "@cmssy/react";
 import { CmssyLink } from "@/components/cmssy-locale";
 import { setConsent, useConsent } from "@/components/consent";
-import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Check } from "lucide-react";
+import css from "./consent.module.css";
 import { OPEN_CONSENT_HASH, type ConsentChoice } from "@/lib/consent";
 import { cn } from "@/lib/utils";
 import type { cookieConsentProps } from "./block";
+
+function CookieMark() {
+  const id = useId();
+  const shape = "M33 5a25 25 0 1 0 22 24q-9 2-11-8-12-2-11-16Z";
+  return (
+    <svg aria-hidden="true" className={css.mark} viewBox="0 0 62 62">
+      <defs>
+        <linearGradient id={id} x2=".35" y2="1">
+          <stop stopColor="#83e8ff"/>
+          <stop offset=".44" stopColor="#18baf8"/>
+          <stop offset="1" stopColor="#0876cf"/>
+        </linearGradient>
+      </defs>
+      <path d={shape} transform="translate(-2 4)" fill="#075497"/>
+      <path d={shape} fill={`url(#${id})`} stroke="#ffffff55"/>
+      <g fill="#08457f">
+        <circle cx="21" cy="18" r="3.5"/>
+        <circle cx="32" cy="31" r="4"/>
+        <circle cx="16" cy="35" r="2.6"/>
+        <circle cx="27" cy="45" r="2.4"/>
+        <circle cx="43" cy="39" r="3"/>
+      </g>
+      <g className={css.crumbs}>
+        <rect x="41" y="6" width="8" height="8" rx="2" fill="#00a8f0" transform="rotate(18 45 10)"/>
+        <rect x="53" y="17" width="5" height="5" rx="1" fill="#35b4ef" transform="rotate(-16 55 19)"/>
+      </g>
+    </svg>
+  );
+}
 
 export default function CookieConsent({
   content,
@@ -17,18 +47,27 @@ export default function CookieConsent({
     content;
   const consent = useConsent();
   const [reopened, setReopened] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLAnchorElement | null>(null);
   const inEditor = Boolean(context?.isPreview);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
-      if (!event.target.closest(`a[href$="${OPEN_CONSENT_HASH}"]`)) return;
+      const link = event.target.closest<HTMLAnchorElement>(`a[href$="${OPEN_CONSENT_HASH}"]`);
+      if (!link || inEditor) return;
+      trigger.current = link;
+      panel.current?.focus({ preventScroll: true });
       event.preventDefault();
       setReopened(true);
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [inEditor]);
+
+  useEffect(() => {
+    if (reopened) panel.current?.focus({ preventScroll: true });
+  }, [reopened]);
 
   // "pending" is the server render and hydration: the banner is in the HTML
   // for everyone, so it paints with the page rather than after the JS loads
@@ -39,56 +78,56 @@ export default function CookieConsent({
     inEditor || reopened || consent === "unset" || consent === "pending";
   if (!open || !body || !acceptLabel || !rejectLabel) return null;
 
+  function dismiss() {
+    setReopened(false);
+    trigger.current?.focus({ preventScroll: true });
+    trigger.current = null;
+  }
+
   function choose(choice: ConsentChoice) {
     if (inEditor) return;
     setConsent(choice);
-    setReopened(false);
+    dismiss();
   }
 
+  const saved = consent === "granted" || consent === "denied";
   return (
     <section
+      ref={panel}
       role="region"
+      tabIndex={-1}
       aria-label={title || acceptLabel}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && reopened && saved) dismiss();
+      }}
       className={cn(
         auto && "cookie-consent--auto",
-        "z-[90] rounded-lg border border-white/10 bg-ink-deep p-5 text-paper shadow-lg",
-        inEditor
-          ? "relative mx-auto my-6 max-w-md"
-          : "fixed inset-x-4 bottom-4 sm:left-auto sm:max-w-md",
+        css.panel,
+        inEditor ? css.preview : css.floating,
       )}
     >
-      {title ? (
-        <h2 className="mb-2 font-heading text-base font-semibold">{title}</h2>
-      ) : null}
-      <p className="text-sm leading-relaxed text-paper/70">
-        {body}
-        {policyLabel && policyUrl ? (
-          <>
-            {" "}
-            <CmssyLink
-              href={policyUrl}
-              className="text-elektryk underline-offset-4 hover:underline"
-            >
-              {policyLabel}
-            </CmssyLink>
-          </>
-        ) : null}
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Button
-          type="button"
-          className="bg-paper text-ink hover:bg-paper/90"
-          onClick={() => choose("denied")}
-        >
-          {rejectLabel}
-        </Button>
-        <Button
-          type="button"
-          className="bg-paper text-ink hover:bg-paper/90"
-          onClick={() => choose("granted")}
-        >
-          {acceptLabel}
-        </Button>
+      <div className={css.heading}>
+        <CookieMark />
+        {title && <h2>{title}</h2>}
+        {policyLabel && policyUrl && (
+          <CmssyLink href={policyUrl} className={css.policy}>
+            {policyLabel}<ArrowUpRight size={16} aria-hidden="true" />
+          </CmssyLink>
+        )}
+      </div>
+      <p>{body}</p>
+      <div className={css.actions}>
+        {(["denied", "granted"] as const).map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            aria-pressed={saved && !inEditor ? consent === choice : undefined}
+            onClick={() => choose(choice)}
+          >
+            {!inEditor && consent === choice && <Check size={16} aria-hidden="true" />}
+            {choice === "denied" ? rejectLabel : acceptLabel}
+          </button>
+        ))}
       </div>
     </section>
   );
