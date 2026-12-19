@@ -8,7 +8,6 @@ export const codeTabsProps = {
   }),
   heading: fields.text({
     label: "Heading",
-    defaultValue: "Real tool. Decide in ten seconds.",
     required: true,
   }),
   description: fields.textarea({
@@ -17,13 +16,22 @@ export const codeTabsProps = {
   equalHeight: fields.boolean({
     label: "Equal Height Tabs",
   }),
+  copyLabel: fields.text({ label: "Copy", localized: true }),
+  copiedLabel: fields.text({ label: "Copied", localized: true }),
+  manualLabel: fields.text({ label: "Manual copy hint", localized: true }),
+  replayLabel: fields.text({ label: "Replay animation", localized: true }),
   tabs: fields.repeater({
     label: "Tabs",
     itemSchema: {
       label: fields.text({ label: "Tab Label", required: true }),
+      logo: fields.media({ label: "Tab icon" }),
+      view: fields.select({ label: "Output view", options: ["code", "page", "json", "agent"] }),
+      address: fields.text({ label: "Preview address", showWhen: { field: "view", equals: "page" } }),
+      button: fields.text({ label: "Preview button", showWhen: { field: "view", equals: "page" } }),
+      operation: fields.text({ label: "Tool call", showWhen: { field: "view", equals: "agent" } }),
       comment: fields.text({
-        label: "Leading Comment",
-        placeholder: "// app/page.tsx - you own this file",
+        label: "File name or context",
+        placeholder: "app/page.tsx",
       }),
       code: fields.textarea({ label: "Code", required: true }),
       resultLabel: fields.text({

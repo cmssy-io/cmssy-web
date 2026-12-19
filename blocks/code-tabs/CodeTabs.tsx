@@ -1,174 +1,137 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { useId, useState } from "react";
+import { ArrowRight, Check, Copy, FileCode2, RotateCcw, Terminal } from "lucide-react";
+import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
-import { CodeSnippet } from "@/components/code-snippet";
+import { highlightCode } from "@/components/code-snippet";
 import { Container } from "@/components/container";
 import { FigEyebrow } from "@/components/fig-eyebrow";
-import { SETTLE } from "@/components/motion/presets";
-import { Reveal } from "@/components/motion/reveal";
-import { ScrollHint } from "@/components/scroll-hint";
 import type { codeTabsProps } from "./block";
+import css from "./studio.module.css";
 
-export default function CodeTabs({
-  content,
-  context,
-}: BlockProps<typeof codeTabsProps>) {
-  const {
-    fig = "",
-    eyebrow = "",
-    heading = "",
-    description = "",
-    equalHeight = true,
-    tabs = [],
-  } = content;
-  const [active, setActive] = useState(0);
-  const reduced = useReducedMotion();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number>();
+type Props = BlockProps<typeof codeTabsProps>;
+type Tab = NonNullable<Props["content"]["tabs"]>[number];
 
-  useEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() =>
-      setHeight(el.getBoundingClientRect().height),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+function Output({ tab }: { tab: Tab }) {
+  if (tab.view === "page") return (
+    <div className={css.browser}>
+      <div className={css.address}><i />{tab.address}</div>
+      <div className={css.canvas}>
+        <strong>{tab.result?.replace(/(\w)-(?=\w)/g, "$1\u2011")}</strong>
+        {tab.button && <span>{tab.button}</span>}
+        <div aria-hidden="true" className={css.model}><i/><i/><i/></div>
+      </div>
+    </div>
+  );
+  if (tab.view === "agent") return (
+    <div className={css.reply}>
+      {tab.operation && <code><Check size={16}/> {tab.operation}</code>}
+      <pre>{tab.result}</pre>
+    </div>
+  );
+  return <pre className={css.json}>{highlightCode(tab.result ?? "")}</pre>;
+}
 
-  if (tabs.length === 0) {
-    return (
-      <Container className="py-6">
-        <div data-block="code-tabs-empty" />
-      </Container>
-    );
+function Example({ tab, content }: { tab: Tab; content: Props["content"] }) {
+  const [run, setRun] = useState(0);
+  const [status, setStatus] = useState<"copied" | "manual">();
+  const agent = tab.view === "agent";
+  const Icon = agent ? Terminal : FileCode2;
+  const CopyIcon = status === "copied" ? Check : Copy;
+  const label = status === "copied" ? content.copiedLabel :
+    status === "manual" ? content.manualLabel : content.copyLabel;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(tab.code);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
   }
 
-  const activeIndex = Math.min(active, tabs.length - 1);
-
-  const resultFor = (i: number) => {
-    const tab = tabs[i];
-    const body = tab.result;
-    if (!body) return null;
-    return { label: tab.resultLabel, body };
-  };
-
-  const renderTab = (t: (typeof tabs)[number], i: number) => {
-    const code = t.comment ? `${t.comment}\n${t.code}` : t.code;
-    const showCaret = t.label?.toUpperCase().includes("MCP");
-    const result = resultFor(i);
-    return (
-      <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] @3xl:gap-8">
-        <ScrollHint className="-mx-1 px-1">
-          <CodeSnippet code={code} caret={showCaret} />
-        </ScrollHint>
-        {result ? (
-          <div className="border-t border-white/8 pt-5 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-8">
-            <div className="flex items-center gap-2 font-mono text-label tracking-[0.14em] text-paper/50 uppercase">
-              <span className="inline-block size-1.5 rounded-[2px] bg-elektryk" />
-              {result.label}
-            </div>
-            <ScrollHint className="mt-3">
-              <CodeSnippet
-                code={result.body}
-                className="text-caption leading-[1.65] opacity-80"
-              />
-            </ScrollHint>
-          </div>
-        ) : null}
+  return (
+    <>
+      <div className={css.source}>
+        <div className={css.bar}>
+          <Icon size={16} aria-hidden="true" />
+          <span>{tab.comment}</span>
+          {content.copyLabel && (
+            <button type="button" onClick={copy} onBlur={() => setStatus(undefined)} aria-live="polite">
+              <CopyIcon size={15} aria-hidden="true"/>{label || content.copyLabel}
+            </button>
+          )}
+        </div>
+        {agent ? <p className={css.prompt}>{tab.code}</p> :
+          <pre className={css.code}><code>{(tab.code ?? "").split("\n").map((line,i) => (
+            <span className={css.line} key={i}><span aria-hidden="true" className={css.number}>{i + 1}</span>{highlightCode(line)}{"\n"}</span>
+          ))}</code></pre>}
       </div>
-    );
-  };
+      {tab.result && (
+        <div className={css.output}>
+          <div className={css.bar}>
+            <i aria-hidden="true"/><span>{tab.resultLabel}</span>
+            {content.replayLabel && <button className={css.replay} type="button" aria-label={content.replayLabel}
+              title={content.replayLabel} onClick={() => setRun(n => n + 1)}><RotateCcw size={16}/></button>}
+          </div>
+          <div key={run} className={css.stage}>
+            <div className={css.signal} aria-hidden="true"><ArrowRight size={17}/></div>
+            <Output tab={tab}/>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function CodeTabs({ content, context }: Props) {
+  const { fig = "", eyebrow = "", heading = "", description, tabs = [], equalHeight = true } = content;
+  const [active, setActive] = useState(0);
+  const id = useId();
+  if (!tabs.length) return <Container className="py-6"><div data-block="code-tabs-empty"/></Container>;
+  const current = Math.min(active, tabs.length - 1);
 
   return (
     <section id="code" className="bg-background py-section">
       <Container>
-        <div className="max-w-3xl">
-          <Reveal>
-            <FigEyebrow fig={fig} label={eyebrow} />
-          </Reveal>
-          <Reveal index={1}>
-            <BlockHeading
-              block="code-tabs"
-              content={content}
-              context={context}
-              className="mt-4 font-heading text-h2 font-bold text-foreground text-balance"
-            >
-              {heading}
-            </BlockHeading>
-          </Reveal>
-          {description ? (
-            <Reveal index={2}>
-              <p className="mt-3 max-w-lg text-lead text-muted-foreground">
-                {description}
-              </p>
-            </Reveal>
-          ) : null}
+        <FigEyebrow fig={fig} label={eyebrow}/>
+        <div className={css.intro}>
+          <BlockHeading block="code-tabs" content={content} context={context}
+            className="font-heading text-h2 font-bold text-foreground text-balance">{heading}</BlockHeading>
+          {description && <p className="text-lead text-muted-foreground">{description}</p>}
         </div>
-
-        <Reveal>
-          <div className="@container mt-9 overflow-hidden rounded-[14px] bg-ink shadow-[0_30px_60px_-30px_rgba(16,20,28,.4)]">
-            <div
-              role="tablist"
-              aria-label={heading || "Code examples"}
-              className="flex gap-1 overflow-x-auto border-b border-white/8 px-3 pt-3"
-            >
-              {tabs.map((t, i) => (
-                <button
-                  key={t.label}
-                  type="button"
-                  role="tab"
-                  id={`code-tab-${i}`}
-                  aria-controls="code-tabpanel"
-                  aria-selected={i === activeIndex}
-                  tabIndex={i === activeIndex ? 0 : -1}
-                  onKeyDown={(e) => {
-                    const d =
-                      e.key === "ArrowRight"
-                        ? 1
-                        : e.key === "ArrowLeft"
-                          ? -1
-                          : 0;
-                    if (!d) return;
-                    e.preventDefault();
-                    const next = (activeIndex + d + tabs.length) % tabs.length;
-                    setActive(next);
-                    document.getElementById(`code-tab-${next}`)?.focus();
-                  }}
-                  onClick={() => setActive(i)}
-                  className={`shrink-0 rounded-t-md px-4 py-2.5 font-mono text-small transition-colors ${
-                    i === activeIndex
-                      ? "border-b-2 border-elektryk bg-card/6 text-paper"
-                      : "border-b-2 border-transparent text-paper/50 hover:text-paper/80"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <m.div
-              className="overflow-hidden"
-              animate={
-                equalHeight && height !== undefined ? { height } : undefined
-              }
-              initial={false}
-              transition={reduced ? { duration: 0 } : SETTLE}
-            >
-              <div
-                ref={panelRef}
-                id="code-tabpanel"
-                role="tabpanel"
-                aria-labelledby={`code-tab-${activeIndex}`}
-                className="px-6 py-[22px]"
-              >
-                {renderTab(tabs[activeIndex], activeIndex)}
-              </div>
-            </m.div>
+        <div className={css.studio}>
+          <div className={css.tabs} role="tablist" aria-label={heading}>
+            {tabs.map((tab,i) => {
+              const logo = mediaUrl(tab.logo);
+              return <button key={i} type="button" role="tab" id={id+i}
+                aria-selected={current === i} aria-controls={id+"panel"+i} tabIndex={current === i ? 0 : -1}
+                onClick={() => setActive(i)}
+                onKeyDown={e => {
+                  const next = { ArrowRight: (i+1)%tabs.length, ArrowLeft: (i+tabs.length-1)%tabs.length,
+                    Home: 0, End: tabs.length-1 }[e.key];
+                  if (next === undefined) return;
+                  e.preventDefault();
+                  setActive(next);
+                  document.getElementById(id+next)?.focus();
+                }}>
+                {logo && <img src={logo} alt="" width={18} height={18}/>}
+                {tab.label}
+              </button>;
+            })}
           </div>
-        </Reveal>
+          <div className={css.panels}>
+            {tabs.map((tab,i) => (
+              <div role="tabpanel" key={i} className={css.panel} id={id+"panel"+i}
+                aria-labelledby={id+i} aria-hidden={i !== current} inert={i !== current}
+                hidden={i !== current && !equalHeight} data-result={!!tab.result}>
+                <Example key={String(i === current)} tab={tab} content={content}/>
+              </div>
+            ))}
+          </div>
+        </div>
       </Container>
     </section>
   );
