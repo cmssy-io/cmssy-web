@@ -23,6 +23,7 @@ import { docsTabsBlock } from "@/blocks/docs-tabs/block";
 import { docsToolCatalogueBlock } from "@/blocks/docs-tool-catalogue/block";
 import { faqBlock } from "@/blocks/faq/block";
 import { helpBlock } from "@/blocks/help/block";
+import { securityBlock } from "@/blocks/security/block";
 import { featuresBlock } from "@/blocks/features/block";
 import { footerBlock } from "@/blocks/footer/block";
 import { headerBlock } from "@/blocks/header/block";
@@ -63,6 +64,7 @@ export const blocks = [
   faqBlock,
   featuresBlock,
   helpBlock,
+  securityBlock,
   footerBlock,
   headerBlock,
   heroBlock,

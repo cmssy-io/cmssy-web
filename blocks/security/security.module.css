@@ -1,0 +1,86 @@
+.security {overflow-wrap:anywhere;--blue:var(--elektryk-700);--line:var(--border);--soft:var(--muted-foreground)}
+.security a:focus-visible {outline:2px solid var(--blue);outline-offset:4px}
+.hero {overflow:hidden;position:relative;background:radial-gradient(ellipse 42% 73% at 76% 54%,color-mix(in srgb,var(--elektryk-500) 15%,transparent),transparent)}
+.hero::before {content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--blue) 1px,transparent 1.15px) center/22px 22px;mask-image:radial-gradient(ellipse 36% 63% at 77% 49%,black,transparent);opacity:.32}
+.intro {position:relative;display:grid;grid-template-columns:1.16fr 1fr;align-items:center;padding-block:clamp(3rem,5vw,6rem)}
+.badge,.nav h2,.articles h2 span,.nav small {font:500 .84rem/1.5 var(--font-mono);color:var(--blue)}
+.badge {display:flex;align-items:center;gap:.7rem}
+.badge::before {content:"";height:.55rem;width:.55rem;border-radius:2px;background:var(--elektryk-500)}
+.heading {font:600 clamp(3rem,5.7vw,5.45rem)/1.02 var(--font-heading);letter-spacing:-.06em;max-width:14ch;text-wrap:balance;margin:1.3rem 0}
+.intro p {font-size:clamp(1.05rem,1.5vw,1.28rem);line-height:1.55;max-width:46ch;color:var(--soft)}
+.security .status,.contact a,.articles a {display:inline-flex;align-items:center;gap:.7rem;font-weight:550}
+.security .status,.contact a {margin-top:1.8rem;border-radius:.65rem;background:var(--elektryk-500);color:var(--ink);padding:.84rem 1.22rem}
+.status svg:last-child,.contact svg {margin-left:.5rem}
+.art {position:relative;aspect-ratio:5/4;width:100%;pointer-events:none}
+.art::before,.art::after {content:"";position:absolute;inset:4% 13%;border:1px solid color-mix(in srgb,var(--blue) 15%,transparent);border-radius:50%}
+.art::after {inset:-9% 3%;opacity:.55}
+.art canvas {width:100%;height:100%;position:absolute;inset:0;z-index:1}
+.art svg {width:60%;height:75%;position:absolute;inset:12% 20%;color:var(--blue)}
+.art canvas[data-rendered] + svg {display:none}
+.metrics {border-block:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-block:2rem}
+.metrics a {position:relative;padding-inline:clamp(1rem,2.4vw,2.7rem);border-left:1px solid var(--line)}
+.metrics a:first-child {padding-left:0;border:0}
+.metrics strong {display:block;font:600 clamp(1.7rem,2.7vw,2.8rem)/1.15 var(--font-heading);letter-spacing:-.045em;margin-bottom:.4rem}
+.metrics span {font-size:.94rem;color:var(--soft)}
+.metrics svg {position:absolute;right:9%;top:.5rem;color:var(--blue)}
+.metrics a:hover strong,.related a:hover,.nav a:hover,.nav a[aria-current] {color:var(--blue)}
+.layout {display:grid;grid-template-columns:clamp(15rem,25vw,19rem) minmax(0,49rem);justify-content:space-between;gap:6%;margin-block:clamp(3rem,6vw,6rem);align-items:start}
+.nav {position:sticky;top:6.5rem;display:grid}
+.nav h2 {margin-bottom:1.1rem}
+.nav small {margin-top:1.5rem;color:var(--soft);font-size:.75rem}
+.nav a {padding:.63rem 1rem;border-left:2px solid var(--line);color:var(--soft);font-weight:500;line-height:1.4}
+.nav a[aria-current] {border-left-color:var(--blue);background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 8%,transparent),transparent)}
+.articles article {scroll-margin-top:6.5rem}
+.articles article+article {margin-top:2.6rem;padding-top:2.6rem;border-top:1px solid var(--line)}
+.articles h2,.contact h2 {font:600 clamp(1.65rem,2.6vw,2.4rem)/1.18 var(--font-heading);letter-spacing:-.04em;text-wrap:balance}
+.articles h2 {display:flex;align-items:baseline;gap:1rem;margin-bottom:1.2rem}
+.articles h2 span {letter-spacing:0;white-space:nowrap;flex:none}
+.articles p,.articles dd {font-size:1.075rem;line-height:1.72;color:color-mix(in srgb,var(--foreground) 83%,var(--background))}
+.articles p+p {margin-top:.95rem}
+.articles a {margin-top:1.2rem;color:var(--blue)}
+.articles a:hover {text-decoration:underline;text-underline-offset:.25rem}
+.articles dl {padding:1.5rem;background:color-mix(in srgb,var(--blue) 5%,var(--background));border-radius:1rem;margin-bottom:1.4rem}
+.articles dl div {display:grid;grid-template-columns:9rem 1fr;gap:1rem;position:relative;padding-left:1.5rem}
+.articles dl div:not(:last-child) {padding-bottom:1.35rem}
+.articles dl div:not(:last-child)::after {content:"";position:absolute;left:4px;top:.95rem;bottom:-.9rem;border-left:1px solid color-mix(in srgb,var(--blue) 37%,transparent)}
+.articles dt {font-weight:600;line-height:1.8}
+.articles dt::before {content:"";position:absolute;left:0;top:.6rem;width:9px;height:9px;background:var(--blue);border-radius:50%}
+.articles dd {font-size:1rem}
+.contact,.related {display:flex;align-items:center;flex-wrap:wrap;gap:1.4rem}
+.contact {justify-content:space-between;padding:clamp(1.5rem,4vw,4rem);background:linear-gradient(115deg,var(--card),color-mix(in srgb,var(--blue) 13%,var(--card)));border:1px solid var(--line);border-radius:1.25rem}
+.contact a {margin:0}
+.related {padding-block:2rem 4rem;font-size:.95rem}
+.related span {color:var(--soft);margin-right:auto}
+@media(prefers-reduced-motion:no-preference){
+ .security a svg {transition:transform .22s}
+ .security a:hover svg:last-child {transform:translate(2px,-2px)}
+ .metrics a:hover svg:last-child {transform:translateY(4px)}
+}
+@media(max-width:980px){
+ .metrics svg {display:none}
+ .metrics a {padding-inline:1rem}
+ .layout {display:block}
+ .nav {position:static;grid-template-columns:1fr 1fr;margin-bottom:3rem}
+ .nav h2,.nav small {grid-column:1/-1}
+ .nav a[aria-current] {background:none;border-left-color:var(--line);color:var(--soft)}
+}
+@media(max-width:700px){
+ .intro {display:block;padding-block:2.25rem}
+ .heading {font-size:clamp(2rem,7.8vw,3.2rem);max-width:65%;margin:1rem 0 1.35rem;text-wrap:initial}
+ .art {position:absolute;width:min(37%,11rem);right:0;top:2.3rem}
+ .hero::before {mask-image:radial-gradient(ellipse 30% 40% at 82% 27%,black,transparent)}
+ .intro p {font-size:1rem}
+ .security .status {margin-top:1.2rem}
+ .metrics {grid-template-columns:1fr 1fr;gap:1.6rem 0;padding-block:1.6rem}
+ .metrics a:nth-child(odd) {border:0;padding-left:0}
+ .metrics a {padding-right:.4rem}
+ .metrics span {display:block;line-height:1.4;font-size:.84rem}
+ .nav {display:flex;flex-direction:column;margin-bottom:2.3rem}
+ .nav a {padding:.55rem .85rem}
+ .articles p {font-size:1rem}
+ .articles dl div {display:block}
+ .articles dl {padding:1rem}
+ .related {gap:1rem}
+ .related span {width:100%}
+}
+:global(html[data-theme="dark"]) .security {--blue:var(--elektryk-400)}
