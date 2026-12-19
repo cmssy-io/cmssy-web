@@ -35,6 +35,7 @@ export default function DocsCardGrid({
           <DocsCard
             key={index}
             href={card.url}
+            icon={card.icon}
             title={card.title}
             description={card.description}
             footer={footerForUrl(card.url)}

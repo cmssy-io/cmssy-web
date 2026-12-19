@@ -1,7 +1,7 @@
-.diagram {color:var(--primary);margin:-.25rem 0 .75rem;background:radial-gradient(circle,color-mix(in srgb,currentColor 22%,transparent) 1px,transparent 1.2px) center/14px 14px}
-.diagram>svg {width:100%;height:7.5rem;stroke-linejoin:round}
-.node {fill:var(--card);stroke:color-mix(in srgb,currentColor 50%,var(--border))}
-.accent {fill:color-mix(in srgb,var(--elektryk-500) 20%,var(--card))}
+.diagram {width:100%;border-radius:.65rem;color:var(--signal);margin:0 0 1.1rem;background:radial-gradient(circle,color-mix(in srgb,currentColor 19%,transparent) 1px,transparent 1.2px) center/14px 14px,var(--wash)}
+.diagram>svg {width:100%;height:8.5rem;padding:.7rem;stroke-linejoin:round}
+.node {fill:var(--face);stroke:color-mix(in srgb,currentColor 50%,var(--line))}
+.accent {fill:color-mix(in srgb,var(--elektryk-500) 20%,var(--face))}
 .flow {stroke-dasharray:4 4}
 .block {transform:translate(6px,-3px)}
 @media(prefers-reduced-motion:no-preference) {

@@ -1,8 +1,23 @@
-import { DocsDiagram } from "./docs-diagram";
-import { ArrowRight } from "lucide-react";
+import { diagrams, DocsDiagram } from "./docs-diagram";
+import {
+  ArrowUpRight, Bell, Blocks, BookOpen, Bot, Code, DatabaseZap, Download,
+  FileCode2, Files, FileText, Fingerprint, Gauge, GitBranch, History, Key, KeyRound,
+  LayoutGrid, Lightbulb, ListChecks, Mail, MessageSquare, Network, Palette,
+  Rocket, ScrollText, Settings, Shield, Sparkles, UserCheck, Users,
+} from "lucide-react";
+import { FigEyebrow } from "./fig-eyebrow";
+import css from "./docs-card.module.css";
+
 import { CmssyLink } from "./cmssy-locale";
 import { Container } from "./container";
 import type { HeadingTag } from "@/lib/page-title";
+
+const icons: Record<string, typeof BookOpen> = {
+  Bell, Blocks, BookOpen, Bot, Code, DatabaseZap, Download, FileCode2, Files,
+  FileText, Fingerprint, Gauge, GitBranch, History, Key, KeyRound, LayoutGrid,
+  Lightbulb, ListChecks, Mail, MessageSquare, Network, Palette, Rocket, ScrollText,
+  Settings, Shield, Sparkles, UserCheck, Users,
+};
 
 export type Band = "paper" | "muted" | "ink";
 
@@ -26,6 +41,8 @@ export function DocsCardBand({
   band = "paper",
   heading,
   headingAs: Heading = "h2",
+  fig,
+  eyebrow,
   description,
   children,
 }: {
@@ -39,13 +56,14 @@ export function DocsCardBand({
   children: React.ReactNode;
 }) {
   const dark = band === "ink";
-  const hasHeader = Boolean(heading || description);
+  const hasHeader = Boolean(heading || description || fig || eyebrow);
 
   return (
     <section className={BAND[band]}>
       <Container className="@container">
         {hasHeader && (
           <div className="mb-7 flex flex-col gap-2.5">
+            <FigEyebrow fig={fig ?? ""} label={eyebrow ?? ""} dark={dark} />
             {heading && (
               <Heading className="font-heading text-h3 font-semibold text-balance">
                 {heading}
@@ -70,46 +88,34 @@ export function DocsCardBand({
 
 export function DocsCard({
   href,
+  icon,
   title,
   description,
   dark,
   footer,
 }: {
   href: string;
+  icon?: string;
   title: string;
   description?: string;
   footer?: string;
   dark?: boolean;
 }) {
+  const name = icon?.trim() ?? "";
+  const Icon = Object.prototype.hasOwnProperty.call(icons, name) ? icons[name] : BookOpen;
+  const illustrated = diagrams.includes(name);
+
   return (
-    <CmssyLink
-      href={href}
-      className={`group docs-tile flex min-w-0 flex-col gap-1.5 rounded-2xl border p-[18px] pb-3.5 ${
-        dark
-          ? "border-paper/10 bg-ink-deep text-paper"
-          : "border-border bg-card text-foreground"
-      }`}
-    >
-      {!dark && <DocsDiagram href={href}/>}
-      <h3 className="font-heading text-lg font-semibold tracking-tight">{title}</h3>
-      {description && (
-        <p
-          className={`text-sm ${dark ? "text-paper/60" : "text-muted-foreground"}`}
-        >
-          {description}
-        </p>
+    <CmssyLink href={href} className={css.card} data-ink={dark} data-illustrated={illustrated}>
+      {illustrated ? (
+        <DocsDiagram name={name} />
+      ) : (
+        <div className={css.symbol} aria-hidden="true"><Icon size={22} strokeWidth={1.7}/></div>
       )}
-      <span className="mt-auto flex items-center justify-between gap-3 pt-3">
-        <span className="min-w-0 truncate font-mono text-xs opacity-70">{dark ? footer : null}</span>
-        <ArrowRight
-          aria-hidden="true"
-          className={`size-3.5 shrink-0 transition-[color,translate] duration-[160ms] motion-reduce:transition-none motion-safe:group-hover:translate-x-0.5 ${
-            dark
-              ? "text-paper/50 group-hover:text-elektryk-300"
-              : "text-muted-foreground group-hover:text-primary"
-          }`}
-        />
-      </span>
+      <ArrowUpRight className={css.arrow} size={19} aria-hidden="true"/>
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {dark && footer && <code>{footer}</code>}
     </CmssyLink>
   );
 }

@@ -1,0 +1,81 @@
+.card {
+  --signal: #006da4;
+  --face: var(--card);
+  --line: var(--border);
+  --text: var(--foreground);
+  --secondary-text: color-mix(in srgb,var(--text) 73%,var(--face));
+  --wash: color-mix(in srgb,var(--elektryk-500) 9%,var(--face));
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  min-width:0;
+  padding:1.35rem;
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:1rem;
+  background:var(--face);
+  overflow-wrap:anywhere;
+  isolation:isolate;
+}
+:global(html[data-theme="dark"]) .card,.card[data-ink=true] {--signal:var(--elektryk-300)}
+.card[data-ink=true] {
+  --face:var(--ink-deep);
+  --text:var(--paper);
+  --line:#ffffff26;
+  background:linear-gradient(125deg,#142130,transparent 58%),var(--face);
+}
+.card::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  z-index:-1;
+  background:radial-gradient(ellipse at top left,var(--wash),transparent 72%);
+  opacity:0;
+}
+.arrow {position:absolute;right:1.15rem;top:1.25rem;color:var(--secondary-text)}
+.symbol {
+  display:grid;
+  place-items:center;
+  width:2.55rem;
+  aspect-ratio:1;
+  margin-bottom:1.05rem;
+  border-radius:.72rem;
+  background:var(--wash);
+  color:var(--signal);
+  border:1px solid color-mix(in srgb,var(--signal) 15%,transparent);
+}
+.card h3 {font:650 1.16rem/1.26 var(--font-heading);letter-spacing:-.03em;text-wrap:pretty}
+.card p {font-size:.92rem;line-height:1.5;color:var(--secondary-text);margin-top:.45rem;text-wrap:pretty}
+.card code {
+  max-width:100%;
+  margin-top:auto;
+  padding-top:1.6rem;
+  color:var(--signal);
+  font:.8rem/1.4 var(--font-mono);
+}
+.card[data-illustrated=true] {padding: .6rem .6rem 1.25rem}
+.card[data-illustrated=true] :is(h3,p) {padding-inline:.65rem}
+.card[data-illustrated=true] .arrow {top:1rem;right:1rem;color:var(--signal)}
+.card:focus-visible {outline:3px solid var(--signal);outline-offset:2px}
+.card:is(:hover,:focus-visible) {border-color:color-mix(in srgb,var(--signal) 66%,var(--line))}
+.card:is(:hover,:focus-visible)::before {opacity:1}
+.card:is(:hover,:focus-visible) .arrow {color:var(--signal)}
+@media(prefers-reduced-motion:no-preference) {
+  .card {transition:border-color .2s,box-shadow .2s}
+  .card::before {transition:opacity .25s}
+  .symbol,.arrow {transition:transform .26s cubic-bezier(.2,.8,.2,1),color .2s}
+  .card:is(:hover,:focus-visible) .symbol {transform:translateY(-2px) rotate(-5deg)}
+  .card:is(:hover,:focus-visible) .arrow {transform:translate(2px,-2px)}
+  .card:is(:hover,:focus-visible) {box-shadow:0 10px 24px -16px #006da448}
+}
+@container(max-width:511px) {
+  .card[data-illustrated=false] {display:grid;grid-template-columns:2.4rem minmax(0,1fr) 1rem;column-gap:.8rem;align-content:start;padding:1rem}
+  .card[data-illustrated=false] .arrow {position:static;grid-column:3;grid-row:1;width:1rem}
+  .symbol {width:2.4rem;grid-row:1/4;margin:0}
+  .card h3 {font-size:1.07rem}
+  .card[data-illustrated=false] h3 {grid-column:2;grid-row:1}
+  .card[data-illustrated=false] :is(p,code) {grid-column:2/-1}
+  .card code {padding-top:.8rem}
+}

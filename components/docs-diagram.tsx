@@ -1,10 +1,10 @@
 import { Blocks, Braces, CodeXml, Database, Globe, PanelTop, Workflow } from "lucide-react";
 import css from "./docs-diagram.module.css";
 
-const paths = ["/docs/start/how-it-works", "/docs/start/first-block", "/docs/blocks/fields", "/docs/api/mcp"];
+export const diagrams = ["DiagramFlow", "DiagramBlock", "DiagramFields", "DiagramMCP"];
 
-export function DocsDiagram({ href }: { href: string }) {
-  const pattern = paths.indexOf(href);
+export function DocsDiagram({ name }: { name: string }) {
+  const pattern = diagrams.indexOf(name);
   if (pattern === -1) return null;
   return <div className={css.diagram} aria-hidden>
     <svg viewBox="0 0 240 110" fill="none" stroke="currentColor" strokeWidth="1.5">

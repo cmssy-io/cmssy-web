@@ -25,8 +25,8 @@ options: ["paper", "muted", "ink"],
     itemSchema: {
       icon: fields.text({
         label: "Icon Name",
-        placeholder: "e.g., Rocket, Code, Book",
-        helperText: "Kept for existing content; the current card design does not show icons.",
+        placeholder: "e.g., Rocket, Blocks, BookOpen",
+        helperText: "Use a supported Lucide icon or DiagramFlow, DiagramBlock, DiagramFields, DiagramMCP for an illustrated card.",
       }),
       title: fields.text({ label: "Title", required: true }),
       description: fields.textarea({ label: "Description" }),
