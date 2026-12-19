@@ -127,10 +127,17 @@
 }
 @media print {
  body:has(.legal) :is(header,footer,[role=region]),.nav,.copy,.art,.tools button,.tools a,.hero::after {display:none}
- .legal {--accent:black;--soft:#333;--reading:black;--tint:#eee;--border:#aaa}
+ html:has(.legal),body:has(.legal),.legal {color-scheme:light;background:white!important;color:black!important}
+ .legal {--background:white;--foreground:black;--accent:black!important;--soft:#333;--reading:black;--tint:#eee;--border:#aaa}
  .legal,.intro p,.prose,.summary p,.prose strong,.title span,.tools {color:black}
  .hero,.summary {background:none}
  .body {container-type:normal}
+ .prose table {table-layout:fixed;font-size:8.5pt;line-height:1.4}
+ .prose :is(td,th) {padding:5pt 4pt;overflow-wrap:break-word}
+ .prose th:first-child {width:25%}
+ .prose th:nth-child(3) {width:14%}
+ .prose th:nth-child(4):not(:last-child),.prose th:last-child {width:16%}
+ .prose td code {font-size:7.6pt;overflow-wrap:anywhere}
  .intro,.layout {display:block;padding:1rem 0}
  .title {font-size:24pt;max-width:none}
  .prose,.summary p {font-size:10pt;line-height:1.45}
