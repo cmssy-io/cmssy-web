@@ -1,0 +1,92 @@
+.band {
+  background: var(--ink);
+  color: #c3ccd6;
+  border-block: 1px solid #ffffff14;
+}
+.inner {
+  max-width: 90rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  padding: 1.25rem clamp(.75rem, 3vw, 2rem);
+}
+.window { min-width: 0; width: 100%; }
+.track ul {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.1rem 2rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.track ul[aria-hidden] {display: none}
+.track li {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font: 600 clamp(.95rem, 1.45vw, 1.15rem)/1.2 var(--font-heading);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.mark {
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  flex: none;
+  filter: brightness(0) invert(86%);
+}
+.inner button {
+  display: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.inner button::before {
+  content: "";
+  position: absolute;
+  inset: .28rem;
+  border-radius: inherit;
+  border: 1px solid #ffffff40;
+}
+.inner button:is(:hover, :focus-visible) {color: var(--elektryk-300)}
+.inner button:focus-visible {outline: 2px solid currentColor}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .inner[data-animated=true] {padding-block: .95rem}
+  .inner button {display: grid}
+  [data-animated=true] .window {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 7% 93%, transparent);
+  }
+  [data-animated=true] .track {
+    display: flex;
+    width: max-content;
+    min-width: 200%;
+    animation: drift linear infinite;
+  }
+  [data-animated=true] .track ul {
+    display: flex;
+    flex: 1 0 auto;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    gap: 0;
+  }
+  .inner[data-animated=true] li {
+    padding: .5rem clamp(1.25rem, 2.5vw, 2.3rem);
+    white-space: nowrap;
+    transition: color .2s;
+  }
+  .mark {transition: filter .2s, transform .3s ease}
+  [data-paused=true] .track {animation-play-state: paused}
+  @media (hover: hover) {
+    .window:hover .track {animation-play-state: paused}
+    .track li:hover {color: white}
+    .track li:hover .mark {filter: brightness(0) saturate(100%) invert(73%) sepia(80%) saturate(1200%) hue-rotate(165deg); transform: translateY(-2px)}
+  }
+}
+@keyframes drift {to {transform: translateX(-50%)}}

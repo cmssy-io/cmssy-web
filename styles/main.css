@@ -1974,21 +1974,6 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   }
 }
 
-.tech-ticker__track {
-  animation: tech-ticker-slide 40s linear infinite;
-}
-
-.tech-ticker:hover .tech-ticker__track,
-.tech-ticker:focus-visible .tech-ticker__track,
-.tech-ticker:focus-within .tech-ticker__track {
-  animation-play-state: paused;
-}
-
-.tech-ticker:focus-visible {
-  outline: 2px solid var(--color-elektryk);
-  outline-offset: -2px;
-}
-
 /* ------------------------------------------------------------------
    Keyframes
    ------------------------------------------------------------------ */
@@ -2036,12 +2021,6 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   50%,
   100% {
     opacity: 0;
-  }
-}
-
-@keyframes tech-ticker-slide {
-  to {
-    transform: translateX(-50%);
   }
 }
 
@@ -2178,8 +2157,7 @@ html[data-theme="dark"] .cb-copy[data-copied] {
   [style*="hero-blink"],
   .hero-scene *,
   .hero-scene *::before,
-  .hero-scene *::after,
-  .tech-ticker__track {
+  .hero-scene *::after {
     animation: none !important;
   }
 
