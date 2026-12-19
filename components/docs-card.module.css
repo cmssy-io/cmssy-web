@@ -46,7 +46,7 @@
   color:var(--signal);
   border:1px solid color-mix(in srgb,var(--signal) 15%,transparent);
 }
-.card h3 {font:650 1.16rem/1.26 var(--font-heading);letter-spacing:-.03em;text-wrap:pretty}
+.card :is(h2,h3) {font:650 1.16rem/1.26 var(--font-heading);letter-spacing:-.03em;text-wrap:pretty}
 .card p {font-size:.92rem;line-height:1.5;color:var(--secondary-text);margin-top:.45rem;text-wrap:pretty}
 .card code {
   max-width:100%;
@@ -56,7 +56,7 @@
   font:.8rem/1.4 var(--font-mono);
 }
 .card[data-illustrated=true] {padding: .6rem .6rem 1.25rem}
-.card[data-illustrated=true] :is(h3,p) {padding-inline:.65rem}
+.card[data-illustrated=true] :is(h2,h3,p) {padding-inline:.65rem}
 .card[data-illustrated=true] .arrow {top:1rem;right:1rem;color:var(--signal)}
 .card:focus-visible {outline:3px solid var(--signal);outline-offset:2px}
 .card:is(:hover,:focus-visible) {border-color:color-mix(in srgb,var(--signal) 66%,var(--line))}
@@ -74,8 +74,8 @@
   .card[data-illustrated=false] {display:grid;grid-template-columns:2.4rem minmax(0,1fr) 1rem;column-gap:.8rem;align-content:start;padding:1rem}
   .card[data-illustrated=false] .arrow {position:static;grid-column:3;grid-row:1;width:1rem}
   .symbol {width:2.4rem;grid-row:1/4;margin:0}
-  .card h3 {font-size:1.07rem}
-  .card[data-illustrated=false] h3 {grid-column:2;grid-row:1}
+  .card :is(h2,h3) {font-size:1.07rem}
+  .card[data-illustrated=false] :is(h2,h3) {grid-column:2;grid-row:1}
   .card[data-illustrated=false] :is(p,code) {grid-column:2/-1}
   .card code {padding-top:.8rem}
 }

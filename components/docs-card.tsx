@@ -89,6 +89,7 @@ export function DocsCardBand({
 export function DocsCard({
   href,
   icon,
+  headingAs: Title = "h3",
   title,
   description,
   dark,
@@ -96,6 +97,7 @@ export function DocsCard({
 }: {
   href: string;
   icon?: string;
+  headingAs?: "h2" | "h3";
   title: string;
   description?: string;
   footer?: string;
@@ -113,9 +115,9 @@ export function DocsCard({
         <div className={css.symbol} aria-hidden="true"><Icon size={22} strokeWidth={1.7}/></div>
       )}
       <ArrowUpRight className={css.arrow} size={19} aria-hidden="true"/>
-      <h3>{title}</h3>
+      <Title>{title}</Title>
       {description && <p>{description}</p>}
-      {dark && footer && <code>{footer}</code>}
+      {dark && footer && <code aria-hidden={footer === title || undefined}>{footer}</code>}
     </CmssyLink>
   );
 }

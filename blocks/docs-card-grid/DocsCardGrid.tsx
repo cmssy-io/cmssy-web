@@ -37,6 +37,7 @@ export default function DocsCardGrid({
             href={card.url}
             icon={card.icon}
             title={card.title}
+            headingAs={heading ? "h3" : "h2"}
             description={card.description}
             footer={footerForUrl(card.url)}
             dark={band === "ink"}
