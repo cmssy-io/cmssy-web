@@ -2,6 +2,15 @@ import { defineBlock, fields } from "@cmssy/react";
 import Legal from "./Legal";
 
 export const legalProps = {
+  illustration: fields.select({ label: "Document illustration", options: ["privacy", "terms", "cookies"] }),
+  contentsLabel: fields.text({ label: "Table of contents" }),
+  searchLabel: fields.text({ label: "Search prompt" }),
+  clearLabel: fields.text({ label: "Clear search" }),
+  emptyLabel: fields.text({ label: "No matches" }),
+  copyLabel: fields.text({ label: "Copy section link" }),
+  copiedLabel: fields.text({ label: "Copy confirmation" }),
+  printLabel: fields.text({ label: "Print action" }),
+  settingsLabel: fields.text({ label: "Cookie settings action (optional)" }),
   badge: fields.text({ label: "Badge Text" }),
   heading: fields.text({ label: "Heading" }),
   headingHighlight: fields.text({
@@ -20,7 +29,7 @@ export const legalProps = {
     label: "Summary Content",
   }),
   sections: fields.repeater({
-    label: "Accordion Sections",
+    label: "Document sections",
     itemSchema: {
       title: fields.text({ label: "Section Title", required: true }),
       content: fields.richText({ label: "Section Content", required: true }),
