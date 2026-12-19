@@ -4,7 +4,7 @@ import NotFound from "./NotFound";
 export const notFoundProps = {
     heading: fields.text({
       label: "Heading",
-placeholder: "e.g., 404, Oops!, Lost?",
+      placeholder: "e.g., 404, Oops!, Lost?",
     }),
     title: fields.text({ label: "Title" }),
     description: fields.textarea({
@@ -21,6 +21,16 @@ placeholder: "e.g., 404, Oops!, Lost?",
     }),
     secondaryButtonUrl: fields.link({
       label: "Secondary Button URL",
+    }),
+    linksLabel: fields.text({ label: "Navigation label" }),
+    links: fields.repeater({
+      label: "Useful destinations",
+      itemSchema: {
+        title: fields.text({ label: "Title", required: true }),
+        description: fields.text({ label: "Description" }),
+        icon: fields.select({ label: "Icon", options: ["docs", "demos", "help"] }),
+        url: fields.link({ label: "Destination", required: true }),
+      },
     }),
 };
 

@@ -3,14 +3,15 @@ import { cmssy } from "@/cmssy/config";
 import { blocks } from "@/cmssy/blocks";
 import { getPageById } from "@/services/pages";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
-import { CmssyLocaleProvider } from "@/components/cmssy-locale";
+import { CmssyLink } from "@/components/cmssy-locale";
+import { NotFoundLocale } from "@/components/not-found-locale";
 import { selectPageTitle } from "@/lib/page-title";
 
 function DefaultNotFound() {
   return (
     <main className="flex min-h-[60vh] flex-col items-center justify-center gap-2 p-8 text-center">
       <h1 className="text-3xl font-bold">404</h1>
-      <p className="opacity-70">Page not found</p>
+      <CmssyLink href="/" className="underline">Cmssy</CmssyLink>
     </main>
   );
 }
@@ -28,31 +29,21 @@ export default async function NotFound() {
 
   const { defaultLocale, locales } = await resolveSiteLocales();
 
-  return (
-    <CmssyLocaleProvider
-      value={{
-        current: defaultLocale,
-        default: defaultLocale,
-        enabled: locales,
+  if (!locales.length) return <DefaultNotFound />;
+  const pages = Object.fromEntries(locales.map(locale => [
+    locale,
+    <CmssyServerPage
+      key={locale}
+      page={page}
+      blocks={blocks}
+      locale={locale}
+      defaultLocale={defaultLocale}
+      enabledLocales={locales}
+      config={cmssy}
+      appContext={{
+        pageTitle: selectPageTitle(page.blocks, locale, defaultLocale, locales),
       }}
-    >
-      <CmssyServerPage
-        page={page}
-        blocks={blocks}
-        locale={defaultLocale}
-        defaultLocale={defaultLocale}
-        enabledLocales={locales}
-        config={cmssy}
-        // The same one-h1 rule as every other page (lib/page-title.ts).
-        appContext={{
-          pageTitle: selectPageTitle(
-            page.blocks,
-            defaultLocale,
-            defaultLocale,
-            locales,
-          ),
-        }}
-      />
-    </CmssyLocaleProvider>
-  );
+    />,
+  ]));
+  return <main><NotFoundLocale pages={pages} fallback={defaultLocale} /></main>;
 }
