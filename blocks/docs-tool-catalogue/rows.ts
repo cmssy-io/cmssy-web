@@ -42,3 +42,23 @@ export function catalogueRows(
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export function filterRows(rows: CatalogueRow[], query: string, permission: string) {
+  const term = query.toLowerCase().trim();
+  const tokens = term.split(/\s+/).filter(Boolean);
+  const matches = rows.filter(row => {
+    if (permission && !(permission === "-" ? !row.permission : row.permission.split(/,\s*/).includes(permission))) return false;
+    const search = [row.name, row.permission, row.summary, row.details].join(" ").toLowerCase();
+    return tokens.every(token => search.includes(token));
+  });
+  if (!term) return matches;
+
+  function rank(row: CatalogueRow) {
+    const name = row.name.toLowerCase();
+    if (name === term) return 0;
+    if (name.startsWith(term)) return 1;
+    if (tokens.every(token => name.includes(token))) return 2;
+    return 3;
+  }
+  return matches.sort((a, b) => rank(a) - rank(b));
+}

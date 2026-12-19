@@ -24,6 +24,13 @@ export const docsToolCatalogueProps = {
   noPermissionLabel: fields.text({
     label: "Word for a tool that needs no permission",
   }),
+  searchLabel: fields.text({ label: "Search placeholder", localized: true }),
+  allLabel: fields.text({ label: "All permissions", localized: true }),
+  resetLabel: fields.text({ label: "Reset filters", localized: true }),
+  emptyLabel: fields.text({ label: "No matches", localized: true }),
+  copyLabel: fields.text({ label: "Copy tool name", localized: true }),
+  copiedLabel: fields.text({ label: "Copied", localized: true }),
+  manualLabel: fields.text({ label: "Manual copy hint", localized: true }),
   tools: fields.repeater({
     label: "Tools (generated - do not edit by hand)",
     itemSchema: {

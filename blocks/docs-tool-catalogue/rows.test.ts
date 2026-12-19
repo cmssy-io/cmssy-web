@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogueRows, splitDescription } from "./rows";
+import { catalogueRows, filterRows, splitDescription } from "./rows";
 
 describe("catalogueRows", () => {
   it("orders the tools by name, whatever order they were written in", () => {
@@ -83,5 +83,35 @@ describe("splitDescription", () => {
       summary: "Point at a host, e.g. my.site now",
       details: "",
     });
+  });
+});
+
+describe("filterRows", () => {
+  const rows = catalogueRows([
+    { name: "get_page", permission: "pages:view", description: "Read a page. Includes layout." },
+    { name: "move_media", permission: "media:view, media:delete" },
+    { name: "get_info" },
+  ]);
+  it("finds terms across names and details", () => {
+    expect(filterRows(rows, " Layout   GET ", "pages:view").map(r => r.name)).toEqual(["get_page"]);
+  });
+  it("ranks exact and partial names ahead of mentions in other tools", () => {
+    const tools = catalogueRows([
+      { name: "create_page", description: "Use publish_page afterwards." },
+      { name: "unpublish_page" },
+      { name: "publish_page" },
+    ]);
+    expect(filterRows(tools, "PUBLISH_PAGE", "").map(row => row.name)).toEqual([
+      "publish_page", "unpublish_page", "create_page",
+    ]);
+  });
+  it("matches individual permissions exactly", () => {
+    expect(filterRows(rows, "", "media:delete")).toHaveLength(1);
+    expect(filterRows(rows, "", "media")).toHaveLength(0);
+    expect(filterRows(rows, "page", "media:view")).toHaveLength(0);
+  });
+  it("distinguishes all from no permission", () => {
+    expect(filterRows(rows, "", "")).toEqual(rows);
+    expect(filterRows(rows, "", "-").map(r => r.name)).toEqual(["get_info"]);
   });
 });
