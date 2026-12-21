@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
+import { nextRetryMode } from "@cmssy/next";
 import { cmssy } from "@/cmssy/config";
 import {
   PublicPageCoverDocument,
@@ -11,7 +12,7 @@ import {
   pickLocalized,
   splitLocaleFromPath,
 } from "@/lib/locale-path";
-import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
+import { degradeOutsideBuild, delivery } from "@/services/gateway";
 import { isDocsPath, markdownHref } from "@/lib/docs-markdown/html";
 import { siteUrl } from "@/lib/site-url";
 import { coverAlt, coverUrl, heroCoverAlt, ogImageAlt } from "@/lib/cover-url";
@@ -41,18 +42,18 @@ function cachedPageRead<T>(
 }
 
 const fetchPageMeta = cachedPageRead("cmssy-page-meta", (slug) =>
-  publicRequest(
+  delivery.graphql.query(
     PublicPageMetaDocument,
     { workspaceSlug: cmssy.workspaceSlug, slug },
-    "page meta",
+    { retry: nextRetryMode() },
   ),
 );
 
 const fetchPageCover = cachedPageRead("cmssy-page-cover", (slug) =>
-  publicRequest(
+  delivery.graphql.query(
     PublicPageCoverDocument,
     { workspaceSlug: cmssy.workspaceSlug, slug },
-    "page cover",
+    { retry: nextRetryMode() },
   ),
 );
 

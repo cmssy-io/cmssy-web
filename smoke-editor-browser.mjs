@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { CMSSY_EDIT_TOKEN_HEADER, mintCmssyEditToken } from "@cmssy/core";
 
 const baseUrl = (process.env.SMOKE_BASE_URL ?? "").replace(/\/+$/, "");
 const secret = process.env.CMSSY_DRAFT_SECRET;
@@ -21,15 +22,53 @@ if (!secret) {
 
 const editUrl = `${baseUrl}${path}?cmssyEdit=1&cmssySecret=${encodeURIComponent(secret)}`;
 const publicUrl = `${baseUrl}${path}`;
+const loaderPath = "/api/cmssy/block-data";
+
+// CI can mount only the layout when the draft is empty. Exercise a local
+// loader even then, without touching saved content or calling delivery.
+async function checkLoader() {
+  const response = await fetch(baseUrl + loaderPath, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    headers: {
+      "content-type": "application/json",
+      [CMSSY_EDIT_TOKEN_HEADER]: await mintCmssyEditToken(secret, { page: path }),
+    },
+    body: JSON.stringify({
+      page: { slug: path },
+      locale: "en",
+      defaultLocale: "en",
+      blocks: [{
+        id: "smoke",
+        type: "legal",
+        content: { sections: [{ content: "<p>Loader check</p>" }] },
+      }],
+    }),
+  });
+  if (!response.ok || (await response.json()).data?.smoke?.sections?.[0] !== "<p>Loader check</p>") {
+    throw new Error(`${loaderPath} did not resolve the legal block (HTTP ${response.status})`);
+  }
+}
 
 async function open(browser, url) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
+  const loaders = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === loaderPath && request.method() === "POST") {
+      loaders.push(request);
+    }
+  });
   page.on("console", (message) => {
-    if (message.type() === "error" && message.text().includes("[cmssy]")) {
-      consoleErrors.push(message.text().split("\n").slice(0, 2).join(" "));
+    const text = message.text();
+    // The editor keeps stale loader data and warns if the route is missing.
+    const loaderWarning =
+      message.type() === "warning" && text.includes(loaderPath);
+    if (text.includes("[cmssy]") && (message.type() === "error" || loaderWarning)) {
+      consoleErrors.push(text.split("\n").slice(0, 2).join(" "));
     }
   });
   page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -37,7 +76,18 @@ async function open(browser, url) {
     waitUntil: "domcontentloaded",
     timeout: TIMEOUT_MS,
   });
-  return { context, page, response, consoleErrors, pageErrors };
+  return { context, page, response, consoleErrors, pageErrors, loaders };
+}
+
+async function checkLiveLoaders(loaders) {
+  for (const request of loaders) {
+    const response = await request.response();
+    if (!response?.ok()) throw new Error(`${loaderPath} failed (${response?.status() ?? "no response"})`);
+    const result = await response.json();
+    if (!result.data || Object.keys(result.errors ?? {}).length) {
+      throw new Error(`${loaderPath} returned missing data or loader errors`);
+    }
+  }
 }
 
 async function revealsStuckAfterScroll(page) {
@@ -131,6 +181,19 @@ async function probe(browser) {
     }
   }
 
+  let deadline;
+  try {
+    await Promise.race([
+      checkLiveLoaders(edit.loaders),
+      new Promise((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("block data timed out")), TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    failures.push(`edit ${path}: ${error.message}`);
+  } finally {
+    clearTimeout(deadline);
+  }
   for (const error of edit.consoleErrors) failures.push(`console: ${error}`);
   for (const error of edit.pageErrors) failures.push(`uncaught: ${error}`);
   await edit.context.close();
@@ -138,6 +201,7 @@ async function probe(browser) {
   return { failures, blocks };
 }
 
+await checkLoader();
 const browser = await chromium.launch();
 let result;
 try {
