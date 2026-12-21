@@ -189,6 +189,20 @@ describe("listChildPages during next build (CMS-2268)", () => {
     expect(tree.map(({ page }) => page.id)).toEqual(["a"]);
   });
 
+  it("rejects a whole branch moved to a different unpublished parent", async () => {
+    membership([{ id: "a", slug: "/docs/a", parentId: "archive" }], false);
+    pageTree.mockImplementation(async ({ parent, depth }) => {
+      if (parent !== "/docs") return [];
+      if (depth > 1) throw new CmssyError("PAGINATION_ERROR", "cmssy: page tree exceeds maxNodes");
+      // The move happened after replay, before the independent list read.
+      return graphqlRequest.mock.calls.length ? [] : [child];
+    });
+    await expect(readPageTree("/docs", 2)).rejects.toThrow("order or slug changed");
+    expect(pageTree).toHaveBeenLastCalledWith(expect.objectContaining({
+      parent: "/docs", depth: 1, cache: "no-store",
+    }));
+  });
+
   it("rejects a page that moves between sections during a split read", async () => {
     const b = { ...child, id: "b", fullSlug: "/docs/b" };
     const moved = { ...child, id: "moved", fullSlug: "/docs/a/moved" };

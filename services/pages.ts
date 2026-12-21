@@ -124,7 +124,16 @@ async function verifyMembership(parent: string, depth: number, limit: number, no
 
   // byType resolves an unpublished parent by slug. listPage returns only
   // its published children, which all have to agree on the same parent ID.
-  if (!root && childParent && !ids.has(childParent)) root = childParent;
+  if (!root && childParent && !ids.has(childParent)) {
+    // An entire section may have moved to another unpublished parent
+    // without changing any permalink. Reconfirm the requested slug.
+    const anchored = await delivery.pages.tree({
+      parent, depth: 1, limit, maxNodes: 1000, pagination: "cursor",
+      retry: nextRetryMode(), cache: "no-store",
+    });
+    verifyOrder(nodes, anchored, false);
+    root = childParent;
+  }
   if (!root) throw new CmssyError("PAGINATION_ERROR", "missing navigation root");
   function check(id: string, children: PageTreeNode[], levels: number) {
     // Match byType order: editorial rank, then creation time and ID.
