@@ -14,6 +14,8 @@ import type { PageItem } from "@cmssy/types";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
 import { cmssy } from "@/cmssy/config";
 import {
+  NavigationMembershipDocument,
+  type NavigationMembershipQuery,
   PublicDocsPageDocument,
   PublicPageIdDocument,
   PublicPagesByTypeDocument,
@@ -85,15 +87,52 @@ function verifyOrder(rows: PageTreeNode[], current: PageTreeNode[], deep: boolea
   if (deep) rows.forEach((row, i) => verifyOrder(row.children, current[i].children, true));
 }
 
-// Two moves can hide the same page from both section scans. In the
-// overflow path only, bracket them with independent creation-order reads.
-// Use fresh metadata even if the render already requested a sitemap.
-async function publishedRevisions() {
-  const pages = await fetchAllCmssyPageSummaries(cmssy, {
-    retry: nextRetryMode(),
-    fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),
-  });
-  return JSON.stringify(pages.map(({ id, slug, updatedAt }) => [id, slug, updatedAt]));
+type Membership = NavigationMembershipQuery["public"]["page"]["listPage"]["items"][number];
+
+// A move can hide a page from both section scans. Creation-order cursors
+// are independent of parent changes. Compare only the rendered branches.
+async function verifyMembership(parent: string, depth: number, limit: number, nodes: PageTreeNode[]) {
+  const groups = new Map<string, Membership[]>();
+  const cursors = new Set<string>();
+  const ids = new Set<string>();
+  let root: string | undefined;
+  let after: string | undefined;
+  do {
+    const data: NavigationMembershipQuery = await delivery.graphql.query(
+      NavigationMembershipDocument,
+      { workspaceSlug: cmssy.workspaceSlug, after },
+      { retry: nextRetryMode(), cache: "no-store" },
+    );
+    const page = data.public.page.listPage;
+    for (const item of page.items) {
+      if (ids.has(item.id)) throw new CmssyError("PAGINATION_ERROR", "duplicate published page");
+      ids.add(item.id);
+      if (item.slug === parent) root = item.id;
+      if (!item.parentId) continue;
+      const group = groups.get(item.parentId) ?? [];
+      group.push(item);
+      groups.set(item.parentId, group);
+    }
+    if (!page.hasMore) break;
+    if (!page.items.length || !page.nextCursor || cursors.has(page.nextCursor))
+      throw new CmssyError("PAGINATION_ERROR", "invalid navigation cursor");
+    after = page.nextCursor;
+    cursors.add(after);
+  } while (after);
+
+  if (!root) throw new CmssyError("PAGINATION_ERROR", "missing navigation root");
+  function check(id: string, children: PageTreeNode[], levels: number) {
+    // Match byType order: editorial rank, then creation time and ID.
+    const expected = (groups.get(id) ?? []).sort((a, b) => a.order - b.order).slice(0, limit);
+    if (
+      children.length !== expected.length ||
+      children.some((row, i) => row.id !== expected[i].id || row.fullSlug !== expected[i].slug)
+    ) throw new CmssyError("PAGINATION_ERROR", "cmssy: child page order or slug changed");
+    if (levels > 1) {
+      for (const child of children) check(child.id, child.children, levels - 1);
+    }
+  }
+  check(root, nodes, depth);
 }
 
 async function fetchNavigation(parent: string, depth: number, limit: number) {
@@ -109,7 +148,6 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
 
   // Preserve the site's depth and sibling limits even when a whole section
   // exceeds the SDK's per-tree budget. Split only the overflowing branch.
-  let before: string | undefined;
   const parts: { slug: string; levels: number; rows: PageTreeNode[] }[] = [];
   async function section(slug: string, levels: number): Promise<PageTreeNode[]> {
     try {
@@ -122,7 +160,6 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
         !isCmssyError(error, "PAGINATION_ERROR") ||
         error.message !== "cmssy: page tree exceeds maxNodes"
       ) throw error;
-      before ??= await publishedRevisions();
       const roots = await section(slug, 1);
       const result: PageTreeNode[] = [];
       for (const root of roots) {
@@ -136,20 +173,18 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
   const nodes = await section(parent, depth);
   // A move between reads can leave a page out of both sections. Replay
   // successful parts, including empty ones, after assembling a split tree.
-  if (before !== undefined) {
+  if (parts.length > 1) {
     for (const { slug, levels, rows } of parts) {
       verifyOrder(rows, await read(slug, levels), true);
     }
-    if (before !== await publishedRevisions()) {
-      throw new CmssyError("PAGINATION_ERROR", "cmssy: published pages changed during navigation read");
-    }
+    await verifyMembership(parent, depth, limit, nodes);
   }
   const ids = new Set<string>();
   const paths = new Set([parent]);
   const branches = [{ slug: parent, rows: nodes }];
   for (const { slug, rows } of branches) {
     // For an unsplit tree only lists spanning multiple windows need a reread.
-    if (before === undefined && rows.length > 50) {
+    if (parts.length === 1 && rows.length > 50) {
       verifyOrder(rows, await read(slug, 1), false);
     }
     for (const row of rows) {

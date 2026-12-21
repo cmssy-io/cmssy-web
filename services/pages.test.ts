@@ -134,8 +134,21 @@ describe("listChildPages during next build (CMS-2268)", () => {
     });
   });
 
+  function membership(rows: { id: string; slug: string; parentId: string | null }[]) {
+    const pages = [{ id: "index", slug: "/docs", parentId: null }, ...rows];
+    graphqlRequest.mockImplementation(async (_, { after }) => {
+      const start = Number(after ?? 0);
+      const hasMore = start + 100 < pages.length;
+      const items = pages.slice(start, start + 100).map((page) => ({ ...page, order: 0 }));
+      return { public: { page: { listPage: {
+        items, hasMore, nextCursor: hasMore ? String(start + 100) : null,
+      } } } };
+    });
+  }
+
   it("reads a large docs tree in bounded sections when one tree cannot fit", async () => {
-    summaries.mockResolvedValue([{ id: "index", slug: "/docs", updatedAt: "2026-12-01T00:00:00Z" }]);
+    summaries.mockResolvedValueOnce([{ id: "blog", slug: "/blog", updatedAt: "2026-12-01" }])
+      .mockResolvedValueOnce([{ id: "blog", slug: "/blog", updatedAt: "2026-12-02" }]);
     const sections = Array.from({ length: 11 }, (_, i) => ({
       ...child, id: String(i), fullSlug: "/docs/" + i,
     }));
@@ -148,16 +161,30 @@ describe("listChildPages during next build (CMS-2268)", () => {
         ...child, id: parent + "/" + i, fullSlug: parent + "/" + i,
       }));
     });
+    membership([
+      { id: "blog", slug: "/blog", parentId: null },
+      ...sections.flatMap(({ id, fullSlug }) => [
+        { id, slug: fullSlug, parentId: "index" },
+        ...Array.from({ length: 90 }, (_, i) => ({
+          id: fullSlug + "/" + i, slug: fullSlug + "/" + i, parentId: id,
+        })),
+      ]),
+    ]);
     const tree = await readPageTree("/docs", 2);
+    expect(summaries).not.toHaveBeenCalled();
+    expect(graphqlRequest).toHaveBeenCalledTimes(11);
     expect(tree).toHaveLength(11);
     expect(tree.flatMap((area) => area.children)).toHaveLength(990);
     expect(tree[10].children[89].page.fullSlug).toBe("/docs/10/89");
   });
 
   it("rejects a page that moves between sections during a split read", async () => {
-    summaries.mockResolvedValue([{ id: "index", slug: "/docs", updatedAt: "2026-12-01T00:00:00Z" }]);
     const b = { ...child, id: "b", fullSlug: "/docs/b" };
     const moved = { ...child, id: "moved", fullSlug: "/docs/a/moved" };
+    membership([
+      ...[child, b].map(({ id, fullSlug }) => ({ id, slug: fullSlug, parentId: "index" })),
+      { id: "moved", slug: moved.fullSlug, parentId: child.id },
+    ]);
     let movedToA = false;
     pageTree.mockImplementation(async ({ parent, depth }) => {
       if (parent === "/docs") {
@@ -175,8 +202,9 @@ describe("listChildPages during next build (CMS-2268)", () => {
     const sections = ["a", "b", "c"].map((id) => ({ ...child, id, fullSlug: "/docs/" + id }));
     let home = "/docs/c";
     let revision = 0;
-    summaries.mockImplementation(async () => [
-      { id: "moved", slug: "/permalink", updatedAt: new Date(revision).toISOString() },
+    membership([
+      ...sections.map(({ id, fullSlug }) => ({ id, slug: fullSlug, parentId: "index" })),
+      { id: "moved", slug: "/permalink", parentId: "a" },
     ]);
     pageTree.mockImplementation(async ({ parent, depth }) => {
       if (parent === "/docs") {
@@ -193,7 +221,7 @@ describe("listChildPages during next build (CMS-2268)", () => {
       }
       return rows;
     });
-    await expect(readPageTree("/docs", 2)).rejects.toThrow("published pages changed");
+    await expect(readPageTree("/docs", 2)).rejects.toThrow("order or slug changed");
     expect(revision).toBe(2);
   });
 
