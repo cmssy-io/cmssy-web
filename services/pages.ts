@@ -120,11 +120,29 @@ async function fetchChildPages(
   parentSlug: string,
   limit: number,
 ): Promise<ChildPage[]> {
+  const first = await scanChildren(parentSlug, limit);
+  if (!first.paginated) return first.pages;
+
+  // An item moved beyond the limit can shift offsets without changing
+  // the total or repeating an ID. Verify order before caching the tree.
+  const next = await scanChildren(parentSlug, limit);
+  if (
+    first.pages.length !== next.pages.length ||
+    first.pages.some((page, index) => page.id !== next.pages[index]?.id)
+  ) {
+    throw new Error("cmssy: child page order changed");
+  }
+  return next.pages;
+}
+
+async function scanChildren(parentSlug: string, limit: number) {
   // Delivery caps byType at 50 even when the sidebar requests 100 links.
   const pages: ChildPage[] = [];
   const seen = new Set<string>();
   let total: number | undefined;
+  let batches = 0;
   while (pages.length < limit) {
+    batches++;
     const result = await readPageList({
       parentSlug,
       limit: Math.min(limit - pages.length, 50),
@@ -133,8 +151,11 @@ async function fetchChildPages(
     });
     // Offset pagination can repeat or skip children if the tree changes.
     // Fail inside the cache so the next render can start a fresh scan.
-    if (!result || (result.hasMore && !result.items.length) ||
-        (total !== undefined && total !== result.total)) {
+    if (
+      !result ||
+      (result.hasMore && !result.items.length) ||
+      (total !== undefined && total !== result.total)
+    ) {
       throw new Error("cmssy: incomplete child page list");
     }
     total = result.total;
@@ -148,7 +169,7 @@ async function fetchChildPages(
   if (total !== undefined && pages.length !== Math.min(limit, total)) {
     throw new Error("cmssy: incomplete child page list");
   }
-  return pages;
+  return { pages, paginated: batches > 1 };
 }
 
 const readPublishedSummaries = cache(() =>

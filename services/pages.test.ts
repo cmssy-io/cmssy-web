@@ -66,11 +66,15 @@ describe("listChildPages during next build (CMS-2268)", () => {
     const rows = Array.from({ length: 75 }, (_, i) => ({
       id: String(i), displayName: { en: "Page " + i, pl: "Strona " + i },
     }));
-    graphqlRequest
-      .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(0, 50), hasMore: true } } } })
-      .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(50), hasMore: false } } } });
+    for (let scan = 0; scan < 2; scan++) {
+      graphqlRequest
+        .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(0, 50), total: 75, hasMore: true } } } })
+        .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(50), total: 75, hasMore: false } } } });
+    }
     expect(await listChildPages("/docs", 75)).toEqual(rows);
     expect(graphqlRequest.mock.calls.map(([, variables]) => variables)).toEqual([
+      { parentSlug: "/docs", offset: 0, limit: 50, sortBy: "order_asc" },
+      { parentSlug: "/docs", offset: 50, limit: 25, sortBy: "order_asc" },
       { parentSlug: "/docs", offset: 0, limit: 50, sortBy: "order_asc" },
       { parentSlug: "/docs", offset: 50, limit: 25, sortBy: "order_asc" },
     ]);
@@ -82,6 +86,20 @@ describe("listChildPages during next build (CMS-2268)", () => {
       .mockRejectedValueOnce(throttled);
     await expect(listChildPages("/docs")).resolves.toEqual([]);
     expect(graphqlRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a skipped child even when a reordered section fills the limit", async () => {
+    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
+    const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i) }));
+    const reordered = [...rows.slice(1), rows[0]];
+    for (const items of [
+      rows.slice(0, 50), reordered.slice(50, 100),
+      reordered.slice(0, 50), reordered.slice(50, 100),
+    ]) {
+      const byType = { items, total: 101, hasMore: true };
+      graphqlRequest.mockResolvedValueOnce({ public: { page: { byType } } });
+    }
+    await expect(listChildPages("/docs")).rejects.toThrow("child page order changed");
   });
 
   it("rejects a repeated child when a page moves across a batch boundary", async () => {
