@@ -45,6 +45,9 @@ afterEach(() => {
 });
 
 describe("listChildPages during next build (CMS-2268)", () => {
+  const children = (length: number) =>
+    Array.from({ length }, (_, i) => ({ id: String(i), fullSlug: "/docs/" + i }));
+
   it("fails the build when the read is throttled", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
     graphqlRequest.mockRejectedValue(throttled);
@@ -63,8 +66,8 @@ describe("listChildPages during next build (CMS-2268)", () => {
   });
 
   it("reads a docs section past the delivery limit without losing translations", async () => {
-    const rows = Array.from({ length: 75 }, (_, i) => ({
-      id: String(i), displayName: { en: "Page " + i, pl: "Strona " + i },
+    const rows = children(75).map((page, i) => ({
+      ...page, displayName: { en: "Page " + i, pl: "Strona " + i },
     }));
     for (let scan = 0; scan < 2; scan++) {
       graphqlRequest
@@ -82,7 +85,7 @@ describe("listChildPages during next build (CMS-2268)", () => {
 
   it("never caches a partial docs section when a continuation fails", async () => {
     graphqlRequest
-      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ id: "p" }], hasMore: true } } } })
+      .mockResolvedValueOnce({ public: { page: { byType: { items: children(1), hasMore: true } } } })
       .mockRejectedValueOnce(throttled);
     await expect(listChildPages("/docs")).resolves.toEqual([]);
     expect(graphqlRequest).toHaveBeenCalledTimes(2);
@@ -90,7 +93,7 @@ describe("listChildPages during next build (CMS-2268)", () => {
 
   it("rejects a skipped child even when a reordered section fills the limit", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const rows = Array.from({ length: 101 }, (_, i) => ({ id: String(i) }));
+    const rows = children(101);
     const reordered = [...rows.slice(1), rows[0]];
     for (const items of [
       rows.slice(0, 50), reordered.slice(50, 100),
@@ -99,24 +102,39 @@ describe("listChildPages during next build (CMS-2268)", () => {
       const byType = { items, total: 101, hasMore: true };
       graphqlRequest.mockResolvedValueOnce({ public: { page: { byType } } });
     }
-    await expect(listChildPages("/docs")).rejects.toThrow("child page order changed");
+    await expect(listChildPages("/docs")).rejects.toThrow("child page order or slug changed");
+  });
+
+  it.each([
+    ["/docs/0", "incomplete child page list"],
+    ["/docs/renamed", "child page order or slug changed"],
+  ])("rejects a slug change to %s during the second scan with stable IDs", async (fullSlug, error) => {
+    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
+    const rows = children(51);
+    for (const last of [rows[50], { ...rows[50], fullSlug }]) {
+      for (const items of [rows.slice(0, 50), [last]]) {
+        const byType = { items, total: 51, hasMore: items.length === 50 };
+        graphqlRequest.mockResolvedValueOnce({ public: { page: { byType } } });
+      }
+    }
+    await expect(listChildPages("/docs")).rejects.toThrow(error);
   });
 
   it("rejects a repeated child when a page moves across a batch boundary", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+    const first = children(50);
     graphqlRequest
       .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 51, hasMore: true } } } })
-      .mockResolvedValueOnce({ public: { page: { byType: { items: [first[49]], total: 51, hasMore: false } } } });
+      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ ...first[49], fullSlug: "/docs/new" }], total: 51, hasMore: false } } } });
     await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
   });
 
   it("rejects a changed total when a deletion shifts the next batch", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+    const first = children(50);
     graphqlRequest
       .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 52, hasMore: true } } } })
-      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ id: "51" }], total: 51, hasMore: false } } } });
+      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ id: "51", fullSlug: "/docs/51" }], total: 51, hasMore: false } } } });
     await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
   });
 

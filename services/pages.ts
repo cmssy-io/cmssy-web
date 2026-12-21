@@ -124,13 +124,16 @@ async function fetchChildPages(
   if (!first.paginated) return first.pages;
 
   // An item moved beyond the limit can shift offsets without changing
-  // the total or repeating an ID. Verify order before caching the tree.
+  // the total or repeating an ID. Docs also resolve pages by full slug.
   const next = await scanChildren(parentSlug, limit);
   if (
     first.pages.length !== next.pages.length ||
-    first.pages.some((page, index) => page.id !== next.pages[index]?.id)
+    first.pages.some((page, index) => {
+      const current = next.pages[index];
+      return page.id !== current?.id || page.fullSlug !== current.fullSlug;
+    })
   ) {
-    throw new Error("cmssy: child page order changed");
+    throw new Error("cmssy: child page order or slug changed");
   }
   return next.pages;
 }
@@ -138,7 +141,8 @@ async function fetchChildPages(
 async function scanChildren(parentSlug: string, limit: number) {
   // Delivery caps byType at 50 even when the sidebar requests 100 links.
   const pages: ChildPage[] = [];
-  const seen = new Set<string>();
+  const ids = new Set<string>();
+  const slugs = new Set<string>();
   let total: number | undefined;
   let batches = 0;
   while (pages.length < limit) {
@@ -160,8 +164,11 @@ async function scanChildren(parentSlug: string, limit: number) {
     }
     total = result.total;
     for (const page of result.items) {
-      if (seen.has(page.id)) throw new Error("cmssy: incomplete child page list");
-      seen.add(page.id);
+      if (ids.has(page.id) || slugs.has(page.fullSlug)) {
+        throw new Error("cmssy: incomplete child page list");
+      }
+      ids.add(page.id);
+      slugs.add(page.fullSlug);
       pages.push(page);
     }
     if (!result.hasMore) break;
