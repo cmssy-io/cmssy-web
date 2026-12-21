@@ -17,3 +17,16 @@ query PublicPageId(
     }
   }
 }
+
+# Independent membership check for navigation split across SDK trees.
+query NavigationMembership($workspaceSlug: String!, $after: String) {
+  public {
+    page {
+      listPage(workspaceSlug: $workspaceSlug, limit: 100, after: $after) {
+        items { id slug parentId order }
+        hasMore
+        nextCursor
+      }
+    }
+  }
+}

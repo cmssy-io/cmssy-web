@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listChildPages = vi.fn();
+const readPageTree = vi.fn();
 const readDocsPage = vi.fn();
 
 vi.mock("next/cache", () => ({
@@ -9,12 +10,14 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/services/pages", () => ({
   CONTENT_TAG: "cmssy-content",
+  readPageTree,
   readChildPages: (...args: unknown[]) => listChildPages(...args),
   readDocsPage: (...args: unknown[]) => readDocsPage(...args),
   getPageById: vi.fn(),
 }));
 
 vi.mock("@/services/site", () => ({
+  fetchSiteConfig: async () => ({ notFoundPageId: "error", siteName: "Docs" }),
   resolveSiteLocales: async () => ({ defaultLocale: "en", locales: ["en"] }),
 }));
 
@@ -26,6 +29,7 @@ const { loadDocsMarkdown } = await import("./docs-markdown");
 
 beforeEach(() => {
   listChildPages.mockReset();
+  readPageTree.mockReset();
   readDocsPage.mockReset();
 });
 
@@ -67,5 +71,45 @@ describe("loadDocsMarkdown", () => {
     readDocsPage.mockRejectedValue(new Error("502"));
 
     await expect(loadDocsMarkdown("/docs/api/cli")).rejects.toThrow("502");
+  });
+});
+
+describe("llms.txt", () => {
+  it("uses one bounded tree and excludes the error page and its descendants", async () => {
+    const { GET } = await import("@/app/llms.txt/route");
+    const page = (fullSlug: string, id: string) => ({
+      fullSlug,
+      id,
+      displayName: { en: id },
+    });
+    readPageTree.mockResolvedValue([
+      {
+        page: page("/docs", "Docs"),
+        children: [
+          {
+            page: page("/docs/start", "Start"),
+            children: [{ page: page("/docs/start/install", "Install"), children: [] }],
+          },
+          {
+            page: page("/docs/error", "error"),
+            children: [{ page: page("/docs/error/child", "Child"), children: [] }],
+          },
+        ],
+      },
+      { page: page("/about", "About"), children: [] },
+    ]);
+    listChildPages.mockResolvedValue([]);
+
+    const text = await (await GET()).text();
+    expect(readPageTree).toHaveBeenCalledExactlyOnceWith("/", 3);
+    expect(listChildPages).not.toHaveBeenCalled();
+    expect(text.match(/^- \[[^\]]+\]/gm)).toEqual([
+      "- [Docs]",
+      "- [Start]",
+      "- [Install]",
+      "- [About]",
+    ]);
+    expect(text).toContain("/docs/start/install.md)");
+    expect(text).not.toContain("/docs/error");
   });
 });

@@ -1,13 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listChildPages = vi.fn();
-
-vi.mock("next/cache", () => ({
-  unstable_cache: (fn: () => unknown) => fn,
-}));
+const readPageTree = vi.fn();
 
 vi.mock("@/services/pages", () => ({
-  CONTENT_TAG: "cmssy-content",
+  readPageTree: (...args: unknown[]) => readPageTree(...args),
   readChildPages: (...args: unknown[]) => listChildPages(...args),
 }));
 
@@ -21,26 +18,43 @@ function page(fullSlug: string, title: string) {
   return { id: fullSlug, fullSlug, displayName: { en: title }, customFields: [] };
 }
 
-const tree: Record<string, ReturnType<typeof page>[]> = {
-  "/": [page("/docs", "Docs")],
-  "/docs": [page("/docs/start", "Start"), page("/docs/blocks", "Blocks")],
-  "/docs/start": [page("/docs/start/install", "Install")],
-  "/docs/blocks": [page("/docs/blocks/fields", "Fields")],
-  "/docs/blocks/fields": [page("/docs/blocks/fields/text", "Text")],
-  "/docs/blocks/fields/text": [page("/docs/blocks/fields/text/value", "Value")],
-};
+const areas = [
+  {
+    page: page("/docs/start", "Start"),
+    children: [{ page: page("/docs/start/install", "Install"), children: [] }],
+  },
+  {
+    page: page("/docs/blocks", "Blocks"),
+    children: [
+      {
+        page: page("/docs/blocks/fields", "Fields"),
+        children: [
+          {
+            page: page("/docs/blocks/fields/text", "Text"),
+            children: [
+              { page: page("/docs/blocks/fields/text/value", "Value"), children: [] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
 
 beforeEach(() => {
-  listChildPages.mockReset();
-  listChildPages.mockImplementation(async (slug: string) => tree[slug] ?? []);
+  listChildPages
+    .mockReset()
+    .mockImplementation(async (slug: string) =>
+      slug === "/" ? [page("/docs", "Docs")] : [],
+    );
+  readPageTree
+    .mockReset()
+    .mockImplementation(async (slug: string) => (slug === "/docs" ? areas : []));
 });
 
 describe("loadDocsSection", () => {
   it("degrades to no section instead of building and caching a partial tree when a read fails", async () => {
-    listChildPages.mockImplementation(async (slug: string) => {
-      if (slug === "/docs/blocks") throw new Error("cmssy: request failed (429)");
-      return tree[slug] ?? [];
-    });
+    readPageTree.mockRejectedValue(new Error("cmssy: request failed (429)"));
 
     await expect(loadDocsSection(["docs", "start"], "en", "en")).resolves.toBeNull();
   });
@@ -57,9 +71,7 @@ describe("loadDocsSection", () => {
       "/docs/blocks/fields/text/value",
     );
     expect(
-      section?.nav.flatMap((group) =>
-        group.pages.map((item) => [item.slug, item.depth]),
-      ),
+      section?.nav.flatMap((group) => group.pages.map((item) => [item.slug, item.depth])),
     ).toEqual([
       ["/docs/blocks", 0],
       ["/docs/blocks/fields", 0],
@@ -68,26 +80,19 @@ describe("loadDocsSection", () => {
     ]);
   });
 
-  it("asks the delivery API once per page even when a page is listed twice", async () => {
-    const install = page("/docs/start/install", "Install");
-    listChildPages.mockImplementation(async (slug: string) =>
-      slug === "/docs/start" ? [install, install] : (tree[slug] ?? []),
-    );
+  it("uses one tree for the area counts, sidebar and search", async () => {
     const section = await loadDocsSection(["docs"], "en", "en");
     expect(section?.areas[0]?.pageCount).toBe(1);
-    expect(
-      listChildPages.mock.calls.filter(([slug]) => slug === "/docs/start/install"),
-    ).toHaveLength(1);
+    expect(listChildPages).toHaveBeenCalledExactlyOnceWith("/");
+    expect(readPageTree).toHaveBeenCalledExactlyOnceWith("/docs");
   });
 
-  it("keeps CMS order when a later request answers first", async () => {
-    listChildPages.mockImplementation(async (slug: string) => {
-      const wait = slug === "/docs/start" ? 30 : 0;
-      await new Promise((resolve) => setTimeout(resolve, wait));
-      return tree[slug] ?? [];
-    });
+  it("keeps editorial order when it flattens nested areas", async () => {
     const section = await loadDocsSection(["docs"], "en", "en");
-    expect(section?.areas.map((area) => area.slug)).toEqual(["/docs/start", "/docs/blocks"]);
+    expect(section?.areas.map((area) => area.slug)).toEqual([
+      "/docs/start",
+      "/docs/blocks",
+    ]);
     expect(section?.searchItems.map((item) => item.slug)).toEqual([
       "/docs/start",
       "/docs/start/install",
@@ -106,5 +111,6 @@ describe("loadDocsSection", () => {
 
   it("returns null outside a known root", async () => {
     expect(await loadDocsSection(["blog"], "en", "en")).toBeNull();
+    expect(readPageTree).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,8 @@ with local block components.
 
 ## Headless frontend
 
-Use a delivery backend with `public.page.listPage`. The sitemap, page dates and
+Use a delivery backend with `public.page.listPage` and cursor support on
+`public.page.byType` (`after` and `nextCursor`) for navigation trees. The sitemap, page dates and
 static paths follow cursors with `fetchAllCmssyPageSummaries`. Deploy the
 paginated schema before upgrading this site.
 

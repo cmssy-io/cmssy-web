@@ -59,3 +59,34 @@ export interface CmssyRecordList<Slug extends CmssyModelSlug> {
   hasMore: boolean;
   nextCursor: string | null;
 }
+
+/** Pass to createClient<Models>() for typed delivery reads. */
+export interface Models {
+  "faq-item": {
+    data: {
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+      /** Order */
+      order: number;
+    };
+    populatedData: Pick<CmssyModels["faq-item"], keyof Models["faq-item"]["data"]>;
+    filter: { status?: string; question?: string; answer?: string; order?: number; };
+    sort: "createdAt" | "updatedAt" | "status" | "order";
+    relations: Record<never, never>;
+  };
+  test: {
+    data: {
+      markdown?: string;
+      tabelka?: unknown;
+      /** tekst sofrmatowany */
+      tekst_sofrmatowany?: string;
+      json?: unknown;
+    };
+    populatedData: Pick<CmssyModels["test"], keyof Models["test"]["data"]>;
+    filter: { status?: string; markdown?: string; tabelka?: unknown; tekst_sofrmatowany?: string; json?: unknown; };
+    sort: "createdAt" | "updatedAt" | "status" | "markdown" | "tabelka" | "tekst_sofrmatowany" | "json";
+    relations: Record<never, never>;
+  };
+}
