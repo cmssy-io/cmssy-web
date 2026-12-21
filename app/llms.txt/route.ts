@@ -1,7 +1,7 @@
 import { isDocsPath } from "@/lib/docs-markdown";
 import { labelForPage, pickLocalizedValue } from "@/lib/docs-nav";
 import { localizedPath } from "@/lib/locale-path";
-import { readChildPages, type ChildPage } from "@/services/pages";
+import { readPageTree, type ChildPage, type ChildTreeNode } from "@/services/pages";
 import { siteUrl } from "@/lib/site-url";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 
@@ -48,34 +48,17 @@ function line(page: ChildPage, locale: string, base: string): string {
   return description ? `${link}: ${description}` : link;
 }
 
-/**
- * A page and everything under it, depth-first. Two levels below a section is
- * where the page tree stops in practice; the cap keeps a deep tree from
- * turning one crawler request into an unbounded fan-out.
- */
-async function descendants(
-  page: ChildPage,
-  exclude: string | null,
-  depth = 2,
-): Promise<ChildPage[]> {
-  if (depth === 0) return [];
-  const children = (await readChildPages(page.fullSlug)).filter(
-    (child) => child.id !== exclude,
+function descendants(nodes: ChildTreeNode[], exclude: string | null): ChildPage[] {
+  return nodes.flatMap(({ page, children }) =>
+    page.id === exclude ? [] : [page, ...descendants(children, exclude)],
   );
-  const nested = await Promise.all(
-    children.map(async (child) => [
-      child,
-      ...(await descendants(child, exclude, depth - 1)),
-    ]),
-  );
-  return nested.flat();
 }
 
 export async function GET() {
   const [config, locales, topLevel] = await Promise.all([
     fetchSiteConfig(),
     resolveSiteLocales(),
-    readChildPages("/"),
+    readPageTree("/", 3),
   ]);
   const locale = locales.defaultLocale;
   const base = siteUrl();
@@ -89,13 +72,12 @@ export async function GET() {
   // and nothing here can go stale on its own. The workspace's 404 page is the
   // one exclusion - pointing a crawler at an error helps nobody.
   const notFoundPageId = config?.notFoundPageId ?? null;
-  const listed = topLevel.filter((page) => page.id !== notFoundPageId);
-  const sections = await Promise.all(
-    listed.map(async (page) => ({
+  const sections = topLevel
+    .filter(({ page }) => page.id !== notFoundPageId)
+    .map(({ page, children }) => ({
       page,
-      children: await descendants(page, notFoundPageId),
-    })),
-  );
+      children: descendants(children, notFoundPageId),
+    }));
 
   const trees = sections
     .filter(({ children }) => children.length > 0)

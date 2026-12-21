@@ -6,6 +6,7 @@ import {
   typedOperation,
   type CmssyPageData,
   type CmssyPageSummary,
+  type PageTreeNode,
 } from "@cmssy/core";
 import type { PageItem } from "@cmssy/types";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
@@ -30,8 +31,7 @@ export type ChildPage = {
   customFields?: PageCustomField[] | null;
 };
 
-// Both the blog and docs need the raw translation maps. The SDK's
-// pages.list resolves titles and descriptions to one language.
+// Blog cards use the browser proxy's allowlisted query and raw translations.
 type PageListVariables = Partial<Omit<PublicPagesByTypeQueryVariables, "workspaceId">> & {
   parentSlug: string;
   limit: number;
@@ -58,34 +58,59 @@ export const CONTENT_TAG = "cmssy-content";
  */
 export const CONTENT_CACHE: CmssyDataCacheOptions = { revalidate: 3600 };
 
-/**
- * Direct children of a slug in page-tree order. The client scopes the query.
- *
- * Cached twice on purpose. `cache` dedupes within one render - the nav is
- * asked for the same section by the page and its metadata - and
- * `unstable_cache` keeps it across renders, because the delivery API budgets
- * 600 slots a minute per IP (a query costs ceil(cost / 500) slots) and a
- * serverless region or a build shares one IP. A cold
- * docs page used to fan out a dozen queries; a burst of them is what turned
- * into 429s and 500-ed the page (CMS-1052).
- *
- * At runtime a failure degrades to an empty list - a section without a
- * sidebar still reads - but it is thrown inside `unstable_cache`, so the empty
- * list is never stored for the hour, and it is logged: a silently empty nav
- * looks like a content problem and sends whoever debugs it to the CMS instead
- * of the delivery API. During `next build` it fails the build instead, so an
- * empty nav is never prerendered (CMS-2268). `readChildPages` is the same read
- * without the fallback, for callers that cache what they build from it.
- */
-export const readChildPages = cache(
-  (parentSlug: string, limit = 100): Promise<ChildPage[]> =>
-    unstable_cache(
-      () => childPagesInFlight(parentSlug, limit),
-      ["cmssy-child-pages", parentSlug, String(limit)],
-      { tags: [CONTENT_TAG], revalidate: 3600 },
-    )(),
-);
+export type ChildTreeNode = { page: ChildPage; children: ChildTreeNode[] };
 
+function navigationNode(node: PageTreeNode): ChildTreeNode {
+  const { id, fullSlug, pageType, translations, customFields, children } = node;
+  return {
+    page: {
+      id,
+      fullSlug,
+      pageType,
+      displayName: translations.displayName,
+      seoDescription: translations.seoDescription,
+      customFields,
+    },
+    children: children.map(navigationNode),
+  };
+}
+
+const pendingTrees = new Map<string, Promise<ChildTreeNode[]>>();
+
+const navigation = cache((parent: string, depth: number, limit: number) => {
+  const key = JSON.stringify([cmssy.org, cmssy.workspaceSlug, parent, depth, limit]);
+  return unstable_cache(
+    () => {
+      const pending = pendingTrees.get(key);
+      if (pending) return pending;
+      const started = delivery.pages
+        .tree({
+          parent,
+          depth,
+          limit,
+          maxNodes: 1000,
+          pagination: "cursor",
+          retry: nextRetryMode(),
+        })
+        .then((nodes) => nodes.map(navigationNode))
+        .finally(() => pendingTrees.delete(key));
+      pendingTrees.set(key, started);
+      return started;
+    },
+    ["cmssy-navigation", key],
+    { tags: [CONTENT_TAG], revalidate: 3600 },
+  )();
+});
+
+export function readPageTree(parent: string, depth = 8): Promise<ChildTreeNode[]> {
+  return navigation(parent, depth, 100);
+}
+
+export async function readChildPages(parent: string, limit = 100): Promise<ChildPage[]> {
+  return (await navigation(parent, 1, limit)).map(({ page }) => page);
+}
+
+// A failed read must escape the tagged cache before the runtime fallback.
 export const listChildPages = cache(
   async (parentSlug: string, limit = 100): Promise<ChildPage[]> => {
     try {
@@ -99,85 +124,6 @@ export const listChildPages = cache(
     }
   },
 );
-
-const inFlightChildPages = new Map<string, Promise<ChildPage[]>>();
-
-function childPagesInFlight(
-  parentSlug: string,
-  limit: number,
-): Promise<ChildPage[]> {
-  const key = `${parentSlug}\u0000${limit}`;
-  const pending = inFlightChildPages.get(key);
-  if (pending) return pending;
-  const started = fetchChildPages(parentSlug, limit).finally(() =>
-    inFlightChildPages.delete(key),
-  );
-  inFlightChildPages.set(key, started);
-  return started;
-}
-
-async function fetchChildPages(
-  parentSlug: string,
-  limit: number,
-): Promise<ChildPage[]> {
-  const first = await scanChildren(parentSlug, limit);
-  if (!first.paginated) return first.pages;
-
-  // An item moved beyond the limit can shift offsets without changing
-  // the total or repeating an ID. Docs also resolve pages by full slug.
-  const next = await scanChildren(parentSlug, limit);
-  if (
-    first.pages.length !== next.pages.length ||
-    first.pages.some((page, index) => {
-      const current = next.pages[index];
-      return page.id !== current?.id || page.fullSlug !== current.fullSlug;
-    })
-  ) {
-    throw new Error("cmssy: child page order or slug changed");
-  }
-  return next.pages;
-}
-
-async function scanChildren(parentSlug: string, limit: number) {
-  // Delivery caps byType at 50 even when the sidebar requests 100 links.
-  const pages: ChildPage[] = [];
-  const ids = new Set<string>();
-  const slugs = new Set<string>();
-  let total: number | undefined;
-  let batches = 0;
-  while (pages.length < limit) {
-    batches++;
-    const result = await readPageList({
-      parentSlug,
-      limit: Math.min(limit - pages.length, 50),
-      offset: pages.length,
-      sortBy: "order_asc",
-    });
-    // Offset pagination can repeat or skip children if the tree changes.
-    // Fail inside the cache so the next render can start a fresh scan.
-    if (
-      !result ||
-      (result.hasMore && !result.items.length) ||
-      (total !== undefined && total !== result.total)
-    ) {
-      throw new Error("cmssy: incomplete child page list");
-    }
-    total = result.total;
-    for (const page of result.items) {
-      if (ids.has(page.id) || slugs.has(page.fullSlug)) {
-        throw new Error("cmssy: incomplete child page list");
-      }
-      ids.add(page.id);
-      slugs.add(page.fullSlug);
-      pages.push(page);
-    }
-    if (!result.hasMore) break;
-  }
-  if (total !== undefined && pages.length !== Math.min(limit, total)) {
-    throw new Error("cmssy: incomplete child page list");
-  }
-  return { pages, paginated: batches > 1 };
-}
 
 const readPublishedSummaries = cache(() =>
   fetchAllCmssyPageSummaries(cmssy, { retry: nextRetryMode(), verifyRoutes: true }),

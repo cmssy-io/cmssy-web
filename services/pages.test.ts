@@ -3,6 +3,7 @@ import { CmssyGraphqlError, CmssyRequestError } from "@cmssy/core";
 import { NEXT_BUILD_PHASE } from "@cmssy/next";
 
 const pageById = vi.fn();
+const pageTree = vi.fn();
 const graphqlRequest = vi.fn();
 const summaries = vi.fn();
 
@@ -24,11 +25,19 @@ vi.mock("@cmssy/core", async (importActual) => ({
   fetchAllCmssyPageSummaries: (...args: unknown[]) => summaries(...args),
   createClient: () => ({
     graphql: { query: graphqlRequest },
-    pages: { getById: pageById },
+    pages: { getById: pageById, tree: pageTree },
   }),
 }));
 
-const { listChildPages, getPageId, getPageById, listPublicPages, publishedPaths, pageUpdatedAt } = await import("./pages");
+const {
+  readPageTree,
+  listChildPages,
+  getPageId,
+  getPageById,
+  listPublicPages,
+  publishedPaths,
+  pageUpdatedAt,
+} = await import("./pages");
 
 const throttled = new Error("cmssy: request failed (429)");
 
@@ -40,23 +49,41 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   pageById.mockReset();
+  pageTree.mockReset();
   graphqlRequest.mockReset();
   summaries.mockReset();
 });
 
 describe("listChildPages during next build (CMS-2268)", () => {
-  const children = (length: number) =>
-    Array.from({ length }, (_, i) => ({ id: String(i), fullSlug: "/docs/" + i }));
+  const child = {
+    id: "a",
+    fullSlug: "/docs/a",
+    pageType: "doc",
+    displayName: "A",
+    translations: {
+      displayName: { en: "A", pl: "Tytuł" },
+      seoDescription: { pl: "Opis" },
+    },
+    customFields: [{ fieldKey: "featured", value: true }],
+    children: [],
+  };
+  const entry = {
+    id: child.id,
+    fullSlug: child.fullSlug,
+    pageType: "doc",
+    ...child.translations,
+    customFields: child.customFields,
+  };
 
   it("fails the build when the read is throttled", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    graphqlRequest.mockRejectedValue(throttled);
+    pageTree.mockRejectedValue(throttled);
 
     await expect(listChildPages("/docs")).rejects.toBe(throttled);
   });
 
   it("degrades to an empty nav and logs it at runtime", async () => {
-    graphqlRequest.mockRejectedValue(throttled);
+    pageTree.mockRejectedValue(throttled);
 
     await expect(listChildPages("/docs")).resolves.toEqual([]);
     expect(console.error).toHaveBeenCalledWith(
@@ -65,156 +92,99 @@ describe("listChildPages during next build (CMS-2268)", () => {
     );
   });
 
-  it("reads a docs section past the delivery limit without losing translations", async () => {
-    const rows = children(75).map((page, i) => ({
-      ...page, displayName: { en: "Page " + i, pl: "Strona " + i },
-    }));
-    for (let scan = 0; scan < 2; scan++) {
-      graphqlRequest
-        .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(0, 50), total: 75, hasMore: true } } } })
-        .mockResolvedValueOnce({ public: { page: { byType: { items: rows.slice(50), total: 75, hasMore: false } } } });
-    }
-    expect(await listChildPages("/docs", 75)).toEqual(rows);
-    expect(graphqlRequest.mock.calls.map(([, variables]) => variables)).toEqual([
-      { parentSlug: "/docs", offset: 0, limit: 50, sortBy: "order_asc" },
-      { parentSlug: "/docs", offset: 50, limit: 25, sortBy: "order_asc" },
-      { parentSlug: "/docs", offset: 0, limit: 50, sortBy: "order_asc" },
-      { parentSlug: "/docs", offset: 50, limit: 25, sortBy: "order_asc" },
+  it("uses a single cursor scan for the requested child limit and keeps all translations", async () => {
+    pageTree.mockResolvedValue([child]);
+    expect(await listChildPages("/docs", 75)).toEqual([entry]);
+    expect(pageTree).toHaveBeenCalledExactlyOnceWith({
+      parent: "/docs",
+      depth: 1,
+      limit: 75,
+      maxNodes: 1000,
+      pagination: "cursor",
+      retry: "interactive",
+    });
+  });
+
+  it("keeps a deep navigation read separate from siblings with the same parent", async () => {
+    const nested = { ...child, id: "b", fullSlug: "/docs/a/b" };
+    pageTree.mockImplementation(async ({ depth }) =>
+      depth === 1 ? [child] : [{ ...child, children: [nested] }],
+    );
+    const [children, tree] = await Promise.all([
+      listChildPages("/docs"),
+      readPageTree("/docs"),
     ]);
+    expect(children).toEqual([entry]);
+    expect(tree).toEqual([
+      {
+        page: entry,
+        children: [
+          { page: { ...entry, id: "b", fullSlug: nested.fullSlug }, children: [] },
+        ],
+      },
+    ]);
+    expect(pageTree).toHaveBeenCalledTimes(2);
+    expect(pageTree).toHaveBeenCalledWith({
+      parent: "/docs",
+      depth: 8,
+      limit: 100,
+      maxNodes: 1000,
+      pagination: "cursor",
+      retry: "interactive",
+    });
   });
 
-  it("never caches a partial docs section when a continuation fails", async () => {
-    graphqlRequest
-      .mockResolvedValueOnce({ public: { page: { byType: { items: children(1), hasMore: true } } } })
-      .mockRejectedValueOnce(throttled);
-    await expect(listChildPages("/docs")).resolves.toEqual([]);
-    expect(graphqlRequest).toHaveBeenCalledTimes(2);
-  });
-
-  it("rejects a skipped child even when a reordered section fills the limit", async () => {
-    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const rows = children(101);
-    const reordered = [...rows.slice(1), rows[0]];
-    for (const items of [
-      rows.slice(0, 50), reordered.slice(50, 100),
-      reordered.slice(0, 50), reordered.slice(50, 100),
-    ]) {
-      const byType = { items, total: 101, hasMore: true };
-      graphqlRequest.mockResolvedValueOnce({ public: { page: { byType } } });
-    }
-    await expect(listChildPages("/docs")).rejects.toThrow("child page order or slug changed");
-  });
-
-  it.each([
-    ["/docs/0", "incomplete child page list"],
-    ["/docs/renamed", "child page order or slug changed"],
-  ])("rejects a slug change to %s during the second scan with stable IDs", async (fullSlug, error) => {
-    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const rows = children(51);
-    for (const last of [rows[50], { ...rows[50], fullSlug }]) {
-      for (const items of [rows.slice(0, 50), [last]]) {
-        const byType = { items, total: 51, hasMore: items.length === 50 };
-        graphqlRequest.mockResolvedValueOnce({ public: { page: { byType } } });
-      }
-    }
-    await expect(listChildPages("/docs")).rejects.toThrow(error);
-  });
-
-  it("rejects a repeated child when a page moves across a batch boundary", async () => {
-    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const first = children(50);
-    graphqlRequest
-      .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 51, hasMore: true } } } })
-      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ ...first[49], fullSlug: "/docs/new" }], total: 51, hasMore: false } } } });
-    await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
-  });
-
-  it("rejects a changed total when a deletion shifts the next batch", async () => {
-    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    const first = children(50);
-    graphqlRequest
-      .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 52, hasMore: true } } } })
-      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ id: "51", fullSlug: "/docs/51" }], total: 51, hasMore: false } } } });
-    await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
+  it("never caches partial navigation after a continuation fails", async () => {
+    pageTree.mockRejectedValueOnce(throttled).mockResolvedValueOnce([child]);
+    await expect(readPageTree("/docs")).rejects.toBe(throttled);
+    await expect(readPageTree("/docs")).resolves.toEqual([{ page: entry, children: [] }]);
+    expect(pageTree).toHaveBeenCalledTimes(2);
   });
 
   it("shares one request between concurrent reads of the same section", async () => {
     let release: (value: unknown) => void = () => {};
-    graphqlRequest.mockReturnValue(
+    pageTree.mockReturnValue(
       new Promise((resolve) => {
         release = resolve;
       }),
     );
-
-    const reads = Promise.all([
-      listChildPages("/docs"),
-      listChildPages("/docs"),
-    ]);
-    release({
-      public: { page: { byType: { items: [{ id: "a", fullSlug: "/docs/a" }] } } },
-    });
-
-    expect(await reads).toEqual([
-      [{ id: "a", fullSlug: "/docs/a" }],
-      [{ id: "a", fullSlug: "/docs/a" }],
-    ]);
-    expect(graphqlRequest).toHaveBeenCalledTimes(1);
+    const reads = Promise.all([listChildPages("/docs"), listChildPages("/docs")]);
+    release([child]);
+    await expect(reads).resolves.toEqual([[entry], [entry]]);
+    expect(pageTree).toHaveBeenCalledTimes(1);
   });
 
   it("lets a build wait out a throttled read instead of failing on the first 429", async () => {
     vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
-    graphqlRequest.mockResolvedValue({ public: { page: { byType: { items: [] } } } });
-
+    pageTree.mockResolvedValue([]);
     await listChildPages("/docs");
-
-    expect(graphqlRequest.mock.calls[0]?.[2]).toEqual({ retry: "build" });
-  });
-
-  it("reads a visitor's nav in the interactive mode, never the build one", async () => {
-    graphqlRequest.mockResolvedValue({ public: { page: { byType: { items: [] } } } });
-
-    await listChildPages("/docs");
-
-    expect(graphqlRequest.mock.calls[0]?.[2]).toEqual({ retry: "interactive" });
+    expect(pageTree).toHaveBeenCalledWith(expect.objectContaining({ retry: "build" }));
   });
 
   it("forgets a failed read, so the next one asks again", async () => {
-    graphqlRequest
-      .mockRejectedValueOnce(throttled)
-      .mockResolvedValueOnce({
-        public: { page: { byType: { items: [{ id: "a", fullSlug: "/docs/a" }] } } },
-      });
-
+    pageTree.mockRejectedValueOnce(throttled).mockResolvedValueOnce([child]);
     await expect(listChildPages("/docs")).resolves.toEqual([]);
-    await expect(listChildPages("/docs")).resolves.toEqual([
-      { id: "a", fullSlug: "/docs/a" },
-    ]);
-    expect(graphqlRequest).toHaveBeenCalledTimes(2);
+    await expect(listChildPages("/docs")).resolves.toEqual([entry]);
+    expect(pageTree).toHaveBeenCalledTimes(2);
   });
 
   it("does not share a request between two limits of one section", async () => {
-    graphqlRequest.mockResolvedValue({ public: { page: { byType: { items: [] } } } });
-
+    pageTree.mockResolvedValue([]);
     await Promise.all([listChildPages("/docs", 10), listChildPages("/docs", 20)]);
-
-    expect(graphqlRequest).toHaveBeenCalledTimes(2);
+    expect(pageTree).toHaveBeenCalledTimes(2);
   });
 
   it("asks again once the earlier read has settled", async () => {
-    graphqlRequest.mockResolvedValue({ public: { page: { byType: { items: [] } } } });
-
+    pageTree.mockResolvedValue([]);
     await listChildPages("/docs");
     await listChildPages("/docs");
-
-    expect(graphqlRequest).toHaveBeenCalledTimes(2);
+    expect(pageTree).toHaveBeenCalledTimes(2);
   });
 
   it("does not share a request between two sections", async () => {
-    graphqlRequest.mockResolvedValue({ public: { page: { byType: { items: [] } } } });
-
+    pageTree.mockResolvedValue([]);
     await Promise.all([listChildPages("/docs"), listChildPages("/blog")]);
-
-    expect(graphqlRequest).toHaveBeenCalledTimes(2);
+    expect(pageTree).toHaveBeenCalledTimes(2);
   });
 });
 

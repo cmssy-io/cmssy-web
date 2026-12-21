@@ -35,6 +35,18 @@ export type DocsPageNode = {
   seoDescription?: Record<string, string> | string | null;
 };
 
+type TreeNode<T> = { page: T; children: TreeNode<T>[] };
+
+export function flattenTree<T>(
+  nodes: TreeNode<T>[],
+  depth = 1,
+): { page: T; depth: number }[] {
+  return nodes.flatMap(({ page, children }) => [
+    { page, depth },
+    ...flattenTree(children, depth + 1),
+  ]);
+}
+
 /** Same fallback chain as the labels, for any localized field. */
 export function pickLocalizedValue(
   value: Record<string, string> | string | null | undefined,

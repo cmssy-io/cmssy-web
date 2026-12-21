@@ -2,7 +2,8 @@ import { createClient, DEFAULT_CMSSY_API_URL } from "@cmssy/core";
 import { NEXT_BUILD_PHASE } from "@cmssy/next";
 import { cmssy } from "@/cmssy/config";
 
-export const delivery = createClient(cmssy);
+// Shared caches store published content. Only the renderer applies developer overlays.
+export const delivery = createClient({ ...cmssy, devToken: undefined });
 
 export function resolveApiUrl(): string {
   const explicit = cmssy.apiUrl?.trim();
