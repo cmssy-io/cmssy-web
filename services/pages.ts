@@ -85,6 +85,17 @@ function verifyOrder(rows: PageTreeNode[], current: PageTreeNode[], deep: boolea
   if (deep) rows.forEach((row, i) => verifyOrder(row.children, current[i].children, true));
 }
 
+// Two moves can hide the same page from both section scans. In the
+// overflow path only, bracket them with independent creation-order reads.
+// Use fresh metadata even if the render already requested a sitemap.
+async function publishedRevisions() {
+  const pages = await fetchAllCmssyPageSummaries(cmssy, {
+    retry: nextRetryMode(),
+    fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),
+  });
+  return JSON.stringify(pages.map(({ id, slug, updatedAt }) => [id, slug, updatedAt]));
+}
+
 async function fetchNavigation(parent: string, depth: number, limit: number) {
   const read = (slug: string, levels: number) =>
     delivery.pages.tree({
@@ -98,6 +109,7 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
 
   // Preserve the site's depth and sibling limits even when a whole section
   // exceeds the SDK's per-tree budget. Split only the overflowing branch.
+  let before: string | undefined;
   const parts: { slug: string; levels: number; rows: PageTreeNode[] }[] = [];
   async function section(slug: string, levels: number): Promise<PageTreeNode[]> {
     try {
@@ -110,6 +122,7 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
         !isCmssyError(error, "PAGINATION_ERROR") ||
         error.message !== "cmssy: page tree exceeds maxNodes"
       ) throw error;
+      before ??= await publishedRevisions();
       const roots = await section(slug, 1);
       const result: PageTreeNode[] = [];
       for (const root of roots) {
@@ -123,9 +136,12 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
   const nodes = await section(parent, depth);
   // A move between reads can leave a page out of both sections. Replay
   // successful parts, including empty ones, after assembling a split tree.
-  if (parts.length > 1) {
+  if (before !== undefined) {
     for (const { slug, levels, rows } of parts) {
       verifyOrder(rows, await read(slug, levels), true);
+    }
+    if (before !== await publishedRevisions()) {
+      throw new CmssyError("PAGINATION_ERROR", "cmssy: published pages changed during navigation read");
     }
   }
   const ids = new Set<string>();
@@ -133,7 +149,7 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
   const branches = [{ slug: parent, rows: nodes }];
   for (const { slug, rows } of branches) {
     // For an unsplit tree only lists spanning multiple windows need a reread.
-    if (parts.length === 1 && rows.length > 50) {
+    if (before === undefined && rows.length > 50) {
       verifyOrder(rows, await read(slug, 1), false);
     }
     for (const row of rows) {

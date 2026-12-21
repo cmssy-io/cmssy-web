@@ -135,6 +135,7 @@ describe("listChildPages during next build (CMS-2268)", () => {
   });
 
   it("reads a large docs tree in bounded sections when one tree cannot fit", async () => {
+    summaries.mockResolvedValue([{ id: "index", slug: "/docs", updatedAt: "2026-12-01T00:00:00Z" }]);
     const sections = Array.from({ length: 11 }, (_, i) => ({
       ...child, id: String(i), fullSlug: "/docs/" + i,
     }));
@@ -154,6 +155,7 @@ describe("listChildPages during next build (CMS-2268)", () => {
   });
 
   it("rejects a page that moves between sections during a split read", async () => {
+    summaries.mockResolvedValue([{ id: "index", slug: "/docs", updatedAt: "2026-12-01T00:00:00Z" }]);
     const b = { ...child, id: "b", fullSlug: "/docs/b" };
     const moved = { ...child, id: "moved", fullSlug: "/docs/a/moved" };
     let movedToA = false;
@@ -167,6 +169,32 @@ describe("listChildPages during next build (CMS-2268)", () => {
       return [];
     });
     await expect(readPageTree("/docs", 2)).rejects.toThrow("order or slug changed");
+  });
+
+  it("detects two moves when both section scans miss the same page", async () => {
+    const sections = ["a", "b", "c"].map((id) => ({ ...child, id, fullSlug: "/docs/" + id }));
+    let home = "/docs/c";
+    let revision = 0;
+    summaries.mockImplementation(async () => [
+      { id: "moved", slug: "/permalink", updatedAt: new Date(revision).toISOString() },
+    ]);
+    pageTree.mockImplementation(async ({ parent, depth }) => {
+      if (parent === "/docs") {
+        if (depth > 1) throw new CmssyError("PAGINATION_ERROR", "cmssy: page tree exceeds maxNodes");
+        return sections;
+      }
+      const rows = parent === home ? [{ ...child, id: "moved", fullSlug: "/permalink" }] : [];
+      if (parent === "/docs/b" && revision === 0) {
+        home = "/docs/b";
+        revision++;
+      } else if (parent === "/docs/a" && revision === 1) {
+        home = "/docs/a";
+        revision++;
+      }
+      return rows;
+    });
+    await expect(readPageTree("/docs", 2)).rejects.toThrow("published pages changed");
+    expect(revision).toBe(2);
   });
 
   it.each(["renamed sibling", "reordered siblings"])("rejects %s across cursor windows", async (change) => {
