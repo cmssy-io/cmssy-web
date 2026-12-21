@@ -1,17 +1,14 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { cmssy } from "@/cmssy/config";
-import {
-  PublicSiteConfigDocument,
-  type PublicSiteConfigQuery,
-} from "@/graphql/generated/graphql";
+import type { CmssySiteConfig } from "@cmssy/core";
+import { nextRetryMode } from "@cmssy/next";
 import type { SiteLocales } from "@/lib/locale-path";
 import { CONTENT_TAG } from "@/services/pages";
-import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
+import { degradeOutsideBuild, delivery } from "@/services/gateway";
 
-export type SiteConfig = NonNullable<
-  PublicSiteConfigQuery["public"]["siteConfig"]
->;
+export type SiteConfig = CmssySiteConfig & {
+  siteName: Record<string, unknown> | string | null;
+};
 
 /**
  * Site config is asked for by the layout, the metadata and the sitemap on the
@@ -32,12 +29,17 @@ export const fetchSiteConfig = cache(async (): Promise<SiteConfig | null> => {
 });
 
 async function fetchSiteConfigUncached(): Promise<SiteConfig | null> {
-  const data = await publicRequest(
-    PublicSiteConfigDocument,
-    { workspaceSlug: cmssy.workspaceSlug },
-    "site config",
-  );
-  return data.public.siteConfig ?? null;
+  const config = await delivery.site.settings({ retry: nextRetryMode() });
+  if (!config) return null;
+  const { siteName } = config;
+  return {
+    ...config,
+    siteName: typeof siteName === "string" || isTranslationMap(siteName) ? siteName : null,
+  };
+}
+
+function isTranslationMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

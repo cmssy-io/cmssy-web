@@ -1,14 +1,7 @@
-import { print } from "graphql";
-import { createCmssyClient } from "@cmssy/react";
-import { nextRetryMode } from "@cmssy/next";
 import type { PageItem } from "@cmssy/types";
-import { cmssy } from "@/cmssy/config";
-import { PublicPagesByTypeDocument } from "@/graphql/generated/graphql";
 import { degradeOutsideBuild } from "@/services/gateway";
+import { readPageList } from "@/services/pages";
 import type { PostsSortVars } from "./src/utils";
-
-const client = createCmssyClient(cmssy);
-const PUBLIC_PAGES_QUERY = print(PublicPagesByTypeDocument);
 
 export type LoadPostsVars = PostsSortVars & {
   parentSlug: string;
@@ -29,14 +22,7 @@ export async function loadPosts(
     throw new Error("[cmssy-web] loadPosts must only run on the server");
   }
   try {
-    const data = await client.queryScoped<{
-      public?: {
-        page?: {
-          byType?: { items?: PageItem[]; hasMore?: boolean } | null;
-        } | null;
-      } | null;
-    }>(PUBLIC_PAGES_QUERY, vars, { retry: nextRetryMode() });
-    const r = data?.public?.page?.byType;
+    const r = await readPageList(vars);
     if (!r) {
       console.error(
         "[cmssy-web] loadPosts: the delivery read returned nothing",

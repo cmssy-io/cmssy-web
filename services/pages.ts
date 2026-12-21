@@ -1,18 +1,22 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
-import { fetchAllCmssyPageSummaries } from "@cmssy/core";
-import { createCmssyClient } from "@cmssy/react";
-import type { CmssyPageData, CmssyPageSummary } from "@cmssy/react";
+import {
+  fetchAllCmssyPageSummaries,
+  typedOperation,
+  type CmssyPageData,
+  type CmssyPageSummary,
+} from "@cmssy/core";
+import type { PageItem } from "@cmssy/types";
 import { nextRetryMode, type CmssyDataCacheOptions } from "@cmssy/next";
 import { cmssy } from "@/cmssy/config";
 import {
   PublicDocsPageDocument,
-  PublicPageByIdDocument,
   PublicPageIdDocument,
   PublicPagesByTypeDocument,
+  type PublicPagesByTypeQueryVariables,
 } from "@/graphql/generated/graphql";
-import { degradeOutsideBuild, publicRequest } from "@/services/gateway";
+import { degradeOutsideBuild, delivery } from "@/services/gateway";
 import type { PageCustomField } from "@/lib/docs-ui";
 
 /** A published child page, in the order the CMS tree puts it. */
@@ -26,7 +30,24 @@ export type ChildPage = {
   customFields?: PageCustomField[] | null;
 };
 
-const PAGES_BY_TYPE_QUERY = print(PublicPagesByTypeDocument);
+// Both the blog and docs need the raw translation maps. The SDK's
+// pages.list resolves titles and descriptions to one language.
+type PageListVariables = Partial<Omit<PublicPagesByTypeQueryVariables, "workspaceId">> & {
+  parentSlug: string;
+  limit: number;
+};
+type PageList = { items: PageItem[]; hasMore: boolean };
+const PAGES_BY_TYPE_QUERY = typedOperation<
+  { public: { page: { byType: PageList } } },
+  PageListVariables
+>(print(PublicPagesByTypeDocument));
+
+export async function readPageList(variables: PageListVariables) {
+  const data = await delivery.graphql.query(PAGES_BY_TYPE_QUERY, variables, {
+    retry: nextRetryMode(),
+  });
+  return data?.public?.page?.byType;
+}
 
 /** One tag for everything the CMS can change; the publish webhook clears it. */
 export const CONTENT_TAG = "cmssy-content";
@@ -38,8 +59,7 @@ export const CONTENT_TAG = "cmssy-content";
 export const CONTENT_CACHE: CmssyDataCacheOptions = { revalidate: 3600 };
 
 /**
- * Direct children of a slug, ordered as in the page tree. `queryScoped` fills
- * in the workspace id, so this needs no id of its own.
+ * Direct children of a slug in page-tree order. The client scopes the query.
  *
  * Cached twice on purpose. `cache` dedupes within one render - the nav is
  * asked for the same section by the page and its metadata - and
@@ -100,16 +120,22 @@ async function fetchChildPages(
   parentSlug: string,
   limit: number,
 ): Promise<ChildPage[]> {
-  const data = await createCmssyClient(cmssy).queryScoped<{
-    public?: {
-      page?: { byType?: { items?: ChildPage[] } | null } | null;
-    } | null;
-  }>(
-    PAGES_BY_TYPE_QUERY,
-    { parentSlug, limit, sortBy: "order_asc" },
-    { retry: nextRetryMode() },
-  );
-  return data?.public?.page?.byType?.items ?? [];
+  // Delivery caps byType at 50 even when the sidebar requests 100 links.
+  const pages: ChildPage[] = [];
+  while (pages.length < limit) {
+    const result = await readPageList({
+      parentSlug,
+      limit: Math.min(limit - pages.length, 50),
+      offset: pages.length,
+      sortBy: "order_asc",
+    });
+    if (!result || (result.hasMore && !result.items.length)) {
+      throw new Error("cmssy: incomplete child page list");
+    }
+    pages.push(...result.items);
+    if (!result.hasMore) break;
+  }
+  return pages;
 }
 
 const readPublishedSummaries = cache(() =>
@@ -174,14 +200,7 @@ export async function getPageById(
   pageId: string,
 ): Promise<CmssyPageData | null> {
   try {
-    const data = await publicRequest(
-      PublicPageByIdDocument,
-      { workspaceSlug: cmssy.workspaceSlug, pageId },
-      "page by id",
-    );
-    const page = data.public.page.getById;
-    if (!page) return null;
-    return { id: page.id, blocks: page.publishedBlocks };
+    return await delivery.pages.getById(pageId, { retry: nextRetryMode() });
   } catch (error) {
     return degradeOutsideBuild(error, null, `page ${pageId}`);
   }
@@ -193,10 +212,10 @@ export type DocsPage = CmssyPageData & {
 };
 
 export async function readDocsPage(pageId: string): Promise<DocsPage | null> {
-  const data = await publicRequest(
+  const data = await delivery.graphql.query(
     PublicDocsPageDocument,
     { workspaceSlug: cmssy.workspaceSlug, pageId },
-    "docs page",
+    { retry: nextRetryMode() },
   );
   const page = data.public.page.getById;
   if (!page) return null;
@@ -213,14 +232,14 @@ export async function getPageId(
   previewSecret?: string,
 ): Promise<{ id: string } | null> {
   try {
-    const data = await publicRequest(
+    const data = await delivery.graphql.query(
       PublicPageIdDocument,
       {
         workspaceSlug: cmssy.workspaceSlug,
         slug,
         previewSecret: previewSecret ?? null,
       },
-      "page id",
+      { retry: nextRetryMode(), cache: previewSecret ? "no-store" : undefined },
     );
     return data.public.page.get ?? null;
   } catch (error) {
