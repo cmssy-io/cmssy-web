@@ -153,6 +153,22 @@ describe("listChildPages during next build (CMS-2268)", () => {
     expect(tree[10].children[89].page.fullSlug).toBe("/docs/10/89");
   });
 
+  it("rejects a page that moves between sections during a split read", async () => {
+    const b = { ...child, id: "b", fullSlug: "/docs/b" };
+    const moved = { ...child, id: "moved", fullSlug: "/docs/a/moved" };
+    let movedToA = false;
+    pageTree.mockImplementation(async ({ parent, depth }) => {
+      if (parent === "/docs") {
+        if (depth > 1) throw new CmssyError("PAGINATION_ERROR", "cmssy: page tree exceeds maxNodes");
+        return [child, b];
+      }
+      if (parent === "/docs/a") return movedToA ? [moved] : [];
+      movedToA = true;
+      return [];
+    });
+    await expect(readPageTree("/docs", 2)).rejects.toThrow("order or slug changed");
+  });
+
   it.each(["renamed sibling", "reordered siblings"])("rejects %s across cursor windows", async (change) => {
     const items = Array.from({ length: 51 }, (_, i) => ({
       ...child, id: String(i), fullSlug: "/docs/a/" + i,

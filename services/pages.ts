@@ -77,6 +77,14 @@ function navigationNode(node: PageTreeNode): ChildTreeNode {
   };
 }
 
+function verifyOrder(rows: PageTreeNode[], current: PageTreeNode[], deep: boolean) {
+  if (
+    current.length !== rows.length ||
+    rows.some((row, i) => row.id !== current[i].id || row.fullSlug !== current[i].fullSlug)
+  ) throw new CmssyError("PAGINATION_ERROR", "cmssy: child page order or slug changed");
+  if (deep) rows.forEach((row, i) => verifyOrder(row.children, current[i].children, true));
+}
+
 async function fetchNavigation(parent: string, depth: number, limit: number) {
   const read = (slug: string, levels: number) =>
     delivery.pages.tree({
@@ -90,16 +98,19 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
 
   // Preserve the site's depth and sibling limits even when a whole section
   // exceeds the SDK's per-tree budget. Split only the overflowing branch.
+  const parts: { slug: string; levels: number; rows: PageTreeNode[] }[] = [];
   async function section(slug: string, levels: number): Promise<PageTreeNode[]> {
     try {
-      return await read(slug, levels);
+      const rows = await read(slug, levels);
+      parts.push({ slug, levels, rows });
+      return rows;
     } catch (error) {
       if (
         levels <= 1 ||
         !isCmssyError(error, "PAGINATION_ERROR") ||
         error.message !== "cmssy: page tree exceeds maxNodes"
       ) throw error;
-      const roots = await read(slug, 1);
+      const roots = await section(slug, 1);
       const result: PageTreeNode[] = [];
       for (const root of roots) {
         const children = await section(root.fullSlug, levels - 1);
@@ -110,18 +121,20 @@ async function fetchNavigation(parent: string, depth: number, limit: number) {
   }
 
   const nodes = await section(parent, depth);
+  // A move between reads can leave a page out of both sections. Replay
+  // successful parts, including empty ones, after assembling a split tree.
+  if (parts.length > 1) {
+    for (const { slug, levels, rows } of parts) {
+      verifyOrder(rows, await read(slug, levels), true);
+    }
+  }
   const ids = new Set<string>();
   const paths = new Set([parent]);
   const branches = [{ slug: parent, rows: nodes }];
   for (const { slug, rows } of branches) {
-    // A cursor does not freeze editorial order. Recheck only sibling lists
-    // spanning multiple delivery windows before the tree enters shared cache.
-    if (rows.length > 50) {
-      const current = await read(slug, 1);
-      if (
-        current.length !== rows.length ||
-        rows.some((row, i) => row.id !== current[i].id || row.fullSlug !== current[i].fullSlug)
-      ) throw new CmssyError("PAGINATION_ERROR", "cmssy: child page order or slug changed");
+    // For an unsplit tree only lists spanning multiple windows need a reread.
+    if (parts.length === 1 && rows.length > 50) {
+      verifyOrder(rows, await read(slug, 1), false);
     }
     for (const row of rows) {
       if (ids.has(row.id) || paths.has(row.fullSlug))
