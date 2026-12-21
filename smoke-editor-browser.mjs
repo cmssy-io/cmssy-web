@@ -28,8 +28,12 @@ async function open(browser, url) {
   const consoleErrors = [];
   const pageErrors = [];
   page.on("console", (message) => {
-    if (message.type() === "error" && message.text().includes("[cmssy]")) {
-      consoleErrors.push(message.text().split("\n").slice(0, 2).join(" "));
+    const text = message.text();
+    // The editor keeps stale loader data and warns if the route is missing.
+    const loaderWarning =
+      message.type() === "warning" && text.includes("/api/cmssy/block-data");
+    if (text.includes("[cmssy]") && (message.type() === "error" || loaderWarning)) {
+      consoleErrors.push(text.split("\n").slice(0, 2).join(" "));
     }
   });
   page.on("pageerror", (error) => pageErrors.push(String(error)));
