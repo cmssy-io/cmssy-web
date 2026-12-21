@@ -84,6 +84,24 @@ describe("listChildPages during next build (CMS-2268)", () => {
     expect(graphqlRequest).toHaveBeenCalledTimes(2);
   });
 
+  it("rejects a repeated child when a page moves across a batch boundary", async () => {
+    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
+    const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+    graphqlRequest
+      .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 51, hasMore: true } } } })
+      .mockResolvedValueOnce({ public: { page: { byType: { items: [first[49]], total: 51, hasMore: false } } } });
+    await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
+  });
+
+  it("rejects a changed total when a deletion shifts the next batch", async () => {
+    vi.stubEnv("NEXT_PHASE", NEXT_BUILD_PHASE);
+    const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+    graphqlRequest
+      .mockResolvedValueOnce({ public: { page: { byType: { items: first, total: 52, hasMore: true } } } })
+      .mockResolvedValueOnce({ public: { page: { byType: { items: [{ id: "51" }], total: 51, hasMore: false } } } });
+    await expect(listChildPages("/docs")).rejects.toThrow("incomplete child page list");
+  });
+
   it("shares one request between concurrent reads of the same section", async () => {
     let release: (value: unknown) => void = () => {};
     graphqlRequest.mockReturnValue(

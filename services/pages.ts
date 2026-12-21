@@ -36,7 +36,7 @@ type PageListVariables = Partial<Omit<PublicPagesByTypeQueryVariables, "workspac
   parentSlug: string;
   limit: number;
 };
-type PageList = { items: PageItem[]; hasMore: boolean };
+type PageList = { items: PageItem[]; total: number; hasMore: boolean };
 const PAGES_BY_TYPE_QUERY = typedOperation<
   { public: { page: { byType: PageList } } },
   PageListVariables
@@ -122,6 +122,8 @@ async function fetchChildPages(
 ): Promise<ChildPage[]> {
   // Delivery caps byType at 50 even when the sidebar requests 100 links.
   const pages: ChildPage[] = [];
+  const seen = new Set<string>();
+  let total: number | undefined;
   while (pages.length < limit) {
     const result = await readPageList({
       parentSlug,
@@ -129,11 +131,22 @@ async function fetchChildPages(
       offset: pages.length,
       sortBy: "order_asc",
     });
-    if (!result || (result.hasMore && !result.items.length)) {
+    // Offset pagination can repeat or skip children if the tree changes.
+    // Fail inside the cache so the next render can start a fresh scan.
+    if (!result || (result.hasMore && !result.items.length) ||
+        (total !== undefined && total !== result.total)) {
       throw new Error("cmssy: incomplete child page list");
     }
-    pages.push(...result.items);
+    total = result.total;
+    for (const page of result.items) {
+      if (seen.has(page.id)) throw new Error("cmssy: incomplete child page list");
+      seen.add(page.id);
+      pages.push(page);
+    }
     if (!result.hasMore) break;
+  }
+  if (total !== undefined && pages.length !== Math.min(limit, total)) {
+    throw new Error("cmssy: incomplete child page list");
   }
   return pages;
 }
