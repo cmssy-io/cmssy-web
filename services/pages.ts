@@ -2,6 +2,8 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { print } from "graphql";
 import {
+  CmssyError,
+  isCmssyError,
   fetchAllCmssyPageSummaries,
   typedOperation,
   type CmssyPageData,
@@ -75,6 +77,63 @@ function navigationNode(node: PageTreeNode): ChildTreeNode {
   };
 }
 
+async function fetchNavigation(parent: string, depth: number, limit: number) {
+  const read = (slug: string, levels: number) =>
+    delivery.pages.tree({
+      parent: slug,
+      depth: levels,
+      limit,
+      maxNodes: 1000,
+      pagination: "cursor",
+      retry: nextRetryMode(),
+    });
+
+  // Preserve the site's depth and sibling limits even when a whole section
+  // exceeds the SDK's per-tree budget. Split only the overflowing branch.
+  async function section(slug: string, levels: number): Promise<PageTreeNode[]> {
+    try {
+      return await read(slug, levels);
+    } catch (error) {
+      if (
+        levels <= 1 ||
+        !isCmssyError(error, "PAGINATION_ERROR") ||
+        error.message !== "cmssy: page tree exceeds maxNodes"
+      ) throw error;
+      const roots = await read(slug, 1);
+      const result: PageTreeNode[] = [];
+      for (const root of roots) {
+        const children = await section(root.fullSlug, levels - 1);
+        result.push({ ...root, children });
+      }
+      return result;
+    }
+  }
+
+  const nodes = await section(parent, depth);
+  const ids = new Set<string>();
+  const paths = new Set([parent]);
+  const branches = [{ slug: parent, rows: nodes }];
+  for (const { slug, rows } of branches) {
+    // A cursor does not freeze editorial order. Recheck only sibling lists
+    // spanning multiple delivery windows before the tree enters shared cache.
+    if (rows.length > 50) {
+      const current = await read(slug, 1);
+      if (
+        current.length !== rows.length ||
+        rows.some((row, i) => row.id !== current[i].id || row.fullSlug !== current[i].fullSlug)
+      ) throw new CmssyError("PAGINATION_ERROR", "cmssy: child page order or slug changed");
+    }
+    for (const row of rows) {
+      if (ids.has(row.id) || paths.has(row.fullSlug))
+        throw new CmssyError("PAGINATION_ERROR", "cmssy: duplicate page across sections");
+      ids.add(row.id);
+      paths.add(row.fullSlug);
+      if (row.children.length) branches.push({ slug: row.fullSlug, rows: row.children });
+    }
+  }
+  return nodes.map(navigationNode);
+}
+
 const pendingTrees = new Map<string, Promise<ChildTreeNode[]>>();
 
 const navigation = cache((parent: string, depth: number, limit: number) => {
@@ -83,17 +142,9 @@ const navigation = cache((parent: string, depth: number, limit: number) => {
     () => {
       const pending = pendingTrees.get(key);
       if (pending) return pending;
-      const started = delivery.pages
-        .tree({
-          parent,
-          depth,
-          limit,
-          maxNodes: 1000,
-          pagination: "cursor",
-          retry: nextRetryMode(),
-        })
-        .then((nodes) => nodes.map(navigationNode))
-        .finally(() => pendingTrees.delete(key));
+      const started = fetchNavigation(parent, depth, limit).finally(() =>
+        pendingTrees.delete(key),
+      );
       pendingTrees.set(key, started);
       return started;
     },

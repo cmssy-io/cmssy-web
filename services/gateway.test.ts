@@ -99,26 +99,18 @@ describe("workspace delivery", () => {
       displayName: { en: "Page " + i, pl: "Strona " + i },
       customFields: [],
     }));
+    const first = { page: { byType: {
+      items: rows.slice(0, 50), total: 75, hasMore: true, nextCursor: "opaque",
+    } } };
+    const last = { page: { byType: {
+      items: rows.slice(50), total: 75, hasMore: false, nextCursor: null,
+    } } };
     const fetch = mockDelivery(
       { siteConfig: { workspaceId: "ws", defaultLanguage: "en" } },
-      {
-        page: {
-          byType: {
-            items: rows.slice(0, 50),
-            total: 75,
-            hasMore: true,
-            nextCursor: "opaque",
-          },
-        },
-      },
-      {
-        page: {
-          byType: { items: rows.slice(50), total: 75, hasMore: false, nextCursor: null },
-        },
-      },
+      first, last, first, last,
     );
     expect(await readChildPages("/docs", 75)).toMatchObject(rows);
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(5);
     const second = JSON.parse(fetch.mock.calls[2][1].body);
     expect(second.variables).toMatchObject({
       after: "opaque",

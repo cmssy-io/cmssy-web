@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CmssyGraphqlError, CmssyRequestError } from "@cmssy/core";
+import { CmssyError, CmssyGraphqlError, CmssyRequestError } from "@cmssy/core";
 import { NEXT_BUILD_PHASE } from "@cmssy/next";
 
 const pageById = vi.fn();
@@ -132,6 +132,37 @@ describe("listChildPages during next build (CMS-2268)", () => {
       pagination: "cursor",
       retry: "interactive",
     });
+  });
+
+  it("reads a large docs tree in bounded sections when one tree cannot fit", async () => {
+    const sections = Array.from({ length: 11 }, (_, i) => ({
+      ...child, id: String(i), fullSlug: "/docs/" + i,
+    }));
+    pageTree.mockImplementation(async ({ parent, depth }) => {
+      if (parent === "/docs") {
+        if (depth > 1) throw new CmssyError("PAGINATION_ERROR", "cmssy: page tree exceeds maxNodes");
+        return sections;
+      }
+      return Array.from({ length: 90 }, (_, i) => ({
+        ...child, id: parent + "/" + i, fullSlug: parent + "/" + i,
+      }));
+    });
+    const tree = await readPageTree("/docs", 2);
+    expect(tree).toHaveLength(11);
+    expect(tree.flatMap((area) => area.children)).toHaveLength(990);
+    expect(tree[10].children[89].page.fullSlug).toBe("/docs/10/89");
+  });
+
+  it.each(["renamed sibling", "reordered siblings"])("rejects %s across cursor windows", async (change) => {
+    const items = Array.from({ length: 51 }, (_, i) => ({
+      ...child, id: String(i), fullSlug: "/docs/a/" + i,
+    }));
+    const changed = [...items];
+    if (change === "renamed sibling") changed[0] = { ...items[0], fullSlug: "/docs/a/new" };
+    else changed.reverse();
+    pageTree.mockResolvedValueOnce([{ ...child, children: items }]).mockResolvedValueOnce(changed);
+    await expect(readPageTree("/docs")).rejects.toThrow("order or slug changed");
+    expect(pageTree).toHaveBeenLastCalledWith(expect.objectContaining({ parent: "/docs/a", depth: 1 }));
   });
 
   it("never caches partial navigation after a continuation fails", async () => {
