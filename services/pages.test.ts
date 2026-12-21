@@ -134,8 +134,8 @@ describe("listChildPages during next build (CMS-2268)", () => {
     });
   });
 
-  function membership(rows: { id: string; slug: string; parentId: string | null }[]) {
-    const pages = [{ id: "index", slug: "/docs", parentId: null }, ...rows];
+  function membership(rows: { id: string; slug: string; parentId: string | null }[], includeRoot = true) {
+    const pages = includeRoot ? [{ id: "index", slug: "/docs", parentId: null }, ...rows] : rows;
     graphqlRequest.mockImplementation(async (_, { after }) => {
       const start = Number(after ?? 0);
       const hasMore = start + 100 < pages.length;
@@ -176,6 +176,17 @@ describe("listChildPages during next build (CMS-2268)", () => {
     expect(tree).toHaveLength(11);
     expect(tree.flatMap((area) => area.children)).toHaveLength(990);
     expect(tree[10].children[89].page.fullSlug).toBe("/docs/10/89");
+  });
+
+  it("keeps published children of an unpublished navigation root", async () => {
+    membership([{ id: "a", slug: "/docs/a", parentId: "index" }], false);
+    pageTree.mockImplementation(async ({ parent, depth }) => {
+      if (parent !== "/docs") return [];
+      if (depth > 1) throw new CmssyError("PAGINATION_ERROR", "cmssy: page tree exceeds maxNodes");
+      return [child];
+    });
+    const tree = await readPageTree("/docs", 2);
+    expect(tree.map(({ page }) => page.id)).toEqual(["a"]);
   });
 
   it("rejects a page that moves between sections during a split read", async () => {

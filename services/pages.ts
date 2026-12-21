@@ -96,6 +96,7 @@ async function verifyMembership(parent: string, depth: number, limit: number, no
   const cursors = new Set<string>();
   const ids = new Set<string>();
   let root: string | undefined;
+  let childParent: string | undefined;
   let after: string | undefined;
   do {
     const data: NavigationMembershipQuery = await delivery.graphql.query(
@@ -109,6 +110,7 @@ async function verifyMembership(parent: string, depth: number, limit: number, no
       ids.add(item.id);
       if (item.slug === parent) root = item.id;
       if (!item.parentId) continue;
+      if (item.id === nodes[0]?.id) childParent = item.parentId;
       const group = groups.get(item.parentId) ?? [];
       group.push(item);
       groups.set(item.parentId, group);
@@ -120,6 +122,9 @@ async function verifyMembership(parent: string, depth: number, limit: number, no
     cursors.add(after);
   } while (after);
 
+  // byType resolves an unpublished parent by slug. listPage returns only
+  // its published children, which all have to agree on the same parent ID.
+  if (!root && childParent && !ids.has(childParent)) root = childParent;
   if (!root) throw new CmssyError("PAGINATION_ERROR", "missing navigation root");
   function check(id: string, children: PageTreeNode[], levels: number) {
     // Match byType order: editorial rank, then creation time and ID.
