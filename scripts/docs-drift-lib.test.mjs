@@ -257,7 +257,7 @@ describe("tool mentions", () => {
   it.each(["shared.toolCatalogue", 'shared["toolCatalogue"]', "(shared.toolCatalogue)"])("includes hosted calls through %s", (callee) => {
     const files = new Map([
       ["src/server.ts", "toolCatalogue(client, localUpload)"],
-      ["src/hosted-server.ts", `${callee}(client, { ...remoteUpload })`],
+      ['src/hosted-server.ts', `import * as shared from "./server.js"; ${callee}(client, { ...remoteUpload })`],
     ]);
     expect(catalogueArgs(files)).toEqual([
       { file: "src/server.ts", id: "localUpload" },
@@ -271,6 +271,32 @@ describe("tool mentions", () => {
       ["src/hosted-server.ts", "registerRemote(client, remoteUpload)"],
     ]);
     expect(() => catalogueArgs(files)).toThrow(/hosted-server/);
+  });
+
+  it("ignores unrelated methods alongside imported catalogue calls", () => {
+    const files = new Map([
+      ["src/hosted-server.ts", `
+        import * as shared from "./server.js";
+        import { toolCatalogue as bindTools } from "./server.js";
+        registry.toolCatalogue();
+        registry.toolCatalogue(client, unrelatedTool);
+        shared.toolCatalogue(client, remoteUpload);
+        bindTools(client, alternateUpload);
+      `],
+    ]);
+    expect(catalogueArgs(files)).toEqual([
+      { file: "src/hosted-server.ts", id: "remoteUpload" },
+      { file: "src/hosted-server.ts", id: "alternateUpload" },
+    ]);
+  });
+
+  it("allows hosted tools registered directly without the shared catalogue", () => {
+    const files = new Map([
+      ["src/server.ts", "toolCatalogue(client, localUpload)"],
+      ["src/hosted-server.ts", 'server.registerTool("upload_media_from_url", {}, handler)'],
+    ]);
+    expect(catalogueArgs(files)).toEqual([{ file: "src/server.ts", id: "localUpload" }]);
+    expect(registeredConstants(files)).toEqual(['"upload_media_from_url"']);
   });
 
   it("finds tools registered directly on the server", () => {

@@ -181,14 +181,30 @@ function unwrapExpression(node) {
   return node;
 }
 
-function isCatalogueCall(node) {
+function catalogueBindings(source) {
+  const names = new Set(["toolCatalogue"]);
+  const namespaces = new Set();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !/(?:^|\/)server(?:\.[jt]s)?$/.test(statement.moduleSpecifier.text)) continue;
+    if (ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text);
+    else for (const entry of bindings.elements) {
+      if ((entry.propertyName ?? entry.name).text === "toolCatalogue") names.add(entry.name.text);
+    }
+  }
+  return { names, namespaces };
+}
+
+function isCatalogueCall(node, bindings) {
   if (!ts.isCallExpression(node)) return false;
   const callee = unwrapExpression(node.expression);
+  if (ts.isIdentifier(callee)) return bindings.names.has(callee.text);
+  if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) return false;
+  const owner = unwrapExpression(callee.expression);
+  if (!ts.isIdentifier(owner) || !bindings.namespaces.has(owner.text)) return false;
   if (ts.isPropertyAccessExpression(callee)) return callee.name.text === "toolCatalogue";
-  if (ts.isElementAccessExpression(callee)) {
-    return ts.isStringLiteralLike(callee.argumentExpression) && callee.argumentExpression.text === "toolCatalogue";
-  }
-  return ts.isIdentifier(callee) && callee.text === "toolCatalogue";
+  return ts.isStringLiteralLike(callee.argumentExpression) && callee.argumentExpression.text === "toolCatalogue";
 }
 
 // A transport may spread a shared upload tool and override its public name.
@@ -215,8 +231,9 @@ export function catalogueArgs(files) {
   for (const [file, text] of files) {
     if (!/^src\/[^/]+\.ts$/.test(file) || !text.includes("toolCatalogue")) continue;
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+    const bindings = catalogueBindings(source);
     ts.forEachChild(source, function visit(node) {
-      if (isCatalogueCall(node)) {
+      if (isCatalogueCall(node, bindings)) {
         const id = uploadToolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });
@@ -225,7 +242,7 @@ export function catalogueArgs(files) {
     });
   }
   const hosted = "src/hosted-server.ts";
-  if (files.has(hosted) && !args.some((arg) => arg.file === hosted)) {
+  if (files.has(hosted) && !args.some((arg) => arg.file === hosted) && !registeredConstants([[hosted, files.get(hosted)]]).length) {
     throw new Error(`Cannot find toolCatalogue call in ${hosted}`);
   }
   return args;
