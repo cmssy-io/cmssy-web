@@ -175,7 +175,7 @@ export function catalogueEntries(serverTs) {
 }
 
 function unwrapExpression(node) {
-  while (node && (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node))) {
+  while (node && (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node))) {
     node = node.expression;
   }
   return node;
@@ -202,14 +202,28 @@ function catalogueProgram(files) {
   return ts.createProgram([...sources.keys()], options, host);
 }
 
+function referencedSymbol(checker, callee) {
+  // For a computed property, look up the property on its owner, not the key variable.
+  if (ts.isElementAccessExpression(callee)) {
+    const key = checker.getTypeAtLocation(callee.argumentExpression);
+    if (key.isStringLiteral()) return checker.getTypeAtLocation(callee.expression).getProperty(key.value);
+    return;
+  }
+  const symbol = checker.getSymbolAtLocation(callee);
+  const binding = symbol?.valueDeclaration;
+  if (binding && ts.isBindingElement(binding) && ts.isObjectBindingPattern(binding.parent)) {
+    const property = binding.propertyName ?? binding.name;
+    return checker.getTypeAtLocation(binding.parent).getProperty(property.text);
+  }
+  return symbol;
+}
+
 // Compare values rather than call signatures. Overloads have one symbol,
 // while a different function typed as typeof toolCatalogue has its own.
 function calleeSymbol(checker, expression) {
   const seen = new Set();
   while (expression) {
-    const callee = unwrapExpression(expression);
-    const target = ts.isElementAccessExpression(callee) ? callee.argumentExpression : callee;
-    let symbol = checker.getSymbolAtLocation(target);
+    let symbol = referencedSymbol(checker, unwrapExpression(expression));
     if (!symbol) return;
     if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
     if (seen.has(symbol)) return;
