@@ -1,4 +1,5 @@
 import { gunzipSync } from "node:zlib";
+import ts from "typescript";
 
 export const LOCALES = ["en", "pl"];
 
@@ -173,18 +174,38 @@ export function catalogueEntries(serverTs) {
   return entries;
 }
 
+// A transport may spread a shared upload tool and override its public name.
+// Only trust names we can determine without executing the downloaded source.
+function uploadToolId(argument) {
+  while (argument && (ts.isAsExpression(argument) || ts.isParenthesizedExpression(argument))) argument = argument.expression;
+  if (!argument) return;
+  if (ts.isIdentifier(argument)) return argument.text;
+  if (!ts.isObjectLiteralExpression(argument)) return;
+  const [base, ...overrides] = argument.properties;
+  if (!base || !ts.isSpreadAssignment(base) || !ts.isIdentifier(base.expression)) return;
+  let id = base.expression.text;
+  for (const property of overrides) {
+    if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return;
+    if (property.name.text !== "name") continue;
+    if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.initializer)) return;
+    id = JSON.stringify(property.initializer.text);
+  }
+  return id;
+}
+
 export function catalogueArgs(files) {
   const args = [];
-  for (const [name, text] of files) {
-    if (!/^src\/[^/]+\.ts$/.test(name)) continue;
-    const source = stripTsComments(text);
-    for (const call of source.matchAll(/\btoolCatalogue\(\s*\w+\s*,\s*/g)) {
-      // Both transports can spread the shared upload tool to override its metadata.
-      const argument = source.slice(call.index + call[0].length);
-      const tool = argument.match(/^(?:\{\s*\.\.\.\s*)?(\w+)\s*(?=,|\)|\}|as\s)/);
-      if (!tool) throw new Error(`Cannot resolve toolCatalogue upload argument in ${name}`);
-      args.push({ file: name, id: tool[1] });
-    }
+  for (const [file, text] of files) {
+    if (!/^src\/[^/]+\.ts$/.test(file) || !text.includes("toolCatalogue")) continue;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+    ts.forEachChild(source, function visit(node) {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "toolCatalogue") {
+        const id = uploadToolId(node.arguments[1]);
+        if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
+        args.push({ file, id });
+      }
+      ts.forEachChild(node, visit);
+    });
   }
   return args;
 }

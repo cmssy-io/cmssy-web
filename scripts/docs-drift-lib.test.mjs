@@ -233,6 +233,27 @@ describe("tool mentions", () => {
     expect(() => catalogueArgs(files)).toThrow(/src\/hosted-server.ts/);
   });
 
+  it("uses the transport name override and ignores nested names and commented calls", () => {
+    const files = new Map([
+      ["src/hosted-server.ts", `
+        // toolCatalogue(client, unusedTool)
+        toolCatalogue(client, {
+          ...uploadMediaFromUrlTool,
+          name: "upload_remote_media",
+          inputSchema: z.object({ name: z.string() }),
+        } as AiTool)
+      `],
+    ]);
+    const ids = catalogueArgs(files).map((arg) => arg.id);
+    const tools = new Map([["uploadMediaFromUrlTool", "upload_media"]]);
+    expect(resolveTools(ids, tools, new Map())).toEqual({ names: ["upload_remote_media"], unresolved: [] });
+  });
+
+  it.each(["name: getName()", "...overrides", "[field]: value"])("rejects uncertain tool names from %s", (override) => {
+    const files = new Map([["src/server.ts", `toolCatalogue(client, { ...uploadMediaTool, ${override} })`]]);
+    expect(() => catalogueArgs(files)).toThrow(/src\/server.ts/);
+  });
+
   it("finds tools registered directly on the server", () => {
     const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
     expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);
