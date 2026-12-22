@@ -5,7 +5,9 @@ description: Use for any change to the public cmssy docs (www.cmssy.com/docs, an
 
 # Changing the public cmssy docs
 
-The docs are CMS content, not files in this repo: prod workspace `cmssy`, pages under `/docs`, five locales `en`, `pl`, `de`, `fr`, `es`. This repo (cmssy-web) only renders them: HTML at `https://www.cmssy.com/<locale>/docs/...`, English Markdown twins at `/docs/<path>.md` and `/llms-full.txt`. Edit through the cmssy MCP tools (`mcp__cmssy__*`).
+Public docs live in the production workspace `cmssy/cmssy`. Edit them through the cmssy MCP tools (`mcp__cmssy__*`). This repo renders English at `/docs/...` and Polish at `/pl/docs/...`. Markdown twins at `/docs/<path>.md` and `/llms-full.txt` are English only.
+
+Use **EN and PL only**. Check `get_site_config` → `enabledLanguages` before editing. Legacy keys in page content can belong to disabled languages. Leave those values untouched and exclude them from translation, parity checks and reporting.
 
 The internal wiki (`cmssy/internal-docs`) is a different thing with its own skill. Never mix the two.
 
@@ -25,7 +27,7 @@ Read all three before the first edit of a session.
 
 ## Per-page procedure
 
-1. **Read the draft fresh.** `get_page` by id (slug if the id is unknown). All blocks, all locales. Never work from memory or the live site; the draft can be ahead of it.
+1. **Read the draft fresh.** `get_page` by id (slug if the id is unknown). Read every block in EN and PL. Never work from memory or the live site; the draft can be ahead of it.
 2. **Facts from code, EN first.** Check every claim, number, env var, command, label, tool and event name against the source, with the repo path in your notes:
    - backend, permissions, limits: `cmssy` `apps/backend/src/...` (`git -C ../cmssy show origin/develop:<path>`)
    - admin UI labels: `cmssy` `apps/frontend/messages/{en,pl,de,fr,es}.json`
@@ -34,10 +36,10 @@ Read all three before the first edit of a session.
    - webhook events: `@cmssy/types` `dist/integrations.js` (`*WebhookEventValues`)
 3. **Write EN** as a draft with `patch_block_content` (or `update_block_content`), following the style guide.
 4. **Heading ids.** Every h2/h3 has an explicit `id` = github slug of the EN heading. Keep ids of surviving sections. If you rename or remove an id another page links to, fix that link or keep the old id.
-5. **Native locales.** Rewrite pl, de, fr, es from the new EN in the same draft, natively (translation.md §2, terms.md). Every field filled; a fallback to EN is a bug.
+5. **Native locales.** Write PL from the new EN in the same draft, natively (translation.md §2, terms.md). Every field filled; a fallback to EN is a bug.
 6. **Parity.** Same blocks, steps, headings and ids, tables, figures and code fences in every locale; fences byte-identical except prose comments; same link targets with the locale prefix swapped; localized alt text.
 7. **SEO fields** (`update_page_settings`, goes live at once): `displayName` = the h1 in that locale; `seoTitle` = `<title> - cmssy docs`, about 60 chars; `seoDescription` = the lead, 120-160 chars, native, no ` - ` splice. Change them only when the task allows it.
-8. **Publish** with `publish_page`, once, for all locales.
+8. **Publish** with `publish_page`, once for EN and PL.
 9. **Live check.** Fetch the live `en` and `pl` URL once, then run `pnpm check:docs` in cmssy-web. Fix anything it reports on the pages you touched.
 
 ## Hard rules
@@ -96,9 +98,9 @@ Run in cmssy-web:
 pnpm check:docs
 ```
 
-It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across all five locales. Three more checks:
+It compares the live docs with the code: MCP tools, webhook events, `CMSSY_*` variables, CLI commands, `@cmssy/*` imports, and heading ids, heading count and code blocks across EN and PL. Three more checks:
 
-- **fallback**: a paragraph, list item, table cell or heading in pl/de/fr/es that is identical to en (25+ chars of real words, after code, URLs and the keep-English terms are removed) is a locale falling back to EN.
+- **fallback**: a paragraph, list item, table cell or heading in PL that is identical to en (25+ chars of real words, after code, URLs and the keep-English terms are removed) is a locale falling back to EN.
 - **numbers**: limits and plan numbers stated in prose (`/docs/api/rate-limits`, `/docs/editor/limits`, media, forms, assistant) against `api.cmssy.io/public/limits` and `/public/plans` (`DOCS_API` overrides the host), the sources `/pricing` and the rate-limits tables render from. The en sentence is matched exactly; each locale must state the same numbers in the same order (numbers written as words are checked in en only). The facts live in `scripts/docs-facts.json`: when you add a sentence quoting a published number, add a fact (`page`, a `match` regex with one group per number, `values` as `source:path[/divisor]`).
 - **labels**: bold admin labels per locale against cmssy `apps/frontend/messages/<locale>.json` (`CMSSY_REPO_REF`, default `main`). A menu path (`**A → B**`) must use labels that exist; an en bold that is an en.json value must appear in each locale as that key's value, at the same position. Needs `CMSSY_REPO_TOKEN` (read access to the private cmssy repo); without it the check prints a skip notice. A bold that looks like a label but is data or another product's UI goes into `notAdminLabels` in `scripts/docs-facts.json` with a `why` (optionally scoped with `page`; an entry with `page` and no `bold` checks only menu paths on that page). Bolds that open a list item with a colon (`**Term**: ...`) are terms, not labels. A locale whose bold count differs from en gets only its menu paths checked; the summary counts those pages. A label renamed in cmssy drops out silently (the en bold no longer matches en.json): when you rename a label, search `llms-full.txt` for the old one.
 
@@ -106,4 +108,4 @@ Exit 0 is clean, 1 is drift (fix it), 2 means the check itself failed (network, 
 
 ## Report
 
-Per page: `slug | en | pl | de | fr | es | facts fixed (code path) | SEO | screenshot gaps | skipped (lock) | live check`.
+Per page: `slug | en | pl | facts fixed (code path) | SEO | screenshot gaps | skipped (lock) | live check`.

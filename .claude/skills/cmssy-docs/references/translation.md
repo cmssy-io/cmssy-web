@@ -4,7 +4,8 @@ Writing rules: [style-guide.md](style-guide.md) §9-10. Locale forms of every te
 
 ## 1. How locales work
 
-- **Locales:** `en` (default, no URL prefix), `pl`, `de`, `fr`, `es`. Every docs page answers at `/pl|de|fr|es/docs/...`. The set comes from the workspace's site config at runtime (`services/site.ts` `resolveSiteLocales()`), so adding a locale is a workspace setting, not a deploy.
+- English is the default at `/docs/...`. Polish uses `/pl/docs/...`.
+- Use the workspace's enabled languages from `get_site_config`. Keep `LOCALES` in `scripts/docs-drift-lib.mjs` aligned with that list. Never infer enabled languages from old block content.
 - **Storage:** every field holds one value per locale on the same page (`content.pl.title`). There is no separate translated page.
 - **Fallback:** a missing value falls back to the default locale, then to any value that exists (`pickLocalizedValue`, `lib/docs-nav.ts`). A half-translated page mixes languages silently, so a missing locale value counts as a bug.
 - **Twins:** `.md` twins and `llms-full.txt` are English only.
@@ -20,9 +21,9 @@ Stay in English in every locale, inflected the way native developers do:
 
 Actions are local verbs: "po opublikowaniu strony", "wdrożysz aplikację", not "po publish" or "robi deploy". Never force an English word into a grammatical slot where a native writer would not use it.
 
-Admin UI labels in pl/de/fr/es use the labels the localized admin panel shows, taken from cmssy `apps/frontend/messages/<locale>.json` (pl: **Strony**, **Warstwy**, **Bloki**). In `en` they are the English panel labels.
+Admin UI labels in Polish use the labels the localized admin panel shows, taken from cmssy `apps/frontend/messages/<locale>.json` (pl: **Strony**, **Warstwy**, **Bloki**). In `en` they are the English panel labels.
 
-Formality: `pl` "ty" (lowercase ty/twój/ci/cię), `de` "du", `fr` "vous", `es` "tú".
+Formality: `pl` "ty" (lowercase ty/twój/ci/cię).
 
 ## 3. Workflow
 
@@ -30,15 +31,15 @@ Formality: `pl` "ty" (lowercase ty/twój/ci/cię), `de` "du", `fr` "vous", `es` 
 |---|---|---|
 | 1 | Write or fix the English page. English is the only source of truth. Never edit facts in a translation first. | `patch_block_content` / `update_block_content`, draft |
 | 2 | Self-lint EN against the style guide: slop list, fence tags, ` - ` splices, title of at least 2 words. | read the draft |
-| 3 | Rewrite pl, de, fr, es natively in the **same draft**, before publish. All locales go live in one publish, so EN is never new while PL is stale. | same tools, per locale |
+| 3 | Write PL natively in the **same draft**, before publish. Both languages go live in one publish, so EN is never new while PL is stale. | same tools, per locale |
 | 4 | Parity check (below). Fix before publish. | `get_page`, then `pnpm check:docs` after publish |
-| 5 | Publish once, for all locales. | `publish_page`, only with owner OK |
+| 5 | Publish once for EN and PL. | `publish_page`, only with owner OK |
 
 When a locale has no reviewer and the task does not ask for it, leave the field empty rather than filling it with unreviewed machine output.
 
 ### Parity check
 
-For each page, compare every locale with `en`. Fail on any difference:
+For each page, compare `pl` with `en`. Fail on any difference:
 
 - the same number of blocks, steps, headings, tables, figures and fences
 - code fences byte-identical across locales; prose comments are the only exception
@@ -52,7 +53,7 @@ For each page, compare every locale with `en`. Fail on any difference:
 
 ### Staleness
 
-cmssy has no "translation out of date" flag. Rewriting all locales in the same draft is the only control.
+cmssy has no "translation out of date" flag. Updating both languages in the same draft is the only control.
 
 ## 4. What never gets translated
 
