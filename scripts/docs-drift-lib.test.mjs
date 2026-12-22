@@ -211,6 +211,28 @@ describe("tool mentions", () => {
     ]);
   });
 
+  it("reads the base upload tool when each transport overrides its description or schema", () => {
+    const files = new Map([
+      ["src/server.ts", 'toolCatalogue(client, { ...uploadMediaTool, description: "Local" })'],
+      ["src/hosted-server.ts", `toolCatalogue(
+        unresolvedClient,
+        {
+          ...uploadMediaFromUrlTool,
+          inputSchema: z.strictObject({ ...uploadMediaFromUrlTool.inputSchema.shape }),
+        } as AiTool,
+      )`],
+    ]);
+    expect(catalogueArgs(files)).toEqual([
+      { file: "src/server.ts", id: "uploadMediaTool" },
+      { file: "src/hosted-server.ts", id: "uploadMediaFromUrlTool" },
+    ]);
+  });
+
+  it("flags a catalogue argument it cannot resolve instead of silently omitting a hosted tool", () => {
+    const files = new Map([["src/hosted-server.ts", "toolCatalogue(client, { ...tools.upload })"]]);
+    expect(() => catalogueArgs(files)).toThrow(/src\/hosted-server.ts/);
+  });
+
   it("finds tools registered directly on the server", () => {
     const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
     expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);

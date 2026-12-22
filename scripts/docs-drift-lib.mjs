@@ -177,7 +177,14 @@ export function catalogueArgs(files) {
   const args = [];
   for (const [name, text] of files) {
     if (!/^src\/[^/]+\.ts$/.test(name)) continue;
-    for (const m of text.matchAll(/toolCatalogue\(\s*\w+\s*,\s*(\w+)/g)) args.push({ file: name, id: m[1] });
+    const source = stripTsComments(text);
+    for (const call of source.matchAll(/\btoolCatalogue\(\s*\w+\s*,\s*/g)) {
+      // Both transports can spread the shared upload tool to override its metadata.
+      const argument = source.slice(call.index + call[0].length);
+      const tool = argument.match(/^(?:\{\s*\.\.\.\s*)?(\w+)\s*(?=,|\)|\}|as\s)/);
+      if (!tool) throw new Error(`Cannot resolve toolCatalogue upload argument in ${name}`);
+      args.push({ file: name, id: tool[1] });
+    }
   }
   return args;
 }
