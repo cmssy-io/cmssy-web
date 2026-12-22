@@ -202,6 +202,24 @@ function catalogueProgram(files) {
   return ts.createProgram([...sources.keys()], options, host);
 }
 
+// Compare values rather than call signatures. Overloads have one symbol,
+// while a different function typed as typeof toolCatalogue has its own.
+function calleeSymbol(checker, expression) {
+  const seen = new Set();
+  while (expression) {
+    const callee = unwrapExpression(expression);
+    const target = ts.isElementAccessExpression(callee) ? callee.argumentExpression : callee;
+    let symbol = checker.getSymbolAtLocation(target);
+    if (!symbol) return;
+    if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    if (seen.has(symbol)) return;
+    seen.add(symbol);
+    const declaration = symbol.valueDeclaration;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !(declaration.parent.flags & ts.NodeFlags.Const)) return symbol;
+    expression = declaration.initializer;
+  }
+}
+
 // A transport may spread a shared upload tool and override its public name.
 // Only trust names we can determine without executing the downloaded source.
 function uploadToolId(node) {
@@ -228,11 +246,12 @@ export function catalogueArgs(files) {
   const declaration = program.getSourceFile("src/server.ts")?.statements.find(
     (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === "toolCatalogue",
   );
-  if (!declaration) throw new Error("Cannot find toolCatalogue declaration in src/server.ts");
+  const catalogue = declaration && checker.getSymbolAtLocation(declaration.name);
+  if (!catalogue) throw new Error("Cannot find toolCatalogue declaration in src/server.ts");
   for (const source of program.getSourceFiles()) {
     const file = source.fileName;
     ts.forEachChild(source, function visit(node) {
-      if (ts.isCallExpression(node) && checker.getResolvedSignature(node)?.declaration === declaration) {
+      if (ts.isCallExpression(node) && calleeSymbol(checker, node.expression) === catalogue) {
         const id = uploadToolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });

@@ -335,6 +335,31 @@ describe("tool mentions", () => {
     expect(readCalls(files)).toEqual([{ file: "src/hosted-server.ts", id: "remoteUpload" }]);
   });
 
+  it("matches the catalogue symbol across overloads", () => {
+    const files = new Map([
+      ["src/server.ts", `
+        export function toolCatalogue(client: "local", tool: unknown): unknown[];
+        export function toolCatalogue(client: "remote", tool: unknown): unknown[];
+        export function toolCatalogue(client, tool) { return [tool] }
+        toolCatalogue("local", localUpload);
+      `],
+      ["src/hosted-server.ts", 'import { toolCatalogue } from "./server.js"; toolCatalogue("remote", remoteUpload)'],
+    ]);
+    expect(catalogueArgs(files)).toEqual([
+      { file: "src/server.ts", id: "localUpload" },
+      { file: "src/hosted-server.ts", id: "remoteUpload" },
+    ]);
+  });
+
+  it("ignores functions that only share the catalogue signature", () => {
+    const files = new Map([["src/server.ts", `
+      const audit: typeof toolCatalogue = () => [];
+      audit(client, unrelatedTool);
+      toolCatalogue(client, localUpload);
+    `]]);
+    expect(readCalls(files)).toEqual([{ file: "src/server.ts", id: "localUpload" }]);
+  });
+
   it("finds tools registered directly on the server", () => {
     const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
     expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);
