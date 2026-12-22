@@ -30,7 +30,7 @@ Read all three before the first edit of a session.
 1. **Read the draft fresh.** `get_page` by id (slug if the id is unknown). Read every block in EN and PL. Never work from memory or the live site; the draft can be ahead of it.
 2. **Facts from code, EN first.** Check every claim, number, env var, command, label, tool and event name against the source, with the repo path in your notes:
    - backend, permissions, limits: `cmssy` `apps/backend/src/...` (`git -C ../cmssy show origin/develop:<path>`)
-   - admin UI labels: `cmssy` `apps/frontend/messages/{en,pl,de,fr,es}.json`
+   - admin UI labels: `cmssy` `apps/frontend/messages/{en,pl}.json`
    - SDK, CLI, init templates: `cmssy-sdk` `packages/*` (origin/main) and the published `@cmssy/*` on npm
    - MCP tools: `cmssy-mcp` `src/server.ts` (`toolCatalogue`) and `@cmssy/ai-tools`
    - webhook events: `@cmssy/types` `dist/integrations.js` (`*WebhookEventValues`)
