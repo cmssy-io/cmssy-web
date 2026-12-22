@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  LOCALES,
   articleHeadings,
   boldEntries,
   boldTexts,
@@ -343,6 +344,10 @@ describe("imports", () => {
 });
 
 describe("locale parity", () => {
+  it("checks only the enabled English and Polish documentation", () => {
+    expect(LOCALES).toEqual(["en", "pl"]);
+  });
+
   const html = '<h2 id="required">R</h2><h3 class="x">Step</h3><h3 id="one">1</h3><figure class="cb not-prose" data-lang="ts"></figure>';
 
   it("reads heading ids, heading count and code blocks", () => {
@@ -354,7 +359,7 @@ describe("locale parity", () => {
   it("reports missing ids and a code block count that differs", () => {
     const en = { headings: ["h2#a", "h2#b"], headingCount: 2, fences: 2 };
     const pl = { headings: ["h2#a", "h2#c"], headingCount: 2, fences: 1 };
-    expect(parityProblems("/docs/x", { en, pl, de: en })).toEqual([
+    expect(parityProblems("/docs/x", { en, pl })).toEqual([
       "/docs/x [pl] headings differ from en: missing h2#b; extra h2#c",
       "/docs/x [pl] has 1 code blocks, en has 2",
     ]);
@@ -362,13 +367,13 @@ describe("locale parity", () => {
 
   it("reports a locale that answers 404 and skips comparing it", () => {
     const en = { headings: ["h2#a"], headingCount: 1, fences: 0 };
-    expect(parityProblems("/docs/x", { en, es: { status: 404 } })).toEqual(["/docs/x [es] answers 404"]);
+    expect(parityProblems("/docs/x", { en, pl: { status: 404 } })).toEqual(["/docs/x [pl] answers 404"]);
   });
 
   it("reports the same ids in a different order", () => {
     const en = { headings: ["h2#a", "h2#b"], headingCount: 2, fences: 0 };
-    expect(parityProblems("/docs/x", { en, fr: { headings: ["h2#b", "h2#a"], headingCount: 2, fences: 0 } })).toEqual([
-      "/docs/x [fr] headings differ from en: same ids in a different order",
+    expect(parityProblems("/docs/x", { en, pl: { headings: ["h2#b", "h2#a"], headingCount: 2, fences: 0 } })).toEqual([
+      "/docs/x [pl] headings differ from en: same ids in a different order",
     ]);
   });
 });

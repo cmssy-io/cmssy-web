@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 
-export const LOCALES = ["en", "pl", "de", "fr", "es"];
+export const LOCALES = ["en", "pl"];
 
 export function untar(gzipped) {
   const tar = gunzipSync(gzipped);
