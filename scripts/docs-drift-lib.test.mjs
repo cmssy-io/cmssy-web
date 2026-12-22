@@ -254,6 +254,25 @@ describe("tool mentions", () => {
     expect(() => catalogueArgs(files)).toThrow(/src\/server.ts/);
   });
 
+  it.each(["shared.toolCatalogue", 'shared["toolCatalogue"]', "(shared.toolCatalogue)"])("includes hosted calls through %s", (callee) => {
+    const files = new Map([
+      ["src/server.ts", "toolCatalogue(client, localUpload)"],
+      ["src/hosted-server.ts", `${callee}(client, { ...remoteUpload })`],
+    ]);
+    expect(catalogueArgs(files)).toEqual([
+      { file: "src/server.ts", id: "localUpload" },
+      { file: "src/hosted-server.ts", id: "remoteUpload" },
+    ]);
+  });
+
+  it("reports an unrecognized hosted registration instead of accepting only stdio", () => {
+    const files = new Map([
+      ["src/server.ts", "toolCatalogue(client, localUpload)"],
+      ["src/hosted-server.ts", "registerRemote(client, remoteUpload)"],
+    ]);
+    expect(() => catalogueArgs(files)).toThrow(/hosted-server/);
+  });
+
   it("finds tools registered directly on the server", () => {
     const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
     expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);

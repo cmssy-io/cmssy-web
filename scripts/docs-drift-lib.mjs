@@ -174,10 +174,27 @@ export function catalogueEntries(serverTs) {
   return entries;
 }
 
+function unwrapExpression(node) {
+  while (node && (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node))) {
+    node = node.expression;
+  }
+  return node;
+}
+
+function isCatalogueCall(node) {
+  if (!ts.isCallExpression(node)) return false;
+  const callee = unwrapExpression(node.expression);
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text === "toolCatalogue";
+  if (ts.isElementAccessExpression(callee)) {
+    return ts.isStringLiteralLike(callee.argumentExpression) && callee.argumentExpression.text === "toolCatalogue";
+  }
+  return ts.isIdentifier(callee) && callee.text === "toolCatalogue";
+}
+
 // A transport may spread a shared upload tool and override its public name.
 // Only trust names we can determine without executing the downloaded source.
-function uploadToolId(argument) {
-  while (argument && (ts.isAsExpression(argument) || ts.isParenthesizedExpression(argument))) argument = argument.expression;
+function uploadToolId(node) {
+  const argument = unwrapExpression(node);
   if (!argument) return;
   if (ts.isIdentifier(argument)) return argument.text;
   if (!ts.isObjectLiteralExpression(argument)) return;
@@ -199,13 +216,17 @@ export function catalogueArgs(files) {
     if (!/^src\/[^/]+\.ts$/.test(file) || !text.includes("toolCatalogue")) continue;
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
     ts.forEachChild(source, function visit(node) {
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "toolCatalogue") {
+      if (isCatalogueCall(node)) {
         const id = uploadToolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });
       }
       ts.forEachChild(node, visit);
     });
+  }
+  const hosted = "src/hosted-server.ts";
+  if (files.has(hosted) && !args.some((arg) => arg.file === hosted)) {
+    throw new Error(`Cannot find toolCatalogue call in ${hosted}`);
   }
   return args;
 }
