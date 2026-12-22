@@ -212,8 +212,19 @@ function referencedSymbol(checker, callee) {
   const symbol = checker.getSymbolAtLocation(callee);
   const binding = symbol?.valueDeclaration;
   if (binding && ts.isBindingElement(binding) && ts.isObjectBindingPattern(binding.parent)) {
+    const declaration = binding.parent.parent;
+    if (!ts.isVariableDeclaration(declaration) || !(declaration.parent.flags & ts.NodeFlags.Const)) return;
+    if (binding.dotDotDotToken || binding.initializer) return;
     const property = binding.propertyName ?? binding.name;
-    return checker.getTypeAtLocation(binding.parent).getProperty(property.text);
+    if (ts.isComputedPropertyName(property)) {
+      const key = checker.getTypeAtLocation(property.expression);
+      if (key.isStringLiteral()) return checker.getTypeAtLocation(binding.parent).getProperty(key.value);
+      return;
+    }
+    if (ts.isIdentifier(property) || ts.isStringLiteralLike(property)) {
+      return checker.getTypeAtLocation(binding.parent).getProperty(property.text);
+    }
+    return;
   }
   return symbol;
 }

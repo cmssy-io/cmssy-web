@@ -371,6 +371,20 @@ describe("tool mentions", () => {
     expect(readCalls(files)).toEqual([{ file: "src/hosted-server.ts", id: "remoteUpload" }]);
   });
 
+  it.each([
+    'const key = "log"; const { [key]: log } = { log: () => {} }; log()',
+    'let { toolCatalogue: bind } = shared; bind = () => []; bind(client, unrelatedTool)',
+  ])("ignores unrelated destructured calls: %s", (unrelated) => {
+    const files = new Map([
+      ["src/hosted-server.ts", `
+        import * as shared from "./server.js";
+        shared.toolCatalogue(client, remoteUpload);
+        ${unrelated}
+      `],
+    ]);
+    expect(readCalls(files)).toEqual([{ file: "src/hosted-server.ts", id: "remoteUpload" }]);
+  });
+
   it("finds tools registered directly on the server", () => {
     const files = new Map([["src/hosted-server.ts", 'server.registerTool(\n    LIST_WORKSPACES_TOOL,\n  {});\nserver.registerTool("ping_tool", {});']]);
     expect(registeredConstants(files)).toEqual(["LIST_WORKSPACES_TOOL", '"ping_tool"']);
