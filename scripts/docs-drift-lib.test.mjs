@@ -199,13 +199,22 @@ describe("tool mentions", () => {
     });
   });
 
+  function readCalls(files) {
+    const source = new Map(files);
+    source.set("src/server.ts", `
+      export function toolCatalogue(client, uploadTool) { return [uploadTool]; }
+      ${files.get("src/server.ts") ?? ""}
+    `);
+    return catalogueArgs(source);
+  }
+
   it("finds each toolCatalogue call with its file and upload argument", () => {
     const files = new Map([
       ["src/server.ts", "for (const tool of toolCatalogue(client, uploadMediaTool)) {}"],
-      ["src/hosted-server.ts", "for (const t of toolCatalogue(\n    unresolvedClient,\n    uploadMediaFromUrlTool as AiTool,\n  )) {}"],
+      ["src/hosted-server.ts", "import { toolCatalogue } from \"./server.js\"; for (const t of toolCatalogue(\n    unresolvedClient,\n    uploadMediaFromUrlTool as AiTool,\n  )) {}"],
       ["src/__tests__/x.test.ts", "toolCatalogue(client, fakeTool)"],
     ]);
-    expect(catalogueArgs(files)).toEqual([
+    expect(readCalls(files)).toEqual([
       { file: "src/server.ts", id: "uploadMediaTool" },
       { file: "src/hosted-server.ts", id: "uploadMediaFromUrlTool" },
     ]);
@@ -214,7 +223,7 @@ describe("tool mentions", () => {
   it("reads the base upload tool when each transport overrides its description or schema", () => {
     const files = new Map([
       ["src/server.ts", 'toolCatalogue(client, { ...uploadMediaTool, description: "Local" })'],
-      ["src/hosted-server.ts", `toolCatalogue(
+      ["src/hosted-server.ts", `import { toolCatalogue } from "./server.js"; toolCatalogue(
         unresolvedClient,
         {
           ...uploadMediaFromUrlTool,
@@ -222,20 +231,21 @@ describe("tool mentions", () => {
         } as AiTool,
       )`],
     ]);
-    expect(catalogueArgs(files)).toEqual([
+    expect(readCalls(files)).toEqual([
       { file: "src/server.ts", id: "uploadMediaTool" },
       { file: "src/hosted-server.ts", id: "uploadMediaFromUrlTool" },
     ]);
   });
 
   it("flags a catalogue argument it cannot resolve instead of silently omitting a hosted tool", () => {
-    const files = new Map([["src/hosted-server.ts", "toolCatalogue(client, { ...tools.upload })"]]);
-    expect(() => catalogueArgs(files)).toThrow(/src\/hosted-server.ts/);
+    const files = new Map([["src/hosted-server.ts", 'import { toolCatalogue } from "./server.js"; toolCatalogue(client, { ...tools.upload })']]);
+    expect(() => readCalls(files)).toThrow(/src\/hosted-server.ts/);
   });
 
   it("uses the transport name override and ignores nested names and commented calls", () => {
     const files = new Map([
       ["src/hosted-server.ts", `
+        import { toolCatalogue } from "./server.js";
         // toolCatalogue(client, unusedTool)
         toolCatalogue(client, {
           ...uploadMediaFromUrlTool,
@@ -244,14 +254,14 @@ describe("tool mentions", () => {
         } as AiTool)
       `],
     ]);
-    const ids = catalogueArgs(files).map((arg) => arg.id);
+    const ids = readCalls(files).map((arg) => arg.id);
     const tools = new Map([["uploadMediaFromUrlTool", "upload_media"]]);
     expect(resolveTools(ids, tools, new Map())).toEqual({ names: ["upload_remote_media"], unresolved: [] });
   });
 
   it.each(["name: getName()", "...overrides", "[field]: value"])("rejects uncertain tool names from %s", (override) => {
     const files = new Map([["src/server.ts", `toolCatalogue(client, { ...uploadMediaTool, ${override} })`]]);
-    expect(() => catalogueArgs(files)).toThrow(/src\/server.ts/);
+    expect(() => readCalls(files)).toThrow(/src\/server.ts/);
   });
 
   it.each(["shared.toolCatalogue", 'shared["toolCatalogue"]', "(shared.toolCatalogue)"])("includes hosted calls through %s", (callee) => {
@@ -259,7 +269,7 @@ describe("tool mentions", () => {
       ["src/server.ts", "toolCatalogue(client, localUpload)"],
       ['src/hosted-server.ts', `import * as shared from "./server.js"; ${callee}(client, { ...remoteUpload })`],
     ]);
-    expect(catalogueArgs(files)).toEqual([
+    expect(readCalls(files)).toEqual([
       { file: "src/server.ts", id: "localUpload" },
       { file: "src/hosted-server.ts", id: "remoteUpload" },
     ]);
@@ -270,7 +280,7 @@ describe("tool mentions", () => {
       ["src/server.ts", "toolCatalogue(client, localUpload)"],
       ["src/hosted-server.ts", "registerRemote(client, remoteUpload)"],
     ]);
-    expect(() => catalogueArgs(files)).toThrow(/hosted-server/);
+    expect(() => readCalls(files)).toThrow(/hosted-server/);
   });
 
   it("ignores unrelated methods alongside imported catalogue calls", () => {
@@ -284,7 +294,7 @@ describe("tool mentions", () => {
         bindTools(client, alternateUpload);
       `],
     ]);
-    expect(catalogueArgs(files)).toEqual([
+    expect(readCalls(files)).toEqual([
       { file: "src/hosted-server.ts", id: "remoteUpload" },
       { file: "src/hosted-server.ts", id: "alternateUpload" },
     ]);
@@ -295,8 +305,34 @@ describe("tool mentions", () => {
       ["src/server.ts", "toolCatalogue(client, localUpload)"],
       ["src/hosted-server.ts", 'server.registerTool("upload_media_from_url", {}, handler)'],
     ]);
-    expect(catalogueArgs(files)).toEqual([{ file: "src/server.ts", id: "localUpload" }]);
+    expect(readCalls(files)).toEqual([{ file: "src/server.ts", id: "localUpload" }]);
     expect(registeredConstants(files)).toEqual(['"upload_media_from_url"']);
+  });
+
+  it("follows a local alias even alongside direct hosted registrations", () => {
+    const files = new Map([
+      ["src/hosted-server.ts", `
+        import { toolCatalogue } from "./server.js";
+        const bind = toolCatalogue;
+        bind(client, remoteUpload);
+        server.registerTool("list_workspaces", {}, handler);
+      `],
+    ]);
+    expect(readCalls(files)).toEqual([{ file: "src/hosted-server.ts", id: "remoteUpload" }]);
+  });
+
+  it.each([
+    'import { toolCatalogue as other } from "./audit/server.js"; other()',
+    'function run(bindTools: () => void) { bindTools(); }',
+  ])("ignores calls to a different declaration: %s", (unrelated) => {
+    const files = new Map([
+      ["src/hosted-server.ts", `
+        import { toolCatalogue as bindTools } from "./server.js";
+        bindTools(client, remoteUpload);
+        ${unrelated}
+      `],
+    ]);
+    expect(readCalls(files)).toEqual([{ file: "src/hosted-server.ts", id: "remoteUpload" }]);
   });
 
   it("finds tools registered directly on the server", () => {

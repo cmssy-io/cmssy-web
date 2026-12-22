@@ -181,30 +181,25 @@ function unwrapExpression(node) {
   return node;
 }
 
-function catalogueBindings(source) {
-  const names = new Set(["toolCatalogue"]);
-  const namespaces = new Set();
-  for (const statement of source.statements) {
-    if (!ts.isImportDeclaration(statement)) continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (!bindings || !/(?:^|\/)server(?:\.[jt]s)?$/.test(statement.moduleSpecifier.text)) continue;
-    if (ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text);
-    else for (const entry of bindings.elements) {
-      if ((entry.propertyName ?? entry.name).text === "toolCatalogue") names.add(entry.name.text);
-    }
+// Type-check the downloaded modules in memory. Resolve aliases and shadowing
+// against the real declaration without importing code or reading local modules.
+function catalogueProgram(files) {
+  const sources = new Map();
+  for (const [file, text] of files) {
+    if (/^src\/[^/]+\.ts$/.test(file)) sources.set(file, ts.createSourceFile(file, text, ts.ScriptTarget.Latest));
   }
-  return { names, namespaces };
-}
-
-function isCatalogueCall(node, bindings) {
-  if (!ts.isCallExpression(node)) return false;
-  const callee = unwrapExpression(node.expression);
-  if (ts.isIdentifier(callee)) return bindings.names.has(callee.text);
-  if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) return false;
-  const owner = unwrapExpression(callee.expression);
-  if (!ts.isIdentifier(owner) || !bindings.namespaces.has(owner.text)) return false;
-  if (ts.isPropertyAccessExpression(callee)) return callee.name.text === "toolCatalogue";
-  return ts.isStringLiteralLike(callee.argumentExpression) && callee.argumentExpression.text === "toolCatalogue";
+  const options = { noLib: true, types: [], moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext };
+  const host = {
+    getSourceFile: (file) => sources.get(file),
+    getDefaultLibFileName: () => "",
+    getCurrentDirectory: () => "",
+    getCanonicalFileName: (file) => file,
+    useCaseSensitiveFileNames: () => true,
+    getNewLine: () => "\n",
+    fileExists: (file) => sources.has(file),
+    readFile: (file) => sources.get(file)?.text,
+  };
+  return ts.createProgram([...sources.keys()], options, host);
 }
 
 // A transport may spread a shared upload tool and override its public name.
@@ -228,12 +223,16 @@ function uploadToolId(node) {
 
 export function catalogueArgs(files) {
   const args = [];
-  for (const [file, text] of files) {
-    if (!/^src\/[^/]+\.ts$/.test(file) || !text.includes("toolCatalogue")) continue;
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
-    const bindings = catalogueBindings(source);
+  const program = catalogueProgram(files);
+  const checker = program.getTypeChecker();
+  const declaration = program.getSourceFile("src/server.ts")?.statements.find(
+    (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === "toolCatalogue",
+  );
+  if (!declaration) throw new Error("Cannot find toolCatalogue declaration in src/server.ts");
+  for (const source of program.getSourceFiles()) {
+    const file = source.fileName;
     ts.forEachChild(source, function visit(node) {
-      if (isCatalogueCall(node, bindings)) {
+      if (ts.isCallExpression(node) && checker.getResolvedSignature(node)?.declaration === declaration) {
         const id = uploadToolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });
