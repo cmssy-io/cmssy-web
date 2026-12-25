@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
 
       # `shell: bash {0}` drops -e so a non-zero exit reaches the case below
       # instead of ending the step. Exit 1 is drift, which this workflow exists
