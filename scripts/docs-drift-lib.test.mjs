@@ -203,7 +203,8 @@ describe("tool mentions", () => {
   it("names a local factory that spreads a shared tool after that tool, unless it sets its own name", () => {
     const aiTools = new Map([["redeliverTool", "redeliver_webhook_delivery"]]);
     const files = new Map([
-      ["src/replay.ts", `export function createReplayTool(client: CmssyApi): AiTool<Input> {
+      ["src/replay.ts", `import { redeliverTool, type AiTool } from "@cmssy/ai-tools";
+export function createReplayTool(client: CmssyApi): AiTool<Input> {
   const query = { name: "not_the_tool" };
   return { ...redeliverTool, inputSchema, async execute() { return { name: "a_result" }; } };
 }
@@ -219,7 +220,8 @@ export function createRenamedTool(client) {
 
   it("leaves a local factory unnamed when its shared tool is unknown, instead of taking the next factory's name", () => {
     const files = new Map([
-      ["src/replay.ts", `export function createReplayTool(client) {
+      ["src/replay.ts", `import { removedTool } from "@cmssy/ai-tools";
+export function createReplayTool(client) {
   return { ...removedTool, inputSchema };
 }
 export function createNextTool(client) {
@@ -232,6 +234,27 @@ export function createNextTool(client) {
       names: ["next_tool"],
       unresolved: ["createReplayTool"],
     });
+  });
+
+  it("follows the import of the shared tool, not the spelling of its local name", () => {
+    const aiTools = new Map([["redeliverTool", "redeliver_webhook_delivery"]]);
+    const files = new Map([
+      ["src/alias.ts", `import { redeliverTool as shared } from "@cmssy/ai-tools";
+export function createAliasTool(client) { return { ...shared, inputSchema }; }`],
+      ["src/shadow.ts", `import { redeliverTool } from "@cmssy/ai-tools";
+export function createShadowTool(redeliverTool) { return { ...redeliverTool, inputSchema }; }`],
+      ["src/other.ts", `import { redeliverTool } from "./local-tools.js";
+export function createOtherTool(client) { return { ...redeliverTool, inputSchema }; }`],
+    ]);
+    expect([...localToolFactories(files, aiTools)]).toEqual([["createAliasTool", "redeliver_webhook_delivery"]]);
+  });
+
+  it("ignores a private function that shares its name with an exported factory", () => {
+    const files = new Map([
+      ["src/a.ts", 'export function createReplayTool(client) { return { name: "replay_delivery" }; }'],
+      ["src/b.ts", 'function createReplayTool() { return { name: "preview_delivery" }; }'],
+    ]);
+    expect([...localToolFactories(files, new Map())]).toEqual([["createReplayTool", "replay_delivery"]]);
   });
 
   function readCalls(files) {
