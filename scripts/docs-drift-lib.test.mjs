@@ -257,6 +257,18 @@ export function createOtherTool(client) { return { ...redeliverTool, inputSchema
     expect([...localToolFactories(files, new Map())]).toEqual([["createReplayTool", "replay_delivery"]]);
   });
 
+  it("reads a factory exported through a separate export list, under its exported name", () => {
+    const files = new Map([
+      ["src/replay.ts", `function createReplayTool(client) { return { name: "replay_delivery" }; }
+function makeTool(client) { return { name: "renamed_export" }; }
+export { createReplayTool, makeTool as createRenamedTool };`],
+    ]);
+    expect([...localToolFactories(files, new Map())]).toEqual([
+      ["createReplayTool", "replay_delivery"],
+      ["createRenamedTool", "renamed_export"],
+    ]);
+  });
+
   function readCalls(files) {
     const source = new Map(files);
     source.set("src/server.ts", `

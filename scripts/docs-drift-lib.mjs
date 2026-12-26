@@ -143,13 +143,15 @@ export function localToolFactories(files, aiTools) {
   const program = catalogueProgram(files);
   const checker = program.getTypeChecker();
   for (const source of program.getSourceFiles()) {
-    for (const statement of source.statements) {
-      if (!ts.isFunctionDeclaration(statement) || !statement.name) continue;
-      if (!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
-      const returned = statement.body?.statements.find(ts.isReturnStatement);
+    const module = checker.getSymbolAtLocation(source);
+    for (const exported of module ? checker.getExportsOfModule(module) : []) {
+      const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
+      const factory = target.valueDeclaration;
+      if (!factory || !ts.isFunctionDeclaration(factory)) continue;
+      const returned = factory.body?.statements.find(ts.isReturnStatement);
       const id = toolId(returned?.expression, (identifier) => aiToolsImport(checker, identifier));
       const tool = id?.startsWith('"') ? JSON.parse(id) : aiTools.get(id);
-      if (tool) map.set(statement.name.text, tool);
+      if (tool) map.set(exported.name, tool);
     }
   }
   for (const [name, text] of files) {
