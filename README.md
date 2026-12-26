@@ -41,12 +41,9 @@ Architecture:
 - `app/api/draft` - editor draft bridge; `app/api/revalidate` - on-demand ISR
   webhook (authenticated by cmssy's `x-cmssy-signature`, verified against
   `CMSSY_WEBHOOK_SECRET`).
-- `app/api/graphql` + `app/api/public-graphql` - proxy the public delivery API for
-  client blocks (blog-posts listing, contact form). The proxy adds the
-  `x-workspace-id` header that workspace-scoped queries (e.g. `public.form.get`) need.
-- Dynamic blocks fetch client-side via these proxies using
-  `NEXT_PUBLIC_CMSSY_WORKSPACE_ID` (the SDK passes blocks only `{ content }`, no
-  platform context).
+- `app/api/graphql` and `app/api/public-graphql` accept only the blog listing's
+  exact `PublicPagesByType` query. Both forward it to the public delivery API,
+  where the URL identifies the organization and workspace.
 
 Copy `.env.example` to `.env` and fill in the values.
 
