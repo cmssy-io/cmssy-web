@@ -138,13 +138,24 @@ export function toolsFromAiTools(files) {
   return map;
 }
 
-export function localToolFactories(files) {
+export function localToolFactories(files, aiTools) {
   const map = new Map();
+  const program = catalogueProgram(files);
+  const checker = program.getTypeChecker();
+  for (const source of program.getSourceFiles()) {
+    const module = checker.getSymbolAtLocation(source);
+    for (const exported of module ? checker.getExportsOfModule(module) : []) {
+      const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
+      const factory = target.valueDeclaration;
+      if (!factory || !ts.isFunctionDeclaration(factory)) continue;
+      const returned = factory.body?.statements.find(ts.isReturnStatement);
+      const id = toolId(returned?.expression, (identifier) => aiToolsImport(checker, identifier));
+      const tool = id?.startsWith('"') ? JSON.parse(id) : aiTools.get(id);
+      if (tool) map.set(exported.name, tool);
+    }
+  }
   for (const [name, text] of files) {
     if (!/^src\/[^/]+\.ts$/.test(name)) continue;
-    for (const m of text.matchAll(/export function (create\w+Tool)\b[\s\S]*?\bname: "([a-z_]+)"/g)) {
-      map.set(m[1], m[2]);
-    }
     for (const m of text.matchAll(/(?:export )?const ([A-Z][A-Z0-9_]*_TOOL) = "([a-z_]+)"/g)) {
       map.set(m[1], m[2]);
     }
@@ -245,17 +256,24 @@ function calleeSymbol(checker, expression) {
   }
 }
 
-// A transport may spread a shared upload tool and override its public name.
+function aiToolsImport(checker, identifier) {
+  const specifier = checker.getSymbolAtLocation(identifier)?.declarations?.[0];
+  if (!specifier || !ts.isImportSpecifier(specifier)) return;
+  if (specifier.parent.parent.parent.moduleSpecifier.text !== "@cmssy/ai-tools") return;
+  return (specifier.propertyName ?? specifier.name).text;
+}
+
+// A tool may spread a shared one and override its public name.
 // Only trust names we can determine without executing the downloaded source.
-function uploadToolId(node) {
+function toolId(node, nameOf = (identifier) => identifier.text) {
   const argument = unwrapExpression(node);
   if (!argument) return;
-  if (ts.isIdentifier(argument)) return argument.text;
+  if (ts.isIdentifier(argument)) return nameOf(argument);
   if (!ts.isObjectLiteralExpression(argument)) return;
-  const [base, ...overrides] = argument.properties;
-  if (!base || !ts.isSpreadAssignment(base) || !ts.isIdentifier(base.expression)) return;
-  let id = base.expression.text;
-  for (const property of overrides) {
+  const [base] = argument.properties;
+  const inherits = base && ts.isSpreadAssignment(base) && ts.isIdentifier(base.expression);
+  let id = inherits ? nameOf(base.expression) : undefined;
+  for (const property of inherits ? argument.properties.slice(1) : argument.properties) {
     if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return;
     if (property.name.text !== "name") continue;
     if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.initializer)) return;
@@ -277,7 +295,7 @@ export function catalogueArgs(files) {
     const file = source.fileName;
     ts.forEachChild(source, function visit(node) {
       if (ts.isCallExpression(node) && calleeSymbol(checker, node.expression) === catalogue) {
-        const id = uploadToolId(node.arguments[1]);
+        const id = toolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });
       }
