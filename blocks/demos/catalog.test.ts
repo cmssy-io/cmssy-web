@@ -15,17 +15,19 @@ describe("demo storefront product", () => {
 
   it("requests one localized SKU from the separate demo workspace", async () => {
     const fetch = vi.fn()
-      .mockResolvedValueOnce(Response.json({ data: { public: { siteConfig: { workspaceId: "demo" } } } }))
       .mockResolvedValueOnce(Response.json({ data: { public: {
         model: { records: { items: [product], total: 1, hasMore: false, nextCursor: null } },
       } } }));
     vi.stubGlobal("fetch", fetch);
 
     expect(await loadDemo("a-shirt", "pl")).toEqual(readProduct(product));
-    const [url, init] = fetch.mock.calls[1];
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0];
     expect(url).toMatch(/\/public\/cmssy\/cmssy-demo\/graphql$/);
-    expect(JSON.parse(init.body).variables).toMatchObject({
-      workspaceId: "demo", modelSlug: "product", filter: { slug: "a-shirt" }, locale: "pl", limit: 1,
+    expect(JSON.parse(init.body).query).not.toContain("PublicSiteConfig");
+    expect(new Headers(init.headers).has("x-workspace-id")).toBe(false);
+    expect(JSON.parse(init.body).variables).toEqual({
+      modelSlug: "product", filter: { slug: "a-shirt" }, locale: "pl", limit: 1,
     });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
@@ -36,6 +38,9 @@ describe("demo storefront product", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await loadDemo("missing")).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
+    const { query, variables } = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).toEqual({ modelSlug: "product", filter: { slug: "missing" }, limit: 1 });
   });
 
   it("uses cents throughout and orders volume prices", () => {

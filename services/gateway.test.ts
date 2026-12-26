@@ -23,6 +23,22 @@ function mockDelivery(...responses: unknown[]) {
   return fetch;
 }
 
+const children = {
+  parentSlug: "/docs",
+  limit: 50,
+  includeDrafts: false,
+  sortBy: "order_asc",
+};
+
+function deliveryVariables(fetch: ReturnType<typeof mockDelivery>) {
+  return fetch.mock.calls.map(([, init]) => {
+    const { query, variables } = JSON.parse(init.body);
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(new Headers(init.headers).has("x-workspace-id")).toBe(false);
+    return variables;
+  });
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -45,7 +61,14 @@ describe("workspace delivery", () => {
     });
   });
 
-  it("uses the workspace from site settings for raw, multilingual navigation and posts", async () => {
+  it("reads multilingual site settings", async () => {
+    const fetch = mockDelivery({ siteConfig: { siteName: { en: "Docs" } } });
+    expect((await fetchSiteConfig())?.siteName).toEqual({ en: "Docs" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({ workspaceSlug: "docs" });
+  });
+
+  it("reads raw multilingual navigation and posts without a settings lookup", async () => {
     const row = {
       id: "p1",
       slug: "/docs/intro",
@@ -57,11 +80,10 @@ describe("workspace delivery", () => {
     };
     const list = { page: { byType: { items: [row], hasMore: true } } };
     const fetch = mockDelivery(
-      { siteConfig: { workspaceId: "ws", siteName: { en: "Docs" } } },
       { page: { byType: { items: [row], total: 1, hasMore: false, nextCursor: null } } },
       list,
     );
-    expect((await fetchSiteConfig())?.siteName).toEqual({ en: "Docs" });
+
     expect(await readChildPages("/docs")).toMatchObject([
       {
         id: row.id,
@@ -80,16 +102,7 @@ describe("workspace delivery", () => {
       customFieldSort: { fieldKey: "published", direction: "desc" as const },
     };
     expect(await loadPosts(options)).toEqual({ items: [row], hasMore: true });
-    expect(fetch).toHaveBeenCalledTimes(3);
-    const variables = fetch.mock.calls.map(([, init]) => JSON.parse(init.body).variables);
-    expect(variables[1]).toEqual({
-      workspaceId: "ws",
-      parentSlug: "/docs",
-      limit: 50,
-      includeDrafts: false,
-      sortBy: "order_asc",
-    });
-    expect(variables[2]).toEqual({ workspaceId: "ws", ...options });
+    expect(deliveryVariables(fetch)).toEqual([children, options]);
   });
 
   it("reads 75 multilingual links in two cursor windows", async () => {
@@ -105,20 +118,10 @@ describe("workspace delivery", () => {
     const last = { page: { byType: {
       items: rows.slice(50), total: 75, hasMore: false, nextCursor: null,
     } } };
-    const fetch = mockDelivery(
-      { siteConfig: { workspaceId: "ws", defaultLanguage: "en" } },
-      first, last, first, last,
-    );
+    const fetch = mockDelivery(first, last, first, last);
     expect(await readChildPages("/docs", 75)).toMatchObject(rows);
-    expect(fetch).toHaveBeenCalledTimes(5);
-    const second = JSON.parse(fetch.mock.calls[2][1].body);
-    expect(second.variables).toMatchObject({
-      after: "opaque",
-      limit: 25,
-      parentSlug: "/docs",
-      sortBy: "order_asc",
-    });
-    expect(second.variables).not.toHaveProperty("offset");
+    const second = { ...children, after: "opaque", limit: 25 };
+    expect(deliveryVariables(fetch)).toEqual([children, second, children, second]);
   });
 
   it("batches sibling subtrees and restores the raw labels of every child", async () => {
@@ -135,7 +138,6 @@ describe("workspace delivery", () => {
       nextCursor: null,
     });
     const fetch = mockDelivery(
-      { siteConfig: { workspaceId: "ws", defaultLanguage: "en" } },
       { page: { byType: result("a", "b") } },
       { page: { byType: result("a/deep"), branch1: result() } },
       { page: { byType: result() } },
@@ -146,11 +148,11 @@ describe("workspace delivery", () => {
       pl: "Strona a/deep",
     });
     expect(tree[1]?.children).toEqual([]);
-    expect(fetch).toHaveBeenCalledTimes(4);
-    expect(JSON.parse(fetch.mock.calls[2][1].body).variables).toMatchObject({
-      parentSlug: "/docs/a",
-      parentSlug1: "/docs/b",
-    });
+    expect(deliveryVariables(fetch)).toEqual([
+      children,
+      { ...children, parentSlug: "/docs/a", parentSlug1: "/docs/b", include2: false, include3: false },
+      { ...children, parentSlug: "/docs/a/deep" },
+    ]);
   });
 
   it.each([
@@ -158,8 +160,7 @@ describe("workspace delivery", () => {
     ["repeated route", { id: "b", fullSlug: "/docs/a" }, 2],
     ["changed total", { id: "b", fullSlug: "/docs/b" }, 3],
   ])("rejects a partial navigation on %s", async (_reason, page, total) => {
-    mockDelivery(
-      { siteConfig: { workspaceId: "ws", defaultLanguage: "en" } },
+    const fetch = mockDelivery(
       {
         page: {
           byType: {
@@ -184,6 +185,7 @@ describe("workspace delivery", () => {
     await expect(readChildPages("/docs")).rejects.toMatchObject({
       code: "PAGINATION_ERROR",
     });
+    expect(deliveryVariables(fetch)).toEqual([children, { ...children, after: "opaque" }]);
   });
 
   it("keeps unavailable languages unknown", async () => {
@@ -204,9 +206,9 @@ describe("workspace delivery", () => {
           devPreviewApplied: true,
         },
       };
-      const fetch = mockDelivery({ page, siteConfig: { workspaceId: "ws" } }, { page });
+      const fetch = mockDelivery({ page });
       expect((await getPageById("published"))?.blocks[0]?.id).toBe("live");
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(deliveryVariables(fetch)).toEqual([{ workspaceSlug: "docs", pageId: "published" }]);
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();
