@@ -29,8 +29,6 @@ export function useBlogPosts(
   const language = context?.locale?.current;
   const pagesCollection = context?.pages?._default;
   const isPreview = context?.isPreview ?? false;
-  const workspaceId =
-    context?.workspace?.id ?? process.env.NEXT_PUBLIC_CMSSY_WORKSPACE_ID;
 
   const [items, setItems] = useState<PageItem[]>(
     pagesCollection?.items ?? ssr?.items ?? [],
@@ -50,7 +48,7 @@ export function useBlogPosts(
 
   const fetchPages = useCallback(
     async (opts: { offset?: number; search?: string; limit?: number }) => {
-      if (!workspaceId || !parentSlug) return null;
+      if (!parentSlug) return null;
       const apiUrl =
         typeof window !== "undefined" ? window.location.origin : "";
       const res = await fetch(`${apiUrl}/api/graphql`, {
@@ -59,7 +57,6 @@ export function useBlogPosts(
         body: JSON.stringify({
           query: PUBLIC_PAGES_QUERY,
           variables: {
-            workspaceId,
             parentSlug,
             search: opts.search || undefined,
             limit: opts.limit ?? limit,
@@ -82,7 +79,7 @@ export function useBlogPosts(
       }
       return byType;
     },
-    [workspaceId, parentSlug, limit, pageType, sortFieldKey, language],
+    [parentSlug, limit, pageType, sortFieldKey, language],
   );
 
   useEffect(() => {
@@ -118,7 +115,7 @@ export function useBlogPosts(
 
   useEffect(() => {
     if (isPreview || pagesCollection || ssr || debouncedSearch) return;
-    if (!workspaceId || !parentSlug) return;
+    if (!parentSlug) return;
 
     let active = true;
     setLoading(true);
@@ -141,13 +138,12 @@ export function useBlogPosts(
     pagesCollection,
     ssr,
     debouncedSearch,
-    workspaceId,
     parentSlug,
     fetchPages,
   ]);
 
   useEffect(() => {
-    if (!isPreview || previewLoaded || !context?.workspace?.id || !parentSlug)
+    if (!isPreview || previewLoaded || !parentSlug)
       return;
 
     setPreviewLoaded(true);
@@ -162,7 +158,7 @@ export function useBlogPosts(
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [isPreview, previewLoaded, context, parentSlug, fetchPages, PREVIEW_LIMIT]);
+  }, [isPreview, previewLoaded, parentSlug, fetchPages, PREVIEW_LIMIT]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
