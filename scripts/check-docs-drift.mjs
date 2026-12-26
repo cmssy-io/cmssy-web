@@ -157,7 +157,7 @@ async function checkMcpTools(pages, mcp) {
   if (!aiToolsVersion) throw new Error("cmssy-mcp package.json no longer depends on @cmssy/ai-tools");
   const aiTools = toolsFromAiTools((await npmPackage("@cmssy/ai-tools", aiToolsVersion.replace(/^[\^~]/, ""))).files);
   if (aiTools.size === 0) throw new Error("@cmssy/ai-tools declares no tools this check can read");
-  const local = localToolFactories(mcp);
+  const local = localToolFactories(mcp, aiTools);
   const serverTs = mcp.get("src/server.ts");
   if (!serverTs) throw new Error("cmssy-mcp has no src/server.ts");
 

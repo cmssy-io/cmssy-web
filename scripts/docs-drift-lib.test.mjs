@@ -192,10 +192,45 @@ describe("tool mentions", () => {
     );
     const local = localToolFactories(
       new Map([["src/site-setup.ts", 'export function createGetSiteSetupTool(client) {\n  return {\n    name: "get_site_setup",']]),
+      aiTools,
     );
     expect(resolveTools(catalogueEntries(server), aiTools, local, ["uploadMediaTool"])).toEqual({
       names: ["get_site_setup", "list_pages", "upload_media"],
       unresolved: [],
+    });
+  });
+
+  it("names a local factory that spreads a shared tool after that tool, unless it sets its own name", () => {
+    const aiTools = new Map([["redeliverTool", "redeliver_webhook_delivery"]]);
+    const files = new Map([
+      ["src/replay.ts", `export function createReplayTool(client: CmssyApi): AiTool<Input> {
+  const query = { name: "not_the_tool" };
+  return { ...redeliverTool, inputSchema, async execute() { return { name: "a_result" }; } };
+}
+export function createRenamedTool(client) {
+  return { ...redeliverTool, name: "replay_delivery" };
+}`],
+    ]);
+    expect([...localToolFactories(files, aiTools)]).toEqual([
+      ["createReplayTool", "redeliver_webhook_delivery"],
+      ["createRenamedTool", "replay_delivery"],
+    ]);
+  });
+
+  it("leaves a local factory unnamed when its shared tool is unknown, instead of taking the next factory's name", () => {
+    const files = new Map([
+      ["src/replay.ts", `export function createReplayTool(client) {
+  return { ...removedTool, inputSchema };
+}
+export function createNextTool(client) {
+  return { name: "next_tool" };
+}`],
+    ]);
+    const local = localToolFactories(files, new Map());
+    expect([...local]).toEqual([["createNextTool", "next_tool"]]);
+    expect(resolveTools(["createReplayTool", "createNextTool"], new Map(), local)).toEqual({
+      names: ["next_tool"],
+      unresolved: ["createReplayTool"],
     });
   });
 

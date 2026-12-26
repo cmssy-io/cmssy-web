@@ -138,12 +138,15 @@ export function toolsFromAiTools(files) {
   return map;
 }
 
-export function localToolFactories(files) {
+export function localToolFactories(files, aiTools) {
   const map = new Map();
   for (const [name, text] of files) {
     if (!/^src\/[^/]+\.ts$/.test(name)) continue;
-    for (const m of text.matchAll(/export function (create\w+Tool)\b[\s\S]*?\bname: "([a-z_]+)"/g)) {
-      map.set(m[1], m[2]);
+    for (const statement of ts.createSourceFile(name, text, ts.ScriptTarget.Latest).statements) {
+      if (!ts.isFunctionDeclaration(statement) || !statement.name) continue;
+      const id = toolId(statement.body?.statements.find(ts.isReturnStatement)?.expression);
+      const tool = id?.startsWith('"') ? JSON.parse(id) : aiTools.get(id);
+      if (tool) map.set(statement.name.text, tool);
     }
     for (const m of text.matchAll(/(?:export )?const ([A-Z][A-Z0-9_]*_TOOL) = "([a-z_]+)"/g)) {
       map.set(m[1], m[2]);
@@ -245,17 +248,17 @@ function calleeSymbol(checker, expression) {
   }
 }
 
-// A transport may spread a shared upload tool and override its public name.
+// A tool may spread a shared one and override its public name.
 // Only trust names we can determine without executing the downloaded source.
-function uploadToolId(node) {
+function toolId(node) {
   const argument = unwrapExpression(node);
   if (!argument) return;
   if (ts.isIdentifier(argument)) return argument.text;
   if (!ts.isObjectLiteralExpression(argument)) return;
-  const [base, ...overrides] = argument.properties;
-  if (!base || !ts.isSpreadAssignment(base) || !ts.isIdentifier(base.expression)) return;
-  let id = base.expression.text;
-  for (const property of overrides) {
+  const [base] = argument.properties;
+  const inherits = base && ts.isSpreadAssignment(base) && ts.isIdentifier(base.expression);
+  let id = inherits ? base.expression.text : undefined;
+  for (const property of inherits ? argument.properties.slice(1) : argument.properties) {
     if (ts.isSpreadAssignment(property) || ts.isComputedPropertyName(property.name)) return;
     if (property.name.text !== "name") continue;
     if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.initializer)) return;
@@ -277,7 +280,7 @@ export function catalogueArgs(files) {
     const file = source.fileName;
     ts.forEachChild(source, function visit(node) {
       if (ts.isCallExpression(node) && calleeSymbol(checker, node.expression) === catalogue) {
-        const id = uploadToolId(node.arguments[1]);
+        const id = toolId(node.arguments[1]);
         if (!id) throw new Error(`Cannot resolve toolCatalogue upload argument in ${file}`);
         args.push({ file, id });
       }
