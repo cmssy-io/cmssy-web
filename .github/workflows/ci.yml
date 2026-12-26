@@ -102,7 +102,6 @@ jobs:
     env:
       CMSSY_ORG_SLUG: cmssy
       CMSSY_WORKSPACE_SLUG: cmssy
-      NEXT_PUBLIC_CMSSY_WORKSPACE_ID: 695a526b09373a29a6c4a082
       NEXT_PUBLIC_SITE_URL: https://www.cmssy.com
       CMSSY_DRAFT_SECRET: ci-placeholder-draft-secret
     steps:
