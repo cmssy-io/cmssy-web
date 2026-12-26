@@ -39,11 +39,9 @@ export function useBlogPosts(
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [previewLoaded, setPreviewLoaded] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const limit = Number(postsPerPage) || 9;
-  const PREVIEW_LIMIT = content.journal ? 50 : 6;
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const fetchPages = useCallback(
@@ -141,24 +139,6 @@ export function useBlogPosts(
     parentSlug,
     fetchPages,
   ]);
-
-  useEffect(() => {
-    if (!isPreview || previewLoaded || !parentSlug)
-      return;
-
-    setPreviewLoaded(true);
-    setLoading(true);
-
-    fetchPages({ limit: PREVIEW_LIMIT })
-      .then((result) => {
-        if (result) {
-          setItems(result.items);
-          setHasMore(false);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [isPreview, previewLoaded, parentSlug, fetchPages, PREVIEW_LIMIT]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
