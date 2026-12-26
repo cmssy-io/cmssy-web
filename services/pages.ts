@@ -36,7 +36,7 @@ export type ChildPage = {
 };
 
 // Blog cards use the browser proxy's allowlisted query and raw translations.
-type PageListVariables = Partial<Omit<PublicPagesByTypeQueryVariables, "workspaceId">> & {
+type PageListVariables = Partial<PublicPagesByTypeQueryVariables> & {
   parentSlug: string;
   limit: number;
 };
