@@ -41,8 +41,7 @@ function InteractiveFaq({ content, context }: Props) {
   const { uiSearch: search, uiClear: clear, uiExpand: expand, uiCollapse: collapse,
     uiEmpty: empty, uiResults: results, uiContactPrompt: prompt, uiContactAction: action } = content;
   const items = faqs.flatMap(({ id, data: { question, answer } }) =>
-    typeof question === "string" && question && typeof answer === "string" && answer
-      ? [{ id, question, answer }] : []
+    question && answer ? [{ id, question, answer }] : []
   );
   const searchable = items.length > 8;
   const input = useRef<HTMLInputElement>(null);

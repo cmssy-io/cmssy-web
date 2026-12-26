@@ -23,16 +23,13 @@ export default function StandardFaq({ content, context }: BlockProps<typeof faqP
     faqs = [],
   } = content;
 
-  const faqEntities = faqs.flatMap((faq) =>
-    typeof faq.data.question === "string" &&
-    faq.data.question &&
-    typeof faq.data.answer === "string" &&
-    faq.data.answer
+  const faqEntities = faqs.flatMap(({ data: { question, answer } }) =>
+    question && answer
       ? [
           {
             "@type": "Question",
-            name: faq.data.question,
-            acceptedAnswer: { "@type": "Answer", text: faq.data.answer },
+            name: question,
+            acceptedAnswer: { "@type": "Answer", text: answer },
           },
         ]
       : [],
@@ -84,10 +81,7 @@ export default function StandardFaq({ content, context }: BlockProps<typeof faqP
 
           <Accordion type="single" collapsible className="space-y-3">
             {faqs.map((faq) => {
-              const question =
-                typeof faq.data.question === "string" ? faq.data.question : "";
-              const answer =
-                typeof faq.data.answer === "string" ? faq.data.answer : "";
+              const { question, answer } = faq.data;
               if (!question) return null;
               return (
                 <AccordionItem
