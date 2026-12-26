@@ -1,5 +1,4 @@
 query PublicPagesByType(
-  $workspaceId: String!
   $parentSlug: String
   $search: String
   $limit: Int
@@ -12,7 +11,6 @@ query PublicPagesByType(
   public {
     page {
       byType(
-        workspaceId: $workspaceId
         parentSlug: $parentSlug
         search: $search
         limit: $limit
