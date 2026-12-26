@@ -12,9 +12,9 @@ static paths follow cursors with `fetchAllCmssyPageSummaries`. Deploy the
 paginated schema before upgrading this site.
 
 Run `pnpm types` to refresh `cmssy/operations.graphql` and `cmssy/models.ts`
-in the SDK's default directory. The unused model declarations moved from
-`graphql/models.ts` and remain outside the TypeScript entry points. Run
-`pnpm codegen` after changing operations.
+in the SDK's default directory. `cmssy/models.ts` registers the workspace's
+models, so `fields.relation` accepts only slugs that exist and `record.data` has
+the model's own fields. Run `pnpm codegen` after changing operations.
 
 ```bash
 pnpm install
