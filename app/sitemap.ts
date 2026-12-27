@@ -4,7 +4,6 @@ import { siteUrl } from "@/lib/site-url";
 import { listPublicPages } from "@/services/pages";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 
-
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -19,25 +18,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // it is.
   const notFoundPageId = siteConfig?.notFoundPageId ?? null;
 
+  const base = siteUrl();
+  const variants = locales.length ? locales : [defaultLocale];
+
   return pages
     .filter((page) => page.publishedAt && page.id !== notFoundPageId)
-    .map((page) => {
-      const url = `${siteUrl()}${localizedPath(page.slug, defaultLocale, defaultLocale)}`;
-      const lastModified = page.updatedAt ?? page.publishedAt ?? undefined;
-      const languages =
-        locales.length > 1
-          ? Object.fromEntries(
-              locales.map((locale) => [
-                locale,
-                `${siteUrl()}${localizedPath(page.slug, locale, defaultLocale)}`,
-              ]),
-            )
-          : undefined;
+    .flatMap((page) => {
+      const lastModified = page.updatedAt ?? page.publishedAt;
+      const languages = Object.fromEntries(
+        variants.map((locale) => [
+          locale,
+          `${base}${localizedPath(page.slug, locale, defaultLocale)}`,
+        ]),
+      );
 
-      return {
+      // Every translation needs its own loc and the same set of alternates.
+      return Object.values(languages).map((url) => ({
         url,
         ...(lastModified ? { lastModified: new Date(lastModified) } : {}),
-        ...(languages ? { alternates: { languages } } : {}),
-      };
+        ...(variants.length > 1 ? { alternates: { languages } } : {}),
+      }));
     });
 }
