@@ -1,10 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { setConsent } from "./consent";
+import { setConsent, useConsent } from "./consent";
 import { PostHogAnalytics } from "./posthog-analytics";
+
+const hooks = vi.hoisted(() => ({ subscribe: vi.fn() }));
 
 vi.mock("react", () => ({
   useEffect: (run: () => void) => run(),
-  useSyncExternalStore: (_: unknown, read: () => string) => read(),
+  useSyncExternalStore: (subscribe: unknown, read: () => string) => {
+    hooks.subscribe(subscribe);
+    return read();
+  },
 }));
 vi.mock("@/lib/posthog-client", () => ({
   loadPostHog: async () => null,
@@ -20,7 +25,7 @@ function browser() {
   const page = new EventTarget();
   const gtag = vi.fn();
   vi.stubGlobal("document", Object.assign(page, { cookie: "cmssy_consent=granted" }));
-  vi.stubGlobal("window", { gtag });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { gtag }));
   vi.stubGlobal("location", new URL("https://web.test/pl"));
   vi.stubGlobal("localStorage", {});
   vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-TEST");
@@ -59,4 +64,30 @@ it("checks current consent on signup clicks even before the listener remounts", 
   click();
   expect(a.href).toBe("https://app.test/signup");
   expect(gtag).toHaveBeenCalledTimes(1);
+});
+
+it("rechecks a withdrawal in another tab without trusting a broadcast payload", () => {
+  const gtag = browser();
+  const postMessage = vi.fn();
+  const close = vi.fn();
+  const channel = new EventTarget();
+  vi.stubGlobal("BroadcastChannel", class {
+    constructor() { return Object.assign(channel, { postMessage, close }); }
+  });
+  useConsent();
+  const update = vi.fn();
+  const unsubscribe = hooks.subscribe.mock.lastCall![0](update);
+  try {
+    setConsent("granted");
+    expect(postMessage).toHaveBeenCalledOnce();
+    document.cookie = "cmssy_consent=denied";
+    channel.dispatchEvent(new MessageEvent("message", { data: "granted" }));
+    expect(Reflect.get(window, "ga-disable-G-TEST")).toBe(true);
+    expect(gtag).toHaveBeenLastCalledWith("consent", "update", { analytics_storage: "denied" });
+    expect(postMessage).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledTimes(2);
+  } finally {
+    unsubscribe();
+  }
+  expect(close).toHaveBeenCalledOnce();
 });
