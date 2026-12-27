@@ -91,3 +91,29 @@ it("rechecks a withdrawal in another tab without trusting a broadcast payload", 
   }
   expect(close).toHaveBeenCalledOnce();
 });
+
+it.each(["granted", "denied"] as const)(
+  "applies a cross-tab %s choice made between initial render and subscription",
+  (choice) => {
+    const gtag = browser();
+    vi.stubGlobal("BroadcastChannel", undefined);
+    const granted = choice === "granted";
+    document.cookie = `cmssy_consent=${granted ? "denied" : "granted"}`;
+    useConsent();
+    document.cookie = `cmssy_consent=${choice}`;
+    const unsubscribe = hooks.subscribe.mock.lastCall![0](vi.fn());
+    try {
+      expect(Reflect.get(window, "ga-disable-G-TEST")).toBe(!granted);
+      expect(gtag).toHaveBeenLastCalledWith("consent", "update", {
+        analytics_storage: choice,
+      });
+      window.dispatchEvent(new Event("focus"));
+      expect(gtag).toHaveBeenCalledOnce();
+      document.cookie = `cmssy_consent=${granted ? "denied" : "granted"}`;
+      window.dispatchEvent(new Event("pageshow"));
+      expect(Reflect.get(window, "ga-disable-G-TEST")).toBe(granted);
+    } finally {
+      unsubscribe();
+    }
+  },
+);

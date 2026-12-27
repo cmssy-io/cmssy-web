@@ -25,13 +25,15 @@ function syncChoice() {
 
 function subscribe(listener: () => void) {
   if (!listeners.size) {
-    lastChoice = parseConsent(document.cookie);
     window.addEventListener("focus", syncChoice);
     window.addEventListener("pageshow", syncChoice);
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel("cmssy-consent");
       channel.addEventListener("message", syncChoice);
     }
+    // A choice can change between the inline script and hydration, or
+    // while no component is subscribed. Apply it before caching it.
+    applyChoice(parseConsent(document.cookie));
   }
   listeners.add(listener);
   return () => {
