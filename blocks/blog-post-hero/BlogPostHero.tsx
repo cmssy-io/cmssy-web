@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { ArrowLeft, Clock } from "lucide-react";
 import { CmssyLink } from "@/components/cmssy-locale";
@@ -102,7 +103,7 @@ export default function BlogPostHero({
           {excerpt && <p className={css.excerpt}>{excerpt}</p>}
           <div className={css.meta}>
             {author && <span>
-              {authorAvatarUrl ? <Image src={authorAvatarUrl} alt="" width={36} height={36}/> :
+              {authorAvatarUrl ? <Image src={authorAvatarUrl} unoptimized={!canResizeImage(authorAvatarUrl)} alt="" width={36} height={36}/> :
                 <b aria-hidden>{author.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase()}</b>}
               {author}
             </span>}

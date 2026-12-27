@@ -6,6 +6,9 @@ const RENDER_HEADROOM_S = 30;
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
+    deviceSizes: [640, 800, 1080, 1440, 1920],
     remotePatterns: [{ protocol: "https", hostname: "assets.cmssy.io" }],
   },
   staticPageGenerationTimeout: DELIVERY_BUDGET_S + RENDER_HEADROOM_S,

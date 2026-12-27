@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { mediaAlt } from "@cmssy/react";
 import type { PageItem } from "@cmssy/types";
@@ -55,6 +56,7 @@ export function PostCard({
         >
           <Image
             src={coverImage}
+            unoptimized={!canResizeImage(coverImage)}
             alt={coverAlt}
             fill
             sizes={

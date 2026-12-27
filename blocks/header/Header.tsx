@@ -1,4 +1,5 @@
 "use client";
+import { canResizeImage } from "@cmssy/next/image-loader";
 import {
   ArrowRight,
   ChartColumn,
@@ -532,6 +533,7 @@ export default function Header({ content, context, style = {} }: HeaderProps) {
       {themedLogo ? (
         <Image
           src={themedLogo}
+          unoptimized={!canResizeImage(themedLogo)}
           alt={logoText ? "" : "Cmssy"}
           className={`${logoSizeClasses[logoSize]} object-contain`}
           width={120}

@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import {
@@ -99,6 +100,7 @@ export default function Footer({
               {logoUrl ? (
                 <Image
                   src={logoUrl}
+                  unoptimized={!canResizeImage(logoUrl)}
                   alt={logoText ? "" : "cmssy"}
                   width={120}
                   height={36}

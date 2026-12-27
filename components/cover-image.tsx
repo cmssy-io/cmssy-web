@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image, { type ImageProps } from "next/image";
 
 // Reuse the same responsive cover across the studio and its live previews.
@@ -19,7 +20,7 @@ export function CoverImage({
       src={src}
       fill
       alt=""
-      unoptimized={!src.startsWith("https://assets.cmssy.io/")}
+      unoptimized={!canResizeImage(src)}
       sizes={sizes}
       loading={hero ? "eager" : "lazy"}
       fetchPriority={hero ? "high" : "low"}

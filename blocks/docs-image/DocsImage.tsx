@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@cmssy/next/image-loader";
 import { useState, useEffect } from "react";
 import NextImage from "next/image";
 import { ZoomIn, X } from "lucide-react";
@@ -91,6 +92,7 @@ export default function DocsImage({
           <div className="relative group">
             <NextImage
               src={srcUrl}
+              unoptimized={!canResizeImage(srcUrl)}
               alt={alt}
               width={0}
               height={0}
@@ -101,6 +103,7 @@ export default function DocsImage({
             {darkUrl && (
               <NextImage
                 src={darkUrl}
+                unoptimized={!canResizeImage(darkUrl)}
                 alt={alt}
                 width={0}
                 height={0}

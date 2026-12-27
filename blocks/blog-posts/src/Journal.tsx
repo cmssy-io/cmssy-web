@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@cmssy/next/image-loader";
 import { memo, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from "lucide-react";
@@ -175,7 +176,7 @@ export function Journal({ content, context, posts, loading }: Props) {
                   {palette ? <>
                     <Illustration slug={post.fullSlug} palette={palette}/>
                     <CmssyMark className={css.mark}/>
-                  </> : cover ? <Image fill src={cover} sizes="(max-width: 640px) 100vw, 280px"
+                  </> : cover ? <Image fill src={cover} unoptimized={!canResizeImage(cover)} sizes="(max-width: 640px) 100vw, 280px"
                     alt={mediaAlt(customMediaValue(post,"cover_image")) || ""} className="object-cover"/> : <CmssyMark className="w-10" />}
                 </div>
                 <div>

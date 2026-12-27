@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@cmssy/next/image-loader";
 import { useState } from "react";
 import Image from "next/image";
 import { CoverImage } from "@/components/cover-image";
@@ -51,7 +52,7 @@ export function MagazineLab({ lab, articles }: { lab: Lab; articles: Feature[] }
                 const item = articles[i];
                 const src = mediaUrl(item.thumbnail);
                 return <div key={i} className={css.story}>
-                  {src && <Image width={92} height={72} src={src} unoptimized={!src.startsWith("https://assets.cmssy.io/")} sizes="(max-width: 600px) 26vw, 92px" alt=""/>}
+                  {src && <Image width={92} height={72} src={src} unoptimized={!canResizeImage(src)} sizes="(max-width: 600px) 26vw, 92px" alt=""/>}
                   <div><small>{item.description}</small><b>{item.title}</b></div>
                 </div>;
               })}
