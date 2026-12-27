@@ -117,3 +117,27 @@ it.each(["granted", "denied"] as const)(
     }
   },
 );
+
+it("keeps shared cookies and storage untouched until an explicit denial", () => {
+  const gtag = browser();
+  const removeItem = vi.fn();
+  vi.stubGlobal("localStorage", { ph_test: "shared", removeItem });
+  vi.stubGlobal("location", new URL("https://www.web.test/"));
+  const write = vi.fn();
+  let cookies = "_ga=shared";
+  Object.defineProperty(document, "cookie", { get: () => cookies, set: write });
+  useConsent();
+  const unsubscribe = hooks.subscribe.mock.lastCall![0](vi.fn());
+  try {
+    expect(Reflect.get(window, "ga-disable-G-TEST")).toBe(true);
+    expect(gtag).toHaveBeenLastCalledWith("consent", "update", { analytics_storage: "denied" });
+    expect(write).not.toHaveBeenCalled();
+    expect(removeItem).not.toHaveBeenCalled();
+    cookies += "; cmssy_consent=denied";
+    window.dispatchEvent(new Event("focus"));
+    expect(write).toHaveBeenCalledWith("_ga=; Path=/; Domain=web.test; Max-Age=0");
+    expect(removeItem).toHaveBeenCalledWith("ph_test");
+  } finally {
+    unsubscribe();
+  }
+});

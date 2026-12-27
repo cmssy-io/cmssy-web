@@ -88,7 +88,7 @@ function applyChoice(choice: ConsentState) {
   if (measurement) {
     Reflect.set(window, `ga-disable-${measurement}`, choice !== "granted");
   }
-  if (choice !== "granted") {
+  if (choice === "denied") {
     for (const expiry of analyticsCookieExpiries(
       document.cookie,
       location.hostname,
