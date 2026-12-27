@@ -52,6 +52,11 @@ function clearAnalyticsStorage() {
 
 export function setConsent(choice: ConsentChoice) {
   document.cookie = serializeConsent(choice, location.protocol === "https:");
+  // Unmounting the React component does not unload the Google tag.
+  const measurement = process.env.NEXT_PUBLIC_GA_ID?.trim();
+  if (measurement) {
+    Reflect.set(window, `ga-disable-${measurement}`, choice !== "granted");
+  }
   if (choice === "denied") {
     for (const expiry of analyticsCookieExpiries(
       document.cookie,
