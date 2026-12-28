@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { loadPostHog, loadedPostHog } from "@/lib/posthog-client";
+import { parseConsent } from "@/lib/consent";
 import { useConsent } from "@/components/consent";
 import {
   handoffHref,
@@ -49,9 +50,11 @@ export function PostHogAnalytics({ appUrl }: { appUrl: string }) {
       if (!(event.target instanceof Element)) return;
       const anchor = event.target.closest("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
+      const allowed =
+        consent === "granted" && parseConsent(document.cookie) === "granted";
       const posthog = loadedPostHog();
       const distinctId =
-        consent === "granted" && posthog ? posthog.get_distinct_id() : null;
+        allowed && posthog ? posthog.get_distinct_id() : null;
       const next = handoffHref(
         anchor.getAttribute("href") ?? "",
         location.href,
@@ -61,8 +64,7 @@ export function PostHogAnalytics({ appUrl }: { appUrl: string }) {
       );
       if (!next) return;
       anchor.href = next;
-      // Every app handoff is a sign-up intent; GA4 imports it into Google Ads
-      // as a conversion. gtag only reaches Google once analytics consent loads GA.
+      if (!allowed) return;
       window.gtag?.("event", "start_signup", {
         link_url: next.split("?")[0],
         transport_type: "beacon",
