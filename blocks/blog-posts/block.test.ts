@@ -109,3 +109,34 @@ it("loads beyond the first visible page for editorial picks and topic filters", 
     parentSlug: "/blog", limit: 50, offset: 0,
   });
 });
+
+it("continues a journal past the first 50 posts using the returned count as the offset", async () => {
+  const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+  const last = { id: "50" };
+  loadPosts.mockResolvedValueOnce({ items: first, total: 51, hasMore: true })
+    .mockResolvedValueOnce({ items: [last], total: 51, hasMore: false });
+  const result = await runLoader("/blog", { journal: true });
+  expect(result).toEqual({ items: [...first, last], hasMore: false });
+  expect(loadPosts).toHaveBeenLastCalledWith({ parentSlug: "/blog", limit: 50, offset: 50 });
+});
+
+it("does not loop or duplicate posts if the journal shifts between reads", async () => {
+  const item = { id: "one" };
+  loadPosts.mockResolvedValue({ items: [item], total: 5, hasMore: true });
+  loadPosts.mockClear();
+  const result = await runLoader("/blog", { journal: true });
+  expect(loadPosts).toHaveBeenCalledTimes(4);
+  expect(result).toEqual({ items: [item], total: 5, hasMore: true });
+});
+
+it("restarts the journal once when a new post moves the second page", async () => {
+  const posts = Array.from({ length: 101 }, (_, i) => ({ id: String(i) }));
+  loadPosts.mockReset();
+  loadPosts.mockResolvedValueOnce({ items: posts.slice(1, 51), total: 100, hasMore: true })
+    .mockResolvedValueOnce({ items: posts.slice(50, 100), total: 101, hasMore: true })
+    .mockResolvedValueOnce({ items: posts.slice(0, 50), total: 101, hasMore: true })
+    .mockResolvedValueOnce({ items: posts.slice(50, 100), total: 101, hasMore: true })
+    .mockResolvedValueOnce({ items: posts.slice(100), total: 101, hasMore: false });
+  expect(await runLoader("/blog", { journal: true })).toEqual({ items: posts, hasMore: false });
+  expect(loadPosts.mock.calls.map(([vars]) => vars.offset)).toEqual([0, 50, 0, 50, 100]);
+});

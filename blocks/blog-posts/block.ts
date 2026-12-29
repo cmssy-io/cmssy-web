@@ -91,13 +91,40 @@ export const blogPostsBlock = defineBlock({
     // Search and topic filters need the full index, independent of the visible page size.
     const limit = content.journal ? 50 : Number(content.postsPerPage) || 9;
     const { loadPosts } = await import("./load-posts");
-    return loadPosts({
+    const variables = {
       parentSlug,
       limit,
-      offset: 0,
       locale: context?.locale?.current,
       ...postsSortVars(content),
-    });
+    };
+    const readFirst = () => loadPosts({ ...variables, offset: 0 });
+    let first = await readFirst();
+    if (!content.journal || !first?.hasMore) return first;
+
+    // Publishing during an offset scan can shift posts between pages. Retry
+    // once, then leave ordinary client pagination enabled on the first batch.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) {
+        const refreshed = await readFirst();
+        if (!refreshed) break;
+        if (!refreshed.hasMore) return refreshed;
+        first = refreshed;
+      }
+      const items = [...first.items];
+      const ids = new Set(items.map(item => item.id));
+      while (items.length > 0 && items.length < first.total) {
+        const next = await loadPosts({ ...variables, offset: items.length });
+        if (!next?.items.length || next.total !== first.total) break;
+        for (const post of next.items) ids.add(post.id);
+        if (ids.size !== items.length + next.items.length) break;
+        items.push(...next.items);
+        if (!next.hasMore) {
+          if (items.length === first.total) return { items, hasMore: false };
+          break;
+        }
+      }
+    }
+    return first;
   },
   props: blogPostsProps,
 });

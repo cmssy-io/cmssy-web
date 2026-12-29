@@ -87,7 +87,8 @@ export function Journal({ content, context, posts, loading }: Props) {
     const text = normalize([article.title, article.excerpt, article.author, ...article.topics].join(" "));
     return terms.every(t => text.includes(t));
   });
-  const visible = results.slice(0, page * (Number(content.postsPerPage) || 9));
+  const pageSize = Number(content.postsPerPage) || 9;
+  const visible = results.slice(0, page * pageSize);
   function select(value: string) {
     setTopic(value);
     setPage(1);
@@ -199,6 +200,19 @@ export function Journal({ content, context, posts, loading }: Props) {
           <button onClick={() => {setQuery(""); select("");}}>{content.resetLabel}</button>
         </div>}
         {results.length > visible.length && <button className={css.more} onClick={() => setPage(n => n+1)}>{content.moreLabel}<ArrowRight size={17} aria-hidden /></button>}
+        {/* Keep older posts reachable without JavaScript or loading more preview cards. */}
+        {!topic && !query.trim() && articles.length > pageSize && (
+          <details className={css.directory}>
+            <summary>{content.archiveLabel?.trim() || content.heading?.trim() || content.moreLabel || "Blog"} ({articles.length})</summary>
+            <ul>
+              {articles.map(({ post, title }) => (
+                <li key={post.id}>
+                  <CmssyLink href={post.fullSlug} prefetch={false}>{title || post.fullSlug}</CmssyLink>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Container>
     </section>
   );
