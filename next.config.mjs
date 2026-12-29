@@ -15,6 +15,22 @@ const nextConfig = {
   experimental: {
     staticGenerationMaxConcurrency: 2,
   },
+  // Legacy inbound links. Keep the language and point to the replacement section.
+  async redirects() {
+    return ["", "/pl"].flatMap(prefix => {
+      const startup = prefix ? "cms-dla-startupu" : "choosing-a-cms-for-a-startup";
+      return [
+        ["/docs/mcp-server", "/docs/api/mcp"],
+        ["/docs/blocks/advanced", "/docs/blocks"],
+        ["/docs/templates", "/docs/editor/pages#page-types"],
+        ["/blog/best-cms-for-startups", `/blog/what-is-headless-cms#${startup}`],
+      ].map(([source, destination]) => ({
+        source: prefix + source,
+        destination: prefix + destination,
+        permanent: true,
+      }));
+    });
+  },
   // Every docs page has a Markdown twin at the same address plus ".md".
   async rewrites() {
     return {
