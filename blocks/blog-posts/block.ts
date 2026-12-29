@@ -97,27 +97,34 @@ export const blogPostsBlock = defineBlock({
       locale: context?.locale?.current,
       ...postsSortVars(content),
     };
-    const first = await loadPosts({ ...variables, offset: 0 });
+    const readFirst = () => loadPosts({ ...variables, offset: 0 });
+    let first = await readFirst();
     if (!content.journal || !first?.hasMore) return first;
 
-    // Include the complete title index in the HTML. Bound the scan by the
-    // initial total and stop on a changing or stalled result set.
-    const items = [...first.items];
-    const ids = new Set(items.map(item => item.id));
-    let offset = items.length;
-    while (offset > 0 && offset < first.total) {
-      const next = await loadPosts({ ...variables, offset });
-      if (!next) return { items, hasMore: true };
-      const count = items.length;
-      for (const post of next.items) {
-        if (ids.has(post.id)) continue;
-        ids.add(post.id);
-        items.push(post);
+    // Publishing during an offset scan can shift posts between pages. Retry
+    // once, then leave ordinary client pagination enabled on the first batch.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) {
+        const refreshed = await readFirst();
+        if (!refreshed) break;
+        if (!refreshed.hasMore) return refreshed;
+        first = refreshed;
       }
-      if (!next.hasMore || items.length === count) break;
-      offset += next.items.length;
+      const items = [...first.items];
+      const ids = new Set(items.map(item => item.id));
+      while (items.length > 0 && items.length < first.total) {
+        const next = await loadPosts({ ...variables, offset: items.length });
+        if (!next?.items.length || next.total !== first.total) break;
+        for (const post of next.items) ids.add(post.id);
+        if (ids.size !== items.length + next.items.length) break;
+        items.push(...next.items);
+        if (!next.hasMore) {
+          if (items.length === first.total) return { items, hasMore: false };
+          break;
+        }
+      }
     }
-    return { items, hasMore: false };
+    return first;
   },
   props: blogPostsProps,
 });
