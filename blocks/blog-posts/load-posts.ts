@@ -13,6 +13,7 @@ export type LoadPostsVars = PostsSortVars & {
 export type PostsResult = {
   items: PageItem[];
   hasMore: boolean;
+  total: number;
 };
 
 export async function loadPosts(
@@ -29,7 +30,7 @@ export async function loadPosts(
       );
       return null;
     }
-    return { items: r.items ?? [], hasMore: !!r.hasMore };
+    return { items: r.items ?? [], hasMore: !!r.hasMore, total: r.total };
   } catch (err) {
     return degradeOutsideBuild(err, null, "blog posts");
   }

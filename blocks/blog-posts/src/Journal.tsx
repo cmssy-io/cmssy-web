@@ -201,9 +201,9 @@ export function Journal({ content, context, posts, loading }: Props) {
         </div>}
         {results.length > visible.length && <button className={css.more} onClick={() => setPage(n => n+1)}>{content.moreLabel}<ArrowRight size={17} aria-hidden /></button>}
         {/* Keep older posts reachable without JavaScript or loading more preview cards. */}
-        {!topic && !query.trim() && articles.length > pageSize && content.archiveLabel && (
+        {!topic && !query.trim() && articles.length > pageSize && (
           <details className={css.directory}>
-            <summary>{content.archiveLabel} ({articles.length})</summary>
+            <summary>{content.archiveLabel?.trim() || content.heading?.trim() || content.moreLabel || "Blog"} ({articles.length})</summary>
             <ul>
               {articles.map(({ post, title }) => (
                 <li key={post.id}>

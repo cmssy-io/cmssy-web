@@ -8,7 +8,7 @@ describe("Journal article discovery", () => {
   it.each(["en", "pl"])("links older posts in the initial %s HTML without extra cards", current => {
     const locale = { current, default: "en", enabled: ["en", "pl"] };
     const props: ComponentProps<typeof Journal> = {
-      content: { archiveLabel: "Archive", heading: "Blog", postsPerPage: "3", moreLabel: "More" },
+      content: { archiveLabel: current === "en" ? "" : "Archive", heading: "Blog", postsPerPage: "3", moreLabel: "More" },
       context: { locale, isPreview: false },
       loading: false,
       posts: [1, 2, 3, 4].map(id => ({

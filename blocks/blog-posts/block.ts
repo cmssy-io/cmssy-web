@@ -91,13 +91,33 @@ export const blogPostsBlock = defineBlock({
     // Search and topic filters need the full index, independent of the visible page size.
     const limit = content.journal ? 50 : Number(content.postsPerPage) || 9;
     const { loadPosts } = await import("./load-posts");
-    return loadPosts({
+    const variables = {
       parentSlug,
       limit,
-      offset: 0,
       locale: context?.locale?.current,
       ...postsSortVars(content),
-    });
+    };
+    const first = await loadPosts({ ...variables, offset: 0 });
+    if (!content.journal || !first?.hasMore) return first;
+
+    // Include the complete title index in the HTML. Bound the scan by the
+    // initial total and stop on a changing or stalled result set.
+    const items = [...first.items];
+    const ids = new Set(items.map(item => item.id));
+    let offset = items.length;
+    while (offset > 0 && offset < first.total) {
+      const next = await loadPosts({ ...variables, offset });
+      if (!next) return { items, hasMore: true };
+      const count = items.length;
+      for (const post of next.items) {
+        if (ids.has(post.id)) continue;
+        ids.add(post.id);
+        items.push(post);
+      }
+      if (!next.hasMore || items.length === count) break;
+      offset += next.items.length;
+    }
+    return { items, hasMore: false };
   },
   props: blogPostsProps,
 });

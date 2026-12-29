@@ -109,3 +109,22 @@ it("loads beyond the first visible page for editorial picks and topic filters", 
     parentSlug: "/blog", limit: 50, offset: 0,
   });
 });
+
+it("continues a journal past the first 50 posts using the returned count as the offset", async () => {
+  const first = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
+  const last = { id: "50" };
+  loadPosts.mockResolvedValueOnce({ items: first, total: 51, hasMore: true })
+    .mockResolvedValueOnce({ items: [last], total: 51, hasMore: false });
+  const result = await runLoader("/blog", { journal: true });
+  expect(result).toEqual({ items: [...first, last], hasMore: false });
+  expect(loadPosts).toHaveBeenLastCalledWith({ parentSlug: "/blog", limit: 50, offset: 50 });
+});
+
+it("does not loop or duplicate posts if the journal shifts between reads", async () => {
+  const item = { id: "one" };
+  loadPosts.mockResolvedValue({ items: [item], total: 5, hasMore: true });
+  loadPosts.mockClear();
+  const result = await runLoader("/blog", { journal: true });
+  expect(loadPosts).toHaveBeenCalledTimes(2);
+  expect(result).toEqual({ items: [item], hasMore: false });
+});
