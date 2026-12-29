@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUpRight, Braces, Code2, FileCode2, Monitor, LoaderCircle, PencilLine } from "lucide-react";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
@@ -8,10 +8,12 @@ import { BlockHeading } from "@/components/block-heading";
 import { CmssyLink } from "@/components/cmssy-locale";
 import type { demosProps } from "./block";
 import type { DemoData } from "./catalog";
-import css from "./demos.module.css";
-
 import { canPreview, demoStores } from "./preview";
 import { ProductEditor } from "./ProductEditor";
+import css from "./demos.module.css";
+
+// HTML can paint before the click handler is attached. Hydration is the only transition.
+const subscribe = () => () => {};
 
 function StorePreview({ url, title, loading }: { url: string; title: string; loading?: string }) {
   const [pending, setPending] = useState(true);
@@ -25,6 +27,7 @@ function StorePreview({ url, title, loading }: { url: string; title: string; loa
 }
 
 export default function Demos({ content: c, context, data }: BlockProps<typeof demosProps, DemoData>) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const section = useId();
   const [index, select] = useState(0);
   const [photo, setPhoto] = useState(0);
@@ -63,9 +66,10 @@ export default function Demos({ content: c, context, data }: BlockProps<typeof d
           </BlockHeading>
           <p className={css.lead}>{c.description}</p>
           <div className={css.ctas}>
-            {product && <button type="button" ref={trigger} className={css.editProduct} aria-expanded={editing}
+            {product && <button type="button" ref={trigger} disabled={!ready} aria-busy={!ready} className={css.editProduct} aria-expanded={editing}
               onClick={() => setEditing(!editing)}>
-              <PencilLine size={17}/>{editing ? (pl ? "Zamknij edytor" : "Close editor") : (pl ? "Edytuj produkt" : "Edit product")}
+              {ready ? <PencilLine size={17}/> : <LoaderCircle className="motion-safe:animate-spin" size={17}/>}
+              {editing ? (pl ? "Zamknij edytor" : "Close editor") : (pl ? "Edytuj produkt" : "Edit product")}
             </button>}
             {app && c.tryIt && <a className={css.jump} href={`#${section}`}>{c.tryIt}<ArrowDown size={16}/></a>}
           </div>

@@ -109,4 +109,5 @@
 @keyframes storeIn {from {opacity:0}}
 .ctas {display:flex;align-items:center;gap:.45rem 1.3rem;flex-wrap:wrap;margin-top:1.4rem}
 .editProduct {display:inline-flex;align-items:center;gap:.6rem;min-height:46px;padding:.65rem 1.1rem;border-radius:.65rem;font-weight:600;cursor:pointer;background:var(--elektryk-500);color:var(--ink)}
-.editProduct:hover {box-shadow:0 0 0 4px color-mix(in srgb,var(--elektryk-500) 20%,transparent)}
+.editProduct:disabled {cursor:wait;opacity:.65}
+.editProduct:enabled:hover {box-shadow:0 0 0 4px color-mix(in srgb,var(--elektryk-500) 20%,transparent)}
