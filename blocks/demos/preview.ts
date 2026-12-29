@@ -6,9 +6,13 @@ const storefronts = new Set([
 ]);
 
 export function canPreview(url?: string): url is string {
-  if (!url || !URL.canParse(url)) return false;
-  const parsed = new URL(url);
-  return !parsed.username && !parsed.password && storefronts.has(parsed.origin) && parsed.protocol === "https:";
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return !parsed.username && !parsed.password && storefronts.has(parsed.origin) && parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export type Store = { title: string; url: string };

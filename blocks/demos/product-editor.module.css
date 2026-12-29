@@ -28,8 +28,8 @@
  .tabs {display:flex;border-radius:.85rem;padding:.25rem;background:var(--muted);margin-top:1.2rem}
  .tabs button {flex:1;padding:.35rem}
  .tabs button[aria-pressed=true] {color:var(--background);background:var(--foreground)}
- .grid {grid-template-columns:minmax(0,1fr);margin-top:.7rem}
- .grid>[data-active=false] {display:none}
+ .grid {position:relative;grid-template-columns:minmax(0,1fr);margin-top:.7rem}
+ .grid>[data-active=false] {position:absolute;inset:0;visibility:hidden;overflow:hidden}
 }
 @media(max-width:620px) {
  .toolbar {gap:.3rem}

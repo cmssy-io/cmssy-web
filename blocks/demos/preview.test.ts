@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { canPreview, demoStores } from "./preview";
 
 const origin = "https://cmssy-next-storefront.vercel.app";
@@ -7,6 +7,18 @@ describe("guest preview destinations", () => {
     for (const url of [undefined, "/path", origin + ".invalid", origin + ":8080", origin + "@example.org",
       origin.replace("https", "http"), origin.replace("//", "//user@"), "https://other.vercel.app"]) {
       expect(canPreview(url)).toBe(false);
+    }
+  });
+
+  it("supports browsers without URL.canParse", () => {
+    const original = URL;
+    vi.stubGlobal("URL", class extends original {});
+    Object.defineProperty(URL, "canParse", { value: undefined });
+    try {
+      expect(canPreview(origin)).toBe(true);
+      expect(canPreview("invalid")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
