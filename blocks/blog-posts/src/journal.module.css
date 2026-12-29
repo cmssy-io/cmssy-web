@@ -121,3 +121,10 @@
  .story h2 {margin-block:.85rem}
  .controls {margin-top:1.2rem}
 }
+.directory {margin-top:2rem;border-block:1px solid var(--border)}
+.directory summary {padding-block:1rem;cursor:pointer;font-weight:600}
+.directory summary::marker {color:var(--blue)}
+.directory ul {padding-bottom:1rem;columns:2 24rem;column-gap:2rem}
+.directory li {break-inside:avoid}
+.directory a {display:flex;align-items:center;min-height:44px;padding-block:.6rem;line-height:1.45;overflow-wrap:anywhere}
+.directory a:hover,.directory a:focus-visible {color:var(--blue);text-decoration:underline;text-underline-offset:.25em}
