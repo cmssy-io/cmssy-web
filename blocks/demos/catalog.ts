@@ -1,9 +1,13 @@
 import { createClient, mediaUrl, mediaUrls, type CmssyProduct } from "@cmssy/core";
+import { toString as textContent } from "hast-util-to-string";
+import rehypeParse from "rehype-parse";
+import { unified } from "unified";
 
 type ProductData = {
   slug?: string;
   sku?: string;
   title?: string;
+  description?: string;
   price?: number;
   image?: Parameters<typeof mediaUrl>[0];
   gallery?: Parameters<typeof mediaUrls>[0];
@@ -19,7 +23,10 @@ export function readProduct(item?: ProductRecord) {
     ...item.priceTiers.filter(t => t.minQty > 1 && t.price >= 0)
       .map(t => ({ count: t.minQty, price: t.price }))].sort((a,b) => a.count - b.count);
   const photos = [...new Set([mediaUrl(image), ...mediaUrls(gallery)].filter((src): src is string => !!src))];
-  return { sku, title, tiers, photos, available: item.available };
+  const html = typeof item.data.description === "string" ? item.data.description : "";
+  const description = unified().use(rehypeParse, { fragment: true }).parse(html)
+    .children.map(textContent).join(" ").replace(/\s+/g, " ").trim();
+  return { sku, title, description, tiers, photos, available: item.available };
 }
 
 export type DemoData = ReturnType<typeof readProduct>;

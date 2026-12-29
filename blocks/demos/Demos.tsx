@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
-import { ArrowDown, ArrowUpRight, Braces, Code2, FileCode2, Monitor, LoaderCircle } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { ArrowDown, ArrowUpRight, Braces, Code2, FileCode2, Monitor, LoaderCircle, PencilLine } from "lucide-react";
 import { mediaUrl } from "@cmssy/core";
 import type { BlockProps } from "@cmssy/react";
 import { BlockHeading } from "@/components/block-heading";
@@ -10,22 +10,8 @@ import type { demosProps } from "./block";
 import type { DemoData } from "./catalog";
 import css from "./demos.module.css";
 
-// Only embed our three demo origins. Other projects keep their external links.
-const storefronts = new Set([
-  "https://cmssy-next-storefront.vercel.app",
-  "https://cmssy-astro-demo.vercel.app",
-  "https://cmssy-remix-demo.vercel.app",
-]);
-
-function canPreview(url?: string) {
-  try {
-    if (!url) return false;
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && storefronts.has(parsed.origin);
-  } catch {
-    return false;
-  }
-}
+import { canPreview, demoStores } from "./preview";
+import { ProductEditor } from "./ProductEditor";
 
 function StorePreview({ url, title, loading }: { url: string; title: string; loading?: string }) {
   const [pending, setPending] = useState(true);
@@ -44,6 +30,8 @@ export default function Demos({ content: c, context, data }: BlockProps<typeof d
   const [photo, setPhoto] = useState(0);
   const [choice, setChoice] = useState(0);
   const [preview, setPreview] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const apps = c.apps ?? [];
   const app = apps[choice] ?? apps[0];
   const tiers = data?.tiers ?? (c.tiers ?? [])
@@ -59,6 +47,12 @@ export default function Demos({ content: c, context, data }: BlockProps<typeof d
     : { minimumFractionDigits: 2 });
   const discount = tiers[0]?.price && selected ? Math.round((1 - selected.price / tiers[0].price) * 100) : 0;
   const sku = data?.sku ?? c.sku;
+  const title = data?.title ?? c.product;
+  const stores = demoStores(apps);
+  const pl = context?.locale.current === "pl";
+  const product = sku && title && stores.length ? {
+    sku, title: title.slice(0, 100), description: (data?.description ?? "").slice(0, 320),
+  } : null;
   return (
     <section className={`container ${css.wrap}`}>
       <div className={css.hero}>
@@ -68,7 +62,13 @@ export default function Demos({ content: c, context, data }: BlockProps<typeof d
             {c.heading}
           </BlockHeading>
           <p className={css.lead}>{c.description}</p>
-          {app && c.tryIt && <a className={css.jump} href={`#${section}`}>{c.tryIt}<ArrowDown size={16}/></a>}
+          <div className={css.ctas}>
+            {product && <button type="button" ref={trigger} className={css.editProduct} aria-expanded={editing}
+              onClick={() => setEditing(!editing)}>
+              <PencilLine size={17}/>{editing ? (pl ? "Zamknij edytor" : "Close editor") : (pl ? "Edytuj produkt" : "Edit product")}
+            </button>}
+            {app && c.tryIt && <a className={css.jump} href={`#${section}`}>{c.tryIt}<ArrowDown size={16}/></a>}
+          </div>
         </div>
         <div className={css.sample}>
           {activePhoto && <div className={css.photo}>
@@ -102,6 +102,11 @@ export default function Demos({ content: c, context, data }: BlockProps<typeof d
           </div>
         </div>
       </div>
+      {editing && product && <ProductEditor key={sku + String(pl)} product={product} stores={stores} pl={pl}
+        onClose={() => {
+          setEditing(false);
+          trigger.current?.focus();
+        }}/>}
       {app && <div className={css.compare} id={section}>
         <h2>{c.compare}</h2>
         <div className={css.switcher} role="group" aria-label={c.compare}>

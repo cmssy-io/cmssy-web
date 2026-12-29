@@ -43,6 +43,11 @@ describe("demo storefront product", () => {
     expect(variables).toEqual({ modelSlug: "product", filter: { slug: "missing" }, limit: 1 });
   });
 
+  it("supplies plain localized copy to the public editor", () => {
+    const data = { ...product.data, description: "<p>Pipe &amp; <strong>seal</strong></p><p>10 mm</p>" };
+    expect(readProduct({ ...product, data })?.description).toBe("Pipe & seal 10 mm");
+  });
+
   it("uses cents throughout and orders volume prices", () => {
     const item = readProduct(product);
     expect(item?.tiers).toEqual([{count:1,price:1999},{count:10,price:1300},{count:50,price:1200}]);
