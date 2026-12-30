@@ -2,7 +2,7 @@ const states = new Set(["operational", "degraded", "downtime", "maintenance"]);
 
 export async function GET() {
   try {
-    const response = await fetch("https://status.cmssy.io/index.json", {
+    const response = await fetch("https://cmssy.betteruptime.com/index.json", {
       cache: "no-store",
       signal: AbortSignal.timeout(3500),
     });
