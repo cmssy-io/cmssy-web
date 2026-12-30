@@ -90,8 +90,8 @@
  .prose table[data-labelled] thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .prose table[data-labelled] :is(tbody,tr) {display:block}
  .prose table[data-labelled] tr {border:1px solid var(--border);border-radius:.8rem;overflow:hidden;margin-top:1rem}
- .prose table[data-labelled] td {display:grid;grid-template-columns:26% minmax(0,1fr);gap:1rem;padding:.65rem .85rem}
- .prose table[data-labelled] td::before {content:attr(data-label);color:var(--soft);font-size:.85rem}
+ .prose table[data-labelled] td {display:table;table-layout:fixed;border-collapse:separate;width:100%;padding:.65rem .85rem}
+ .prose table[data-labelled] td::before {content:attr(data-label);display:table-cell;width:32%;padding-right:1rem;color:var(--soft);font-size:.85rem}
  .prose table[data-labelled] td:first-child {background:var(--tint)}
  .prose table[data-labelled] td:last-child {border:none}
 }
